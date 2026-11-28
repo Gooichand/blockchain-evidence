@@ -896,7 +896,7 @@ async function run() {
     const jpegMatrix=await page.evaluate(async()=>{
       const out=[];for(const name of ['double-75-95.jpg','double-85-95.jpg','single-50.jpg','single-95.jpg','single-progressive95.jpg','double-50-95.jpg','double-65-95.jpg','double-95-50.jpg','double-75-75.jpg','shifted-double85-95.jpg','flat95.jpg']){
         const file=await(await fetch('/samples/image/double-jpeg/'+name)).blob();const r=await new Promise((resolve,reject)=>{const w=new Worker('/double-jpeg-worker.js');const timer=setTimeout(()=>{w.terminate();reject(Error('JPEG worker timeout.'));},25000);w.onmessage=({data})=>{clearTimeout(timer);w.terminate();data.ok?resolve(data.result):reject(Error(data.error));};w.postMessage(file);});
-        const positive=['double-75-95.jpg','double-85-95.jpg'].includes(name);if((r.state==='ALIGNED_DOUBLE_QUANTIZATION_CANDIDATE')!==positive)throw Error('JPEG case '+name+' unexpected.');out.push({file:name,result:r});
+        const positive=['double-75-95.jpg','double-85-95.jpg','double-50-95.jpg','double-65-95.jpg'].includes(name);if((r.state==='ALIGNED_DOUBLE_QUANTIZATION_CANDIDATE')!==positive)throw Error('JPEG case '+name+' unexpected.');out.push({file:name,result:r});
       }return out;
     });
     const jpegPreflight=await page.evaluate(async()=>{
