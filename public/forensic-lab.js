@@ -95,7 +95,7 @@
         { id: 'block-explorer', name: 'Block Explorer', icon: 'blocks', status: 'beta', desc: 'Browse blocks and confirmations.' },
         { id: 'ipfs-viewer', name: 'IPFS Viewer', icon: 'database', status: 'coming-soon', desc: 'Inspect IPFS-stored evidence objects.' },
         { id: 'chain-custody', name: 'Chain of Custody', icon: 'link', status: 'available', desc: 'Follow custody events on-chain and record local-only handovers.' },
-        { id: 'provenance', name: 'Evidence Provenance', icon: 'waypoints', status: 'beta', desc: 'Trace evidence origin and history.' },
+        { id: 'provenance', name: 'Evidence Provenance', icon: 'waypoints', status: 'beta', desc: 'Trace evidence origin, history and local-only custody records.' },
       ],
     },
     {
@@ -129,7 +129,7 @@
       tools: [
         { id: 'evidence-timeline', name: 'Evidence Timeline', icon: 'list-ordered', status: 'available', desc: 'Chronological reconstruction of evidence events.' },
         { id: 'invest-timeline', name: 'Investigation Timeline', icon: 'history', status: 'available', desc: 'Case activity correlation across sources.' },
-        { id: 'custody-timeline', name: 'Chain of Custody Timeline', icon: 'link', status: 'beta', desc: 'Visual custody transfer sequence.' },
+        { id: 'custody-timeline', name: 'Chain of Custody Timeline', icon: 'link', status: 'beta', desc: 'Visual custody transfer sequence from imports or local records.' },
       ],
     },
     {
