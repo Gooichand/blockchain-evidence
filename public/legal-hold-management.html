@@ -336,8 +336,9 @@
         async function loadLegalHolds() {
             try {
                 const response = await fetch('/api/legal-holds');
+                if (!response.ok) throw new Error('Failed to load legal holds (HTTP ' + response.status + ')');
                 const holds = await response.json();
-                renderLegalHolds(holds);
+                renderLegalHolds(Array.isArray(holds) ? holds : []);
             } catch (error) {
                 console.error('Error loading legal holds:', error);
             }
@@ -396,8 +397,9 @@
         async function loadRetentionPolicies() {
             try {
                 const response = await fetch('/api/retention-policies');
+                if (!response.ok) throw new Error('Failed to load retention policies (HTTP ' + response.status + ')');
                 const policies = await response.json();
-                renderRetentionPolicies(policies);
+                renderRetentionPolicies(Array.isArray(policies) ? policies : []);
             } catch (error) {
                 console.error('Error loading retention policies:', error);
             }
@@ -455,8 +457,9 @@
             const timeframe = document.getElementById('expiryTimeframe').value;
             try {
                 const response = await fetch(`/api/evidence/expiring?days=${timeframe}`);
+                if (!response.ok) throw new Error('Failed to load expiring evidence (HTTP ' + response.status + ')');
                 const evidence = await response.json();
-                renderExpiringEvidence(evidence);
+                renderExpiringEvidence(Array.isArray(evidence) ? evidence : []);
             } catch (error) {
                 console.error('Error loading expiring evidence:', error);
             }
@@ -576,11 +579,13 @@
         async function updateStats() {
             // Update statistics on the page
             try {
-                const [policies, holds, expiring] = await Promise.all([
+                const [policiesData, holdsData, expiringData] = await Promise.all([
                     fetch('/api/retention-policies').then(r => r.json()),
                     fetch('/api/legal-holds').then(r => r.json()),
                     fetch('/api/evidence/expiring?days=30').then(r => r.json())
                 ]);
+                const policies = Array.isArray(policiesData) ? policiesData : [];
+                const expiring = Array.isArray(expiringData) ? expiringData : [];
 
                 document.getElementById('activePoliciesCount').textContent = policies.filter(p => p.isActive).length;
                 document.getElementById('expiringEvidenceCount').textContent = expiring.length;
