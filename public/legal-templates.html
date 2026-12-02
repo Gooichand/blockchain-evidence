@@ -32,7 +32,7 @@
                 <div class="lg-chips"><div class="lg-stat"><span class="stat-ic"><i data-lucide="file-pen-line"></i></span><div><b>4</b><span class="l">Templates</span></div></div></div>
             </div>
         </div>
-        <div class="lg-disc"><i data-lucide="alert-triangle"></i><span>Drafting aids only. Check the wording of every document against the current statute, the notified Schedule and the court's practice directions before signing or filing.</span></div>
+        <div class="lg-disc"><i data-lucide="alert-triangle"></i><span>Drafting aids and demo material only, not legal advice. Check the wording of every document against the current statute, the notified Schedule and the court's practice directions before signing or filing.</span></div>
 
         <div class="lg-docwrap">
             <div class="card">
@@ -79,17 +79,22 @@
             $('gExpert').style.display = tpl === 'cert' ? '' : 'none';
             $('gTo').style.display = tpl === 'preserve' || tpl === 'opinion' ? '' : 'none';
             if (tpl === 'cert') {
-                html = head + '<h2 style="margin-top:18px">Certificate under Section 63 of the Bharatiya Sakshya Adhiniyam, 2023</h2><div class="c" style="font-size:.8rem">Part A (to be filled by the party) and Part B (to be filled by the expert)</div>' +
-                    '<h3>Part A</h3><p>I, ' + ph(v.name, 'name and designation') + ', do hereby certify that:</p><ol>' +
-                    '<li>I am in lawful control of / responsible for the operation of the device or system: ' + ph(v.device, 'device or system') + '.</li>' +
-                    '<li>The electronic record described below was produced by the device or system during the period when it was used regularly to store or process information for the purposes of the activities concerned.</li>' +
-                    '<li>The electronic record: <b>' + ph(title, 'evidence title') + '</b> (Evidence ID ' + (e ? esc(e.id) : '<span class="ph">[id]</span>') + ') is a true reproduction of the information held on the device or system.</li>' +
-                    '<li>The device or system was operating properly during the relevant period, or, if not, any failure did not affect the electronic record or the accuracy of its contents.</li>' +
-                    '<li>The hash value of the electronic record, computed using ' + esc(v.algo) + ', is: <br><span class="mono" style="word-break:break-all">' + ph(hash, 'hash value') + '</span></li></ol>' +
-                    '<div class="sig"><div>Signature<br>' + ph(v.name, 'name') + '</div><div>Date: ' + ph(v.date, 'date') + '</div></div>' +
-                    '<h3 style="margin-top:26px">Part B</h3><p>I, ' + ph(v.expert, 'expert name and designation') + ', having examined the electronic record identified above, certify that its hash value, recomputed using ' + esc(v.algo) + ', matches the value stated in Part A, and that the statements in Part A are, to the best of my knowledge and belief, correct.</p>' +
-                    '<div class="sig"><div>Signature of expert<br>' + ph(v.expert, 'name') + '</div><div>Date: ' + ph(v.date, 'date') + '</div></div>' +
-                    '<p style="font-size:.74rem;color:#555;margin-top:24px">Check this layout against the Schedule to the Act as notified and any practice direction of the court.</p>';
+                var srcBoxes = function (p) { return 'Device / digital record source (tick): ' + ['Computer / Storage Media', 'DVR', 'Mobile', 'Flash Drive', 'CD/DVD', 'Server', 'Cloud', 'Other'].map(function (x) { return '&#9744; ' + x; }).join(' &nbsp; ') + '<br>Make &amp; Model: ' + ph(v.device, 'make and model') + ' &nbsp; Color: ' + ph('', 'color') + ' &nbsp; Serial Number: ' + ph('', 'serial number') + '<br>IMEI/UIN/UID/MAC/Cloud ID (as applicable): ' + ph('', 'id') + '<br>Other relevant information about the device / digital record: <b>' + ph(title, 'evidence title') + '</b>' + (e ? ' (Evidence ID ' + esc(e.id) + ')' : ''); };
+                var algoBoxes = ['SHA1', 'SHA256', 'MD5'].map(function (x) { return (x === v.algo.replace('-', '').toUpperCase() ? '&#9745; ' : '&#9744; ') + x; }).join(' &nbsp; ') + ' &nbsp; &#9744; Other (legally acceptable standard): ______';
+                var hashLine = 'I state that the HASH value/s of the electronic/digital record/s is <span class="mono" style="word-break:break-all">' + ph(hash, 'hash value') + '</span>, obtained through the following algorithm:<br>' + algoBoxes + '<br><i>(Hash report to be enclosed with the certificate)</i>';
+                html = head + '<h2 style="margin-top:18px">The Schedule, Certificate under Section 63(4)(c), Bharatiya Sakshya Adhiniyam, 2023</h2>' +
+                    '<h3>Part A <span style="font-weight:400;font-size:.8rem">(To be filled by the Party)</span></h3>' +
+                    '<p>I, ' + ph(v.name, 'name') + ', Son/daughter/spouse of ' + ph('', 'name') + ', residing/employed at ' + ph('', 'address') + ', do hereby solemnly affirm and sincerely state and submit as follows:</p>' +
+                    '<p>I have produced electronic record/output of the digital record taken from the following device/digital record source.<br>' + srcBoxes() + '</p>' +
+                    '<p>The digital device or the digital record source was under the lawful control for regularly creating, storing or processing information for the purposes of carrying out regular activities and during this period, the computer or the communication device was working properly and the relevant information was regularly fed into the computer during the ordinary course of business. If the computer/digital device at any point of time was not working properly or out of operation, then it has not affected the electronic/digital record or its accuracy. The digital device or the source of the digital record is: &#9744; Owned &#9744; Maintained &#9744; Managed &#9744; Operated by me (select as applicable).</p>' +
+                    '<p>' + hashLine + '</p>' +
+                    '<div class="sig"><div>(Name and signature)<br>' + ph(v.name, 'name') + '</div><div>Date (DD/MM/YYYY): ' + ph(v.date, 'date') + '<br>Time (IST): ' + ph('', 'hh:mm, 24-hour') + '<br>Place: ' + ph('', 'place') + '</div></div>' +
+                    '<h3 style="margin-top:26px">Part B <span style="font-weight:400;font-size:.8rem">(To be filled by the Expert)</span></h3>' +
+                    '<p>I, ' + ph(v.expert, 'expert name') + ', Son/daughter/spouse of ' + ph('', 'name') + ', residing/employed at ' + ph('', 'address') + ', do hereby solemnly affirm and sincerely state and submit as follows:</p>' +
+                    '<p>The produced electronic record/output of the digital record are obtained from the following device/digital record source.<br>' + srcBoxes() + '</p>' +
+                    '<p>' + hashLine + '</p>' +
+                    '<div class="sig"><div>(Name, designation and signature)<br>' + ph(v.expert, 'expert name and designation') + '</div><div>Date (DD/MM/YYYY): ' + ph(v.date, 'date') + '<br>Time (IST): ' + ph('', 'hh:mm, 24-hour') + '<br>Place: ' + ph('', 'place') + '</div></div>' +
+                    '<p style="font-size:.74rem;color:#555;margin-top:24px">Follows the wording of the Schedule to the BSA 2023 (India Code and NCRB Sankalan portal). Tick the boxes by hand, add the hash report, and check against the Schedule as notified before filing. Drafting aid only, not legal advice.</p>';
             } else if (tpl === 'preserve') {
                 html = '<div>' + ph(v.date, 'date') + '</div><p>To,<br>' + ph(v.to, 'recipient name and address') + '</p>' +
                     '<h2 style="text-align:left;text-transform:none;font-size:1rem">Subject: Notice to preserve electronic records' + (v.caseNo ? ' (Case / FIR No. ' + esc(v.caseNo) + ')' : '') + '</h2>' +

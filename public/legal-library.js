@@ -172,6 +172,6 @@
     window.LegalLibrary = {
         ACTS: ACTS, SECTIONS: SECTIONS, CASES: CASES, OFFENCES: OFFENCES, ADMISSIBILITY: ADMISSIBILITY, GLOSSARY: GLOSSARY,
         key: key, bySec: bySec, searchSections: searchSections, searchCases: searchCases, citation: citation,
-        DISCLAIMER: 'Reference summaries for orientation only, not legal advice and not the text of the law. Confirm every section and citation against the official bare act or the reported judgment before it goes into a filing.'
+        DISCLAIMER: 'Reference and demo material only. This is not legal advice and not the text of the law. Summaries may be incomplete or out of date. Always read the official bare act or the reported judgment, and ask a qualified advocate, before relying on anything here or putting it in a filing.'
     };
 })();
