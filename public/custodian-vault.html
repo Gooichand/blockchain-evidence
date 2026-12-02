@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vault | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <link rel="stylesheet" href="auditor-theme.css">
+    <link rel="stylesheet" href="court-theme.css">
+    <link rel="stylesheet" href="custodian-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+<body class="mgr-page lg-page au-page ct-page cv-page">
+    <div class="container">
+        <div class="ct-hero slim" style="border-radius:24px;margin-top:6px">
+            <div class="container" style="max-width:none;padding:0 28px">
+                <div class="ct-copy">
+                    <div class="ct-plate"><i></i> Sealed Archive</div>
+                    <a href="dashboard-custodian.html" class="lg-btn sm alt" style="margin:0 0 10px;display:flex;width:max-content"><i data-lucide="arrow-left"></i> Back to Vault dashboard</a>
+                    <h1>Vault</h1>
+                    <p>Every case the Court has closed, sealed with its hash, blockchain proof, reports, orders and custody log. Open a bundle to verify or retrieve.</p>
+                </div>
+                <div class="ct-kpis" style="grid-template-columns:repeat(4,112px);margin:0"><div class="ct-kpi hot"><div class="k-l"><i data-lucide="archive"></i> Bundles</div><b id="kN">-</b></div><div class="ct-kpi"><div class="k-l"><i data-lucide="layers"></i> Items</div><b id="kI">-</b></div><div class="ct-kpi"><div class="k-l"><i data-lucide="shield-check"></i> Intact</div><b id="kOk">-</b></div><div class="ct-kpi"><div class="k-l"><i data-lucide="shield-alert"></i> Tampered</div><b id="kBad">-</b></div></div>
+            </div>
+        </div>
+
+        <div class="au-panel">
+            <div class="ph"><div><h3><i data-lucide="database"></i> Sealed bundles</h3><p class="sub">Click a row to open it</p></div><button class="lg-btn sm" type="button" id="vAll"><i data-lucide="fingerprint"></i> Verify all</button></div>
+            <div class="cv-toolbar"><input class="form-control" id="q" placeholder="Search case number or title"><select class="form-control" id="f" style="max-width:200px"><option value="">All statuses</option><option>INTACT</option><option>TAMPERED</option><option>PARTIAL</option><option>UNCHECKED</option></select></div>
+            <div id="tbl"></div>
+        </div>
+
+        <p class="lg-disc"><i data-lucide="info"></i><span id="disc"></span></p>
+    </div>
+
+    <script src="auditor-charts.js"></script>
+    <script src="court-theme.js"></script>
+    <script src="custodian-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.CourtTheme, CV = window.CvTheme, C = window.AuChart, $ = function (id) { return document.getElementById(id); }, esc = T.esc;
+        $('disc').textContent = CV.DISCLAIMER;
+
+        var d, rows = [];
+        function draw() {
+            var q = $('q').value.toLowerCase(), f = $('f').value;
+            var list = d.archives.filter(function (a) { return (!f || a.status === f) && (!q || (a.case_id + ' ' + a.title).toLowerCase().indexOf(q) >= 0); });
+            $('tbl').innerHTML = list.length ? '<table class="cv-tbl"><thead><tr><th>Case</th><th>Sealed</th><th>Contents</th><th>Bundle hash</th><th>Retention</th><th>Status</th></tr></thead><tbody>' + list.map(function (a) {
+                return '<tr class="clk' + (a.status === 'TAMPERED' ? ' bad' : '') + '" data-open="' + esc(a.case_id) + '"><td><b>' + esc(a.title) + '</b><div style="font-size:.7rem;color:#5d6b80">' + esc(a.case_id) + '</div></td><td>' + T.day(a.sealed_at) + '<div style="font-size:.7rem;color:#5d6b80">' + T.ago(a.sealed_at) + '</div></td>' +
+                    '<td>' + a.totals.evidence + ' evidence, ' + a.totals.reports + ' reports, ' + a.totals.orders + ' records</td><td>' + CV.hashChip(a.bundle_hash) + '</td><td>' + (a.retention.hold ? '<span class="cv-st PARTIAL">On hold</span>' : T.day(a.retention.retain_until)) + '</td><td>' + CV.stPill(a.status) + '<div style="font-size:.68rem;color:#5d6b80;margin-top:3px">' + (a.last_check_at ? 'checked ' + T.ago(a.last_check_at) : 'never checked') + '</div></td></tr>';
+            }).join('') + '</tbody></table>' : T.empty('archive', 'No sealed bundles', d.archives.length ? 'Nothing matches this filter' : 'Cases appear here when the Court closes them');
+            T.icons();
+            document.querySelectorAll('[data-open]').forEach(function (r) { r.onclick = function () { CV.openArchive(r.getAttribute('data-open'), function () { load(true); }); }; });
+        }
+        async function load(force) {
+            try { d = await CV.overview(force); } catch (e) { $('tbl').innerHTML = T.empty('alert-circle', 'Could not load the vault', esc(e.message || e)); T.icons(); return; }
+            T.countUp($('kN'), d.totals.archives); T.countUp($('kI'), d.totals.items); T.countUp($('kOk'), d.status.INTACT || 0); T.countUp($('kBad'), d.status.TAMPERED || 0); draw();
+        }
+        $('q').oninput = $('f').onchange = function () { if (d) draw(); };
+        $('vAll').onclick = async function () {
+            var b = this; b.disabled = true; var n = 0, bad = 0;
+            for (var i = 0; i < d.archives.length; i++) { b.textContent = 'Checking ' + (i + 1) + ' of ' + d.archives.length + '...'; try { var r = await CV.post('/custodian/verify', { caseId: d.archives[i].case_id }); n++; if (r.check.result === 'TAMPERED') bad++; } catch (_) { /* keep going */ } }
+            b.disabled = false; b.innerHTML = '<i data-lucide="fingerprint"></i> Verify all'; T.toast(n + ' bundle(s) checked' + (bad ? ', ' + bad + ' TAMPERED' : ', all intact'), bad ? 'error' : null); await load(true);
+        };
+        document.addEventListener('DOMContentLoaded', function () { if (!T.guard()) return; load(false); });
+
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>

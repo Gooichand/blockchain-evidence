@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Close and Archive | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <link rel="stylesheet" href="auditor-theme.css">
+    <link rel="stylesheet" href="court-theme.css">
+    <link rel="stylesheet" href="custodian-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+<body class="mgr-page lg-page au-page ct-page cv-page">
+    <div class="container">
+        <div class="ct-hero slim" style="border-radius:24px;margin-top:6px">
+            <div class="container" style="max-width:none;padding:0 28px">
+                <div class="ct-copy">
+                    <div class="ct-plate"><i></i> Close and Archive</div>
+                    <a href="dashboard-court.html" class="lg-btn sm alt" style="margin:0 0 10px;display:flex;width:max-content"><i data-lucide="arrow-left"></i> Back to Court</a>
+                    <h1>Close a Case</h1>
+                    <p>Closing is the Court's act. When you close a case, its evidence, reports, court records and custody log are sealed into one bundle and handed to the Cloud Custodian. The Evidence Manager is told.</p>
+                </div>
+                <div class="ct-kpis" style="grid-template-columns:repeat(2,112px);margin:0"><div class="ct-kpi hot"><div class="k-l"><i data-lucide="archive"></i> Archived</div><b id="kA">-</b></div><div class="ct-kpi"><div class="k-l"><i data-lucide="folder-open"></i> Open cases</div><b id="kO">-</b></div></div>
+            </div>
+        </div>
+
+        <div class="au-grid au-g2b">
+            <div class="au-panel"><h3><i data-lucide="folder"></i> Choose the case to close</h3><p class="sub">Closing cannot be undone. The sealed copy cannot be edited.</p>
+                <select id="cs" class="form-control"></select>
+                <div id="prev" style="margin-top:12px"></div></div>
+            <div class="au-panel"><h3><i data-lucide="archive-restore"></i> Hand over to the Cloud Custodian</h3>
+                <label class="cv-field">Reason for closing<textarea class="form-control" id="why" rows="3" maxlength="2000" placeholder="e.g. Matter disposed by final order dated ..."></textarea></label>
+                <label class="cv-field">Keep the archive for<select class="form-control" id="yrs"><option value="3">3 years</option><option value="5">5 years</option><option value="7" selected>7 years</option><option value="10">10 years</option><option value="25">25 years</option></select></label>
+                <div class="cv-note warn"><i data-lucide="triangle-alert"></i><span>The Custodian will keep read-only sealed copies and re-check them every night. Retrieval is possible only through the Custodian and is logged.</span></div>
+                <div id="msg"></div>
+                <button class="lg-btn" type="button" id="go" disabled><i data-lucide="lock-keyhole"></i> Close case and seal into the archive</button></div>
+        </div>
+        <div class="au-panel" style="margin-top:18px"><div class="ph"><div><h3><i data-lucide="archive"></i> Archived cases</h3><p class="sub">Cases already sealed and held by the Cloud Custodian</p></div></div><div id="done"></div></div>
+
+        <p class="lg-disc"><i data-lucide="info"></i><span id="disc"></span></p>
+    </div>
+
+    <script src="auditor-charts.js"></script>
+    <script src="court-theme.js"></script>
+    <script src="custodian-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.CourtTheme, CV = window.CvTheme, C = window.AuChart, $ = function (id) { return document.getElementById(id); }, esc = T.esc;
+        $('disc').textContent = CV.DISCLAIMER;
+
+        var list = [], prev = null;
+        function msg(k, t) { $('msg').innerHTML = '<div class="cv-note ' + k + '"><i data-lucide="info"></i><span>' + t + '</span></div>'; T.icons(); }
+        function kind(i) { return { EVIDENCE: 'package', REPORT: 'file-text', ORDER: 'gavel' }[i.kind] || 'file'; }
+        async function load() {
+            var r;
+            try { r = await window.apiClient.get('/court/closable', T.OPTS); if (!r || !r.success) throw new Error((r && r.error) || 'failed'); } catch (e) { $('done').innerHTML = T.empty('alert-circle', 'Could not load cases', esc(e.message || e)); T.icons(); return; }
+            list = r.cases; var open = list.filter(function (c) { return !c.archived; }), done = list.filter(function (c) { return c.archived; });
+            T.countUp($('kA'), done.length); T.countUp($('kO'), open.length);
+            $('cs').innerHTML = '<option value="">Choose a case</option>' + open.map(function (c) { return '<option value="' + esc(c.case_number) + '">' + esc(c.case_number + ' - ' + c.title) + '</option>'; }).join('');
+            $('done').innerHTML = done.length ? '<table class="cv-tbl"><thead><tr><th>Case</th><th>Sealed</th><th>Bundle hash</th></tr></thead><tbody>' + done.map(function (c) { return '<tr><td><b>' + esc(c.title) + '</b><div style="font-size:.7rem;color:#5d6b80">' + esc(c.case_number) + '</div></td><td>' + T.when(c.archived_at) + '</td><td>' + window.CvTheme.hashChip(c.bundle_hash) + '</td></tr>'; }).join('') + '</tbody></table>' : T.empty('archive', 'No archived cases yet', 'Closed cases show up here');
+            T.icons();
+        }
+        $('cs').onchange = async function () {
+            $('go').disabled = true; prev = null; $('msg').innerHTML = '';
+            if (!this.value) { $('prev').innerHTML = ''; return; }
+            $('prev').innerHTML = '<div class="mgr-loading"><div class="spinner"></div><p>Collecting what will be sealed...</p></div>';
+            try {
+                var r = await window.apiClient.get('/court/close-preview/' + encodeURIComponent(this.value), T.OPTS); if (!r || !r.success) throw new Error((r && r.error) || 'failed'); prev = r; var t = r.totals;
+                $('prev').innerHTML = '<div class="cv-mini"><div><b>' + t.evidence + '</b><span>Evidence</span></div><div><b>' + t.reports + '</b><span>Reports</span></div><div><b>' + t.orders + '</b><span>Court records</span></div></div>' +
+                    '<div class="cv-mini" style="margin-top:8px"><div><b>' + t.logs + '</b><span>Custody log entries</span></div><div style="grid-column:span 2"><b style="font-size:.8rem;font-family:ui-monospace,monospace;word-break:break-all">' + esc(r.bundle_hash.slice(0, 24)) + '...</b><span>Bundle hash if sealed now</span></div></div>' +
+                    '<div style="max-height:190px;overflow:auto;margin-top:8px"><table class="cv-tbl"><tbody>' + r.items.map(function (i) { return '<tr><td style="width:28px"><i data-lucide="' + kind(i) + '" style="width:15px;height:15px;stroke:#8e1719"></i></td><td>' + esc(i.title) + '</td><td>' + window.CvTheme.hashChip(i.hash) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+                $('go').disabled = !t.evidence; if (!t.evidence) msg('warn', 'This case has no evidence, so there is nothing to archive.');
+            } catch (e) { $('prev').innerHTML = T.empty('alert-circle', 'Could not prepare the preview', esc(e.message || e)); }
+            T.icons();
+        };
+        $('go').onclick = async function () {
+            if (!prev) return; var b = this;
+            if (!window.confirm('Close case ' + prev.case.case_number + ' and seal it into the archive? This cannot be undone.')) return;
+            b.disabled = true;
+            try {
+                var r = await window.apiClient.post('/court/close-case', { caseId: prev.case.case_number, reason: $('why').value, retentionYears: $('yrs').value }, T.OPTS); if (!r || !r.success) throw new Error((r && r.error) || 'Could not close the case');
+                T.toast('Case ' + esc(prev.case.case_number) + ' closed and sealed into the archive'); msg('ok', 'Sealed. ' + r.archive.totals.items + ' items are now held by the Cloud Custodian. The Evidence Manager has been told.'); $('why').value = ''; $('prev').innerHTML = ''; await load();
+            } catch (e) { msg('bad', esc(e.message)); b.disabled = false; }
+        };
+        document.addEventListener('DOMContentLoaded', function () { if (!T.guard()) return; load(); });
+
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>

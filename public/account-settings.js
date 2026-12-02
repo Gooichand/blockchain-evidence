@@ -114,7 +114,7 @@ class AccountSettings {
             public_viewer: 'Public Viewer', investigator: 'Investigator',
             forensic_analyst: 'Forensic Analyst', legal_professional: 'Legal Professional',
             court_official: 'Court Official', evidence_manager: 'Evidence Manager',
-            auditor: 'Auditor', admin: 'Administrator'
+            auditor: 'Auditor', cloud_custodian: 'Cloud Custodian', admin: 'Administrator'
         };
         document.getElementById('currentRole').value = roleNames[u.role] || u.role || 'Unknown';
 

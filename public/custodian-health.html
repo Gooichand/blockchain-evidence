@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Health and Retention | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <link rel="stylesheet" href="auditor-theme.css">
+    <link rel="stylesheet" href="court-theme.css">
+    <link rel="stylesheet" href="custodian-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+<body class="mgr-page lg-page au-page ct-page cv-page">
+    <div class="container">
+        <div class="ct-hero slim" style="border-radius:24px;margin-top:6px">
+            <div class="container" style="max-width:none;padding:0 28px">
+                <div class="ct-copy">
+                    <div class="ct-plate"><i></i> Integrity and Retention</div>
+                    <a href="dashboard-custodian.html" class="lg-btn sm alt" style="margin:0 0 10px;display:flex;width:max-content"><i data-lucide="arrow-left"></i> Back to Vault dashboard</a>
+                    <h1>Health</h1>
+                    <p>Nightly re-checks, tamper alerts and storage health for every sealed bundle, plus how long each one must be kept.</p>
+                </div>
+                <div class="ct-kpis" style="grid-template-columns:repeat(4,112px);margin:0"><div class="ct-kpi hot"><div class="k-l"><i data-lucide="shield-check"></i> Health</div><b id="kH">-</b></div><div class="ct-kpi"><div class="k-l"><i data-lucide="fingerprint"></i> Checks, 30 days</div><b id="kC">-</b></div><div class="ct-kpi"><div class="k-l"><i data-lucide="shield-alert"></i> Alerts</div><b id="kA">-</b></div><div class="ct-kpi"><div class="k-l"><i data-lucide="lock"></i> On hold</div><b id="kHold">-</b></div></div>
+            </div>
+        </div>
+
+        <div id="alerts"></div>
+        <div class="au-grid au-g3">
+            <div class="au-panel"><h3><i data-lucide="gauge"></i> Archive health</h3><div id="gauge" style="display:grid;place-items:center"></div></div>
+            <div class="au-panel"><h3><i data-lucide="pie-chart"></i> Bundle status</h3><p class="sub">Result of each bundle's last check</p><div id="donut"></div></div>
+            <div class="au-panel"><h3><i data-lucide="clock"></i> Schedule</h3><p class="sub">Automatic re-hash of every sealed bundle</p>
+                <div class="cv-mini" style="grid-template-columns:1fr"><div><b id="sch">-</b><span id="schN"></span></div></div>
+                <div class="cv-note"><i data-lucide="info"></i><span>Each run compares every item with its sealed hash and re-hashes stored files when file storage is reachable. A catch-up run starts after any restart. Mismatches alert the Custodian, Evidence Managers, Auditors and Admins.</span></div>
+                <button class="lg-btn sm" type="button" id="vAll"><i data-lucide="fingerprint"></i> Run all checks now</button></div>
+        </div>
+        <div class="au-panel" style="margin-bottom:18px"><div class="ph"><div><h3><i data-lucide="calendar-clock"></i> Retention</h3><p class="sub">Sealed bundles are kept until the date shown. A hold stops disposal regardless of date.</p></div></div><div id="ret"></div></div>
+        <div class="au-panel"><h3><i data-lucide="history"></i> Check history</h3><p class="sub">Every manual and scheduled check, newest first</p><div id="hist"></div></div>
+
+        <p class="lg-disc"><i data-lucide="info"></i><span id="disc"></span></p>
+    </div>
+
+    <script src="auditor-charts.js"></script>
+    <script src="court-theme.js"></script>
+    <script src="custodian-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.CourtTheme, CV = window.CvTheme, C = window.AuChart, $ = function (id) { return document.getElementById(id); }, esc = T.esc;
+        $('disc').textContent = CV.DISCLAIMER;
+
+        var d;
+        function draw() {
+            var t = d.totals; T.countUp($('kH'), d.health, { suffix: '%' }); T.countUp($('kC'), t.checks30); T.countUp($('kA'), d.alerts.length); T.countUp($('kHold'), t.holds);
+            $('alerts').innerHTML = d.alerts.length ? d.alerts.slice(0, 3).map(function (a) { return '<div class="cv-note bad" style="margin-bottom:12px"><i data-lucide="shield-alert"></i><span><b>Tamper alert on case ' + esc(a.case_id) + '</b>, ' + T.when(a.at) + '. ' + a.bad + ' item(s) differ from the sealed copy: ' + a.problems.map(function (p) { return esc(p.title) + ' (' + p.status.toLowerCase() + ')'; }).join(', ') + '.</span></div>'; }).join('') : '<div class="cv-note ok" style="margin-bottom:18px"><i data-lucide="shield-check"></i><span>No tamper alerts. Every checked bundle matches what the Court sealed.</span></div>';
+            C.gauge($('gauge'), d.health, { size: 220 });
+            C.donut($('donut'), [{ name: 'Intact', value: d.status.INTACT || 0, color: '#1f9d55' }, { name: 'Partly verified', value: d.status.PARTIAL || 0, color: '#f0a020' }, { name: 'Tampered', value: d.status.TAMPERED || 0, color: '#d32f2f' }, { name: 'Not checked', value: d.status.UNCHECKED || 0, color: '#9aa0ab' }], { size: 170, center: { value: String(t.archives), label: 'bundles' } });
+            $('sch').textContent = new Date(d.schedule.next_run).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); $('schN').textContent = d.schedule.cron + ' (next run)';
+            $('ret').innerHTML = d.archives.length ? '<table class="cv-tbl"><thead><tr><th>Case</th><th>Sealed</th><th>Kept until</th><th>Time left</th><th>Hold</th><th>Last check</th><th></th></tr></thead><tbody>' + d.archives.map(function (a) {
+                var r = a.retention, pct = Math.max(0, Math.min(100, 100 - (r.days_left / (r.years * 365)) * 100));
+                return '<tr' + (a.status === 'TAMPERED' ? ' class="bad"' : '') + '><td><b>' + esc(a.title) + '</b><div style="font-size:.7rem;color:#5d6b80">' + esc(a.case_id) + '</div></td><td>' + T.day(a.sealed_at) + '</td><td>' + T.day(r.retain_until) + ' <span style="font-size:.7rem;color:#5d6b80">(' + r.years + ' y)</span></td>' +
+                    '<td style="min-width:150px"><div class="cv-bar steel"><i style="width:' + pct.toFixed(0) + '%"></i></div><div style="font-size:.7rem;color:#5d6b80;margin-top:3px">' + (r.days_left >= 0 ? r.days_left + ' days left' : 'period over') + '</div></td><td>' + (r.hold ? '<span class="cv-st PARTIAL">On hold</span>' : '<span style="color:#8a94a6">none</span>') + '</td><td>' + CV.stPill(a.status) + '</td><td><button class="lg-btn sm alt" type="button" data-open="' + esc(a.case_id) + '">Open</button></td></tr>'; }).join('') + '</tbody></table>' : T.empty('archive', 'Nothing sealed yet', 'Retention dates start when the Court closes a case');
+            $('hist').innerHTML = d.checks.length ? '<table class="cv-tbl"><thead><tr><th>When</th><th>Case</th><th>Result</th><th>Matched</th><th>How</th></tr></thead><tbody>' + d.checks.slice(0, 15).map(function (c) { return '<tr><td>' + T.when(c.at) + '</td><td><b>' + esc(c.case_id) + '</b></td><td>' + CV.stPill(c.result) + '</td><td>' + c.matched + ' of ' + c.checked + '</td><td>' + (c.source === 'scheduled' ? 'Nightly schedule' : 'Manual by ' + esc(CV.short(c.by, 12))) + (c.deep ? ', files re-hashed' : '') + '</td></tr>'; }).join('') + '</tbody></table>' : T.empty('history', 'No checks yet', 'Run one from here or open a bundle in the vault');
+            T.icons();
+            document.querySelectorAll('[data-open]').forEach(function (b) { b.onclick = function () { CV.openArchive(b.getAttribute('data-open'), function () { load(true); }); }; });
+        }
+        async function load(force) { try { d = await CV.overview(force); } catch (e) { $('hist').innerHTML = T.empty('alert-circle', 'Could not load', esc(e.message || e)); T.icons(); return; } draw(); }
+        $('vAll').onclick = async function () {
+            var b = this; b.disabled = true; var bad = 0;
+            for (var i = 0; i < d.archives.length; i++) { b.textContent = 'Checking ' + (i + 1) + ' of ' + d.archives.length + '...'; try { var r = await CV.post('/custodian/verify', { caseId: d.archives[i].case_id, deep: true }); if (r.check.result === 'TAMPERED') bad++; } catch (_) { /* continue */ } }
+            b.disabled = false; b.innerHTML = '<i data-lucide="fingerprint"></i> Run all checks now'; T.toast(bad ? bad + ' bundle(s) TAMPERED' : 'All bundles checked', bad ? 'error' : null); await load(true);
+        };
+        document.addEventListener('DOMContentLoaded', function () { if (!T.guard()) return; load(false); });
+
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>

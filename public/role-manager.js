@@ -9,6 +9,7 @@ class RoleManager {
             'court_official': 'dashboard-court.html',
             'evidence_manager': 'dashboard-manager.html',
             'auditor': 'dashboard-auditor.html',
+            'cloud_custodian': 'dashboard-custodian.html',
             'admin': 'admin.html'
         };
     }

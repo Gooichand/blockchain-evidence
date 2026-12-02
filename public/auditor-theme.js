@@ -33,15 +33,15 @@
 
     var ROLE_COLORS = {
         investigator: '#d32f2f', evidence_manager: '#f0a020', forensic_analyst: '#2f80ed',
-        legal_professional: '#8e44ad', court_official: '#16a085', auditor: '#23262d', admin: '#e84393', system: '#9aa0ab'
+        legal_professional: '#8e44ad', court_official: '#16a085', auditor: '#23262d', cloud_custodian: '#0e7490', admin: '#e84393', system: '#9aa0ab'
     };
     var ROLE_LABELS = {
         investigator: 'Investigator', evidence_manager: 'Evidence Manager', forensic_analyst: 'Forensic Analyst',
-        legal_professional: 'Legal Professional', court_official: 'Court Official', auditor: 'Auditor', admin: 'Administrator', system: 'System'
+        legal_professional: 'Legal Professional', court_official: 'Court Official', auditor: 'Auditor', cloud_custodian: 'Cloud Custodian', admin: 'Administrator', system: 'System'
     };
     var ROLE_ICONS = {
         investigator: 'search', evidence_manager: 'warehouse', forensic_analyst: 'microscope',
-        legal_professional: 'scale', court_official: 'landmark', auditor: 'shield-check', admin: 'settings'
+        legal_professional: 'scale', court_official: 'landmark', auditor: 'shield-check', cloud_custodian: 'cloud', admin: 'settings'
     };
 
     function initTilt(root) {

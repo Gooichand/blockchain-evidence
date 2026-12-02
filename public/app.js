@@ -1728,6 +1728,7 @@ function getDashboardUrl(role) {
     'evidence_manager': 'dashboard-manager.html',
     'manager': 'dashboard-manager.html',
     'auditor': 'dashboard-auditor.html',
+    'cloud_custodian': 'dashboard-custodian.html',
     // Numeric role IDs
     '1': 'dashboard-public.html',
     '2': 'dashboard-investigator.html',

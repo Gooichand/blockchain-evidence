@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retrievals | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <link rel="stylesheet" href="auditor-theme.css">
+    <link rel="stylesheet" href="court-theme.css">
+    <link rel="stylesheet" href="custodian-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+<body class="mgr-page lg-page au-page ct-page cv-page">
+    <div class="container">
+        <div class="ct-hero slim" style="border-radius:24px;margin-top:6px">
+            <div class="container" style="max-width:none;padding:0 28px">
+                <div class="ct-copy">
+                    <div class="ct-plate"><i></i> Controlled Access</div>
+                    <a href="dashboard-custodian.html" class="lg-btn sm alt" style="margin:0 0 10px;display:flex;width:max-content"><i data-lucide="arrow-left"></i> Back to Vault dashboard</a>
+                    <h1>Retrievals</h1>
+                    <p>Items leave the vault only as read-only copies, with a reason, and every pull is logged with who took it and who asked.</p>
+                </div>
+                <div class="ct-kpis" style="grid-template-columns:repeat(4,112px);margin:0"><div class="ct-kpi hot"><div class="k-l"><i data-lucide="download-cloud"></i> Pulls, 30 days</div><b id="kP">-</b></div><div class="ct-kpi"><div class="k-l"><i data-lucide="layers"></i> Items pulled</div><b id="kI">-</b></div><div class="ct-kpi"><div class="k-l"><i data-lucide="users"></i> Requesters</div><b id="kR">-</b></div><div class="ct-kpi"><div class="k-l"><i data-lucide="lock"></i> Read-only</div><b id="kRO">-</b></div></div>
+            </div>
+        </div>
+
+        <div class="au-grid au-g2b">
+            <div class="au-panel"><h3><i data-lucide="download-cloud"></i> New retrieval</h3><p class="sub">Choose a sealed case, then pick the items in its bundle.</p>
+                <label class="cv-field">Case<select class="form-control" id="cs"></select></label>
+                <div id="items" style="max-height:260px;overflow:auto"></div>
+                <label class="cv-field">Requested by<input class="form-control" id="who" maxlength="120" placeholder="Who asked for it?"></label>
+                <label class="cv-field">Reason<textarea class="form-control" id="why" rows="2" maxlength="1000" placeholder="Why are these items being retrieved? (at least 10 characters)"></textarea></label>
+                <div id="msg"></div>
+                <button class="lg-btn" type="button" id="go"><i data-lucide="download-cloud"></i> Retrieve read-only copies</button></div>
+            <div class="au-panel"><h3><i data-lucide="pie-chart"></i> Pulls by case</h3><p class="sub">Which archives are asked for most</p><div id="bars"></div><div id="spark" style="margin-top:10px"></div></div>
+        </div>
+        <div class="au-panel" style="margin-top:18px"><div class="ph"><div><h3><i data-lucide="scroll-text"></i> Retrieval log</h3><p class="sub">Newest first. This log cannot be edited.</p></div><button class="lg-btn sm alt" type="button" id="csv"><i data-lucide="download"></i> Export CSV</button></div><div id="log"></div></div>
+
+        <p class="lg-disc"><i data-lucide="info"></i><span id="disc"></span></p>
+    </div>
+
+    <script src="auditor-charts.js"></script>
+    <script src="court-theme.js"></script>
+    <script src="custodian-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.CourtTheme, CV = window.CvTheme, C = window.AuChart, $ = function (id) { return document.getElementById(id); }, esc = T.esc;
+        $('disc').textContent = CV.DISCLAIMER;
+
+        var d, items = [];
+        async function pickCase() {
+            var id = $('cs').value; if (!id) { $('items').innerHTML = ''; return; }
+            $('items').innerHTML = '<div class="mgr-loading"><div class="spinner"></div></div>';
+            var r = await window.apiClient.get('/custodian/archive/' + encodeURIComponent(id), CV.OPTS); items = (r && r.archive && r.archive.items) || [];
+            $('items').innerHTML = '<table class="cv-tbl"><tbody>' + items.map(function (i) { return '<tr><td style="width:30px"><input type="checkbox" class="cv-check pk" value="' + esc(i.key) + '"></td><td><b>' + esc(i.title) + '</b><div style="font-size:.7rem;color:#5d6b80">' + esc(i.kind.toLowerCase()) + ' ' + esc(i.id) + '</div></td><td>' + CV.hashChip(i.hash) + '</td></tr>'; }).join('') + '</tbody></table>';
+        }
+        function draw() {
+            var p = d.pulls;
+            T.countUp($('kP'), d.totals.pulls30); T.countUp($('kI'), p.reduce(function (a, x) { return a + (x.count || 0); }, 0));
+            var who = {}; p.forEach(function (x) { if (x.requester) who[x.requester] = 1; }); T.countUp($('kR'), Object.keys(who).length); $('kRO').textContent = 'Always';
+            var byCase = {}; p.forEach(function (x) { byCase[x.case_id] = (byCase[x.case_id] || 0) + 1; });
+            var pal = ['#d32f2f', '#4f6079', '#f0a020', '#8e44ad', '#16a085'];
+            C.bars($('bars'), Object.keys(byCase).slice(0, 6).map(function (k, i) { return { name: k, value: byCase[k], color: pal[i % 5] }; }));
+            if (!Object.keys(byCase).length) $('bars').innerHTML = T.empty('download-cloud', 'No retrievals yet', 'Pulls will be charted here');
+            $('spark').innerHTML = '<div style="font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:#5d6b80;margin-bottom:4px">Pulls, last 30 days</div>' + C.spark(d.series.pulled, '#d32f2f', 420, 46);
+            $('log').innerHTML = p.length ? '<table class="cv-tbl"><thead><tr><th>#</th><th>When</th><th>Case</th><th>Items</th><th>Pulled by</th><th>Requested by</th><th>Reason</th></tr></thead><tbody>' + p.map(function (x) {
+                return '<tr><td class="mono">' + x.id + '</td><td>' + T.when(x.at) + '</td><td><b>' + esc(x.case_id) + '</b></td><td>' + x.count + ' <span class="pill pill-mute">' + esc(x.mode === 'READ_ONLY' ? 'read-only' : x.mode) + '</span></td><td>' + esc(CV.short(x.by, 12)) + '</td><td>' + esc(x.requester || '-') + '</td><td style="max-width:300px">' + esc(x.reason) + '</td></tr>'; }).join('') + '</tbody></table>' : T.empty('scroll-text', 'No retrievals yet', 'Nothing has been taken out of the archive');
+            T.icons();
+        }
+        async function load(force) {
+            try { d = await CV.overview(force); } catch (e) { $('log').innerHTML = T.empty('alert-circle', 'Could not load the log', esc(e.message || e)); T.icons(); return; }
+            $('cs').innerHTML = '<option value="">Choose a sealed case</option>' + d.archives.map(function (a) { return '<option value="' + esc(a.case_id) + '">' + esc(a.case_id + ' - ' + a.title) + '</option>'; }).join('');
+            draw();
+        }
+        $('cs').onchange = pickCase;
+        $('csv').onclick = function () { T.csv([['id', 'when', 'case', 'items', 'pulled_by', 'requested_by', 'reason']].concat(d.pulls.map(function (x) { return [x.id, x.at, x.case_id, x.count, x.by, x.requester || '', x.reason]; })), 'archive-retrievals.csv'); };
+        $('go').onclick = async function () {
+            var keys = Array.prototype.map.call(document.querySelectorAll('.pk:checked'), function (p) { return p.value; });
+            function m(k, t) { $('msg').innerHTML = '<div class="cv-note ' + k + '"><i data-lucide="info"></i><span>' + t + '</span></div>'; T.icons(); }
+            if (!$('cs').value) return m('warn', 'Choose a case first.'); if (!keys.length) return m('warn', 'Tick at least one item.');
+            try { var r = await CV.post('/custodian/retrieve', { caseId: $('cs').value, keys: keys, reason: $('why').value, requester: $('who').value }); m(r.warning ? 'warn' : 'ok', 'Retrieved ' + r.items.length + ' item(s) read-only. Logged as pull #' + r.retrieval_id + '.' + (r.warning ? ' ' + esc(r.warning) : '')); $('why').value = ''; await load(true); }
+            catch (e) { m('bad', esc(e.message)); }
+        };
+        document.addEventListener('DOMContentLoaded', function () { if (!T.guard()) return; load(false); });
+
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>

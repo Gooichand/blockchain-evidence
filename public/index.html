@@ -1363,12 +1363,12 @@
             },
             custodian: {
                 icon: 'cloud', title: 'Cloud Custodian',
-                mission: 'Manage secure encrypted transfer and storage of digital evidence between authorized roles',
-                responsibilities: ['Securely transfer evidence between custody holders', 'Verify encryption integrity during handover', 'Maintain evidence availability and redundancy', 'Log all transfer events on blockchain'],
-                allowed: ['Transfer evidence to authorized roles', 'Verify file integrity during transfer', 'Generate transfer receipts', 'Monitor storage health', 'Flag anomalies in access patterns'],
-                restricted: ['Open or view evidence content', 'Modify evidence metadata', 'Delete evidence from storage', 'Grant access to unauthorized users', 'Bypass encryption protocols'],
-                records: ['Evidence Transferred', 'Custody Handover Logged', 'Integrity Check Passed', 'Storage Location Updated'],
-                example: '"After an investigator uploads evidence, the Cloud Custodian ensures the encrypted file is securely transmitted to IPFS storage with a verifiable integrity check recorded on the blockchain."'
+                mission: 'Keep the sealed archive: once the Court closes a case, its evidence, reports, orders and logs are sealed into the cloud vault and guarded for the long term',
+                responsibilities: ['Receive each closed case as one sealed bundle with its hashes and blockchain proof', 'Re-check every sealed bundle against its seal, every night and on demand', 'Hand out read-only copies with a reason and a log of who pulled what', 'Manage retention periods and legal holds, and raise tamper alerts'],
+                allowed: ['Verify the integrity of archived evidence', 'Retrieve read-only copies with a logged reason', 'Place or release retention holds, and extend retention', 'Monitor storage health and proof coverage', 'Alert Evidence Managers, Auditors and Admins on a mismatch'],
+                restricted: ['Edit or delete anything sealed in the archive', 'Close a case (only the Court can)', 'Shorten a retention period', 'Release anything to the public', 'Modify blockchain records'],
+                records: ['Case Sealed', 'Integrity Check Passed', 'Archive Retrieved (Read-only)', 'Retention Hold Placed'],
+                example: '"The Court closes a case. Its 12 evidence items, 4 reports and custody log are sealed into the vault. Every night the Custodian re-hashes the bundle, and when the Registrar asks for a certified copy, a read-only copy is released and logged."'
             },
             analyst: {
                 icon: 'microscope', title: 'Forensic Analyst',

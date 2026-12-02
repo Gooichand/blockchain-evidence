@@ -11,6 +11,7 @@ class SessionTimeoutManager {
             'evidence_manager': 45,         // 45 minutes for evidence managers
             'court_official': 60,           // 1 hour for court officials
             'auditor': 90,                  // 1.5 hours for auditors
+            'cloud_custodian': 60,          // 1 hour for the archive keeper
             'legal_professional': 120,      // 2 hours for legal professionals
             'forensic_analyst': 120,        // 2 hours for analysts
             'investigator': 180,            // 3 hours for investigators
@@ -365,6 +366,7 @@ class SessionTimeoutManager {
             'evidence_manager': 'Evidence Manager',
             'court_official': 'Court Official',
             'auditor': 'Auditor',
+            'cloud_custodian': 'Cloud Custodian',
             'legal_professional': 'Legal Professional',
             'forensic_analyst': 'Forensic Analyst',
             'investigator': 'Investigator',

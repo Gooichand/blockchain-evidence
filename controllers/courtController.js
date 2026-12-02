@@ -34,6 +34,10 @@ const TYPES = {
   COMPLIANCE: { kind: 'compliance', label: 'Compliance report', action: 'court_order_complied', notify: false, reserved: true },
   PUBLIC_RELEASE: { kind: 'release', label: 'Public release', action: 'court_public_release', notify: false, reserved: true },
   CERTIFIED_COPY: { kind: 'copy', label: 'Certified copy', action: 'court_copy_certified', notify: false },
+  ARCHIVE_SEAL: { kind: 'archive', label: 'Case closed and archived', action: 'court_case_closed', notify: false, reserved: true },
+  ARCHIVE_CHECK: { kind: 'archive', label: 'Archive integrity check', action: 'archive_integrity_check', notify: false, reserved: true },
+  ARCHIVE_PULL: { kind: 'archive', label: 'Archive retrieval', action: 'archive_retrieval', notify: false, reserved: true },
+  ARCHIVE_RETENTION: { kind: 'archive', label: 'Archive retention', action: 'archive_retention', notify: false, reserved: true },
 };
 const OUTCOMES = ['HELD', 'ADJOURNED', 'CONCLUDED', 'CANCELLED'];
 const SERVICE_STATES = ['SERVED', 'NOT_SERVED', 'REFUSED', 'EVADING', 'APPEARED'];
@@ -77,6 +81,7 @@ function parseRecord(row) {
     party: c.party || null,
     amount: c.amount || null,
     release: c.release || null,
+    archive: c.archive || null,
   });
 }
 
