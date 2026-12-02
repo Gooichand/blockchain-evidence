@@ -248,7 +248,7 @@ body.login-modal-open {
 
 .login-header-logo {
     width: auto;
-    height: 52px;
+    height: 104px;
     object-fit: contain;
     filter: drop-shadow(0 4px 10px rgba(30, 80, 140, 0.25));
     animation: lm-logo-pulse 4s ease-in-out infinite;
