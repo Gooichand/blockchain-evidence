@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Activity | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <link rel="stylesheet" href="auditor-theme.css">
+    <link rel="stylesheet" href="court-theme.css">
+    <link rel="stylesheet" href="admin-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+<body class="mgr-page lg-page au-page ct-page ad-page">
+    <div class="container">
+        <div class="ct-hero slim" style="border-radius:24px;margin-top:6px">
+            <div class="container" style="max-width:none;padding:0 28px">
+                <div class="ct-copy">
+                    <div class="ct-plate"><i></i> System Audit</div>
+                    <a href="admin.html" class="lg-btn sm alt" style="margin:0 0 10px;display:flex;width:max-content"><i data-lucide="arrow-left"></i> Command Center</a>
+                    <h1>Activity</h1>
+                    <p>Everything every role has done: sign-ins, uploads, orders, archive actions and your own administrator changes. Filter it, open an entry, export it.</p>
+                </div>
+                <div class="ct-kpis" style="grid-template-columns:repeat(4,112px);margin:0"><div class="ct-kpi hot"><div class="k-l"><i data-lucide="activity"></i> Events</div><b id="kN">-</b></div><div class="ct-kpi"><div class="k-l"><i data-lucide="circle-check"></i> Succeeded</div><b id="kOk">-</b></div><div class="ct-kpi"><div class="k-l"><i data-lucide="circle-x"></i> Failed or denied</div><b id="kBad">-</b></div><div class="ct-kpi"><div class="k-l"><i data-lucide="users"></i> People</div><b id="kP">-</b></div></div>
+            </div>
+        </div>
+
+        <div class="au-grid au-g2">
+            <div class="au-panel"><div class="ph"><div><h3><i data-lucide="area-chart"></i> Events per day</h3><p class="sub">Succeeded and failed or denied</p></div></div><div id="trend"></div></div>
+            <div class="au-panel"><h3><i data-lucide="pie-chart"></i> By area</h3><p class="sub">Where the activity is</p><div id="donut"></div></div>
+        </div>
+        <div class="au-grid au-g2b">
+            <div class="au-panel"><h3><i data-lucide="trophy"></i> Most active people</h3><p class="sub">Top six in this window</p><div id="top"></div></div>
+            <div class="au-panel"><h3><i data-lucide="id-card"></i> By role</h3><p class="sub">Share of events each role produced</p><div id="byRole"></div></div>
+        </div>
+        <div class="au-panel">
+            <div class="ph"><div><h3><i data-lucide="scroll-text"></i> Event log</h3><p class="sub" id="count"></p></div><button class="lg-btn sm alt" type="button" id="exp"><i data-lucide="download"></i> Export CSV</button></div>
+            <div class="ad-toolbar"><input class="form-control" id="q" placeholder="Search action, person or address"><select class="form-control" id="fc" style="max-width:190px"></select><select class="form-control" id="fr" style="max-width:160px"><option value="">Any result</option><option value="success">Success</option><option value="bad">Failed or denied</option></select><select class="form-control" id="fs" style="max-width:160px"><option value="">All sources</option><option value="audit">Audit trail</option><option value="admin">Admin actions</option></select><select class="form-control" id="fd" style="max-width:150px"><option value="7">Last 7 days</option><option value="14" selected>Last 14 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></div>
+            <div id="tbl"></div>
+        </div>
+        <p class="lg-disc"><i data-lucide="info"></i><span id="disc"></span></p>
+    </div>
+
+    <script src="auditor-charts.js"></script>
+    <script src="court-theme.js"></script>
+    <script src="admin-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.CourtTheme, A = window.AdTheme, C = window.AuChart, $ = function (id) { return document.getElementById(id); }, esc = T.esc;
+
+        $('disc').textContent = A.DISCLAIMER;
+        var d, shown = [], PAL = ['#d32f2f', '#2f80ed', '#f0a020', '#8e44ad', '#16a085', '#e84393', '#3b4456', '#0e7490'];
+        function list() {
+            var q = $('q').value.toLowerCase(), c = $('fc').value, r = $('fr').value, s = $('fs').value;
+            return d.events.filter(function (e) { return (!c || e.category === c) && (!s || e.source === s) && (!r || (r === 'success' ? e.result === 'success' : e.result !== 'success')) && (!q || (e.action + ' ' + (e.name || '') + ' ' + e.actor + ' ' + (e.ip || '')).toLowerCase().indexOf(q) >= 0); });
+        }
+        function draw() {
+            shown = list(); $('count').textContent = shown.length + ' of ' + d.events.length + ' events (latest 1,200 kept)';
+            $('tbl').innerHTML = shown.length ? '<table class="ad-tbl"><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Area</th><th>Result</th><th>Address</th></tr></thead><tbody>' + shown.slice(0, 150).map(function (e, i) {
+                return '<tr class="clk' + (e.result !== 'success' ? ' bad' : '') + '" data-i="' + i + '"><td>' + esc(T.when(e.at)) + '<div class="sub">' + esc(T.ago(e.at)) + '</div></td><td>' + (e.name ? '<b>' + esc(e.name) + '</b><div class="sub">' + (e.role ? A.chip(e.role) : '') + '</div>' : '<span class="mono">' + esc(e.actor.slice(0, 16)) + '</span>') + '</td><td><b>' + esc(String(e.action).replace(/_/g, ' ')) + '</b>' + (e.source === 'admin' ? ' <span class="ad-st info">admin</span>' : '') + '</td><td>' + esc(e.category) + '</td><td>' + (e.result === 'success' ? A.st('ok', 'Success') : e.result === 'denied' ? A.st('warn', 'Denied') : A.st('bad', 'Failed')) + '</td><td class="mono">' + esc(e.ip || '') + '</td></tr>';
+            }).join('') + '</tbody></table>' + (shown.length > 150 ? '<p class="sub" style="text-align:center">Showing the first 150. Narrow the filters or export the CSV for all ' + shown.length + '.</p>' : '') : T.empty('scroll-text', 'No events match', 'Try a wider window or fewer filters');
+            T.icons();
+            document.querySelectorAll('#tbl [data-i]').forEach(function (r) { r.onclick = function () { var e = shown[+r.getAttribute('data-i')]; T.drawer('<div class="ct-plate" style="margin:0 0 8px"><i></i> Event</div><h2>' + esc(String(e.action).replace(/_/g, ' ')) + '</h2><div>' + (e.result === 'success' ? A.st('ok', 'Success') : A.st('bad', e.result)) + '</div><dl class="ad-kv"><dt>When</dt><dd>' + esc(T.when(e.at)) + '</dd><dt>Who</dt><dd>' + esc(e.name || e.actor) + (e.role ? ' (' + esc(A.role(e.role).label) + ')' : '') + '</dd><dt>Area</dt><dd>' + esc(e.category) + '</dd><dt>Source</dt><dd>' + (e.source === 'admin' ? 'Administrator action log' : 'Audit trail') + '</dd><dt>Address</dt><dd>' + esc(e.ip || 'not recorded') + '</dd></dl><div class="lg-sec">Details</div><pre class="ad-code" style="white-space:pre-wrap;cursor:default">' + esc(e.details ? (typeof e.details === 'string' ? e.details : JSON.stringify(e.details, null, 2)) : 'No extra details') + '</pre>'); }; });
+        }
+        async function load() {
+            try { d = await A.get('/activity', { days: $('fd').value }); } catch (e) { $('tbl').innerHTML = T.empty('alert-circle', 'Could not load activity', esc(e.message || e)); T.icons(); return; }
+            var ok = d.events.filter(function (e) { return e.result === 'success'; }).length, who = {}; d.events.forEach(function (e) { who[e.name || e.actor] = 1; });
+            T.countUp($('kN'), d.total); T.countUp($('kOk'), ok); T.countUp($('kBad'), d.total - ok); T.countUp($('kP'), Object.keys(who).length);
+            var labels = d.series.days.map(function (x) { var p = x.split('-'); return p[2] + '/' + p[1]; });
+            C.area($('trend'), { labels: labels, height: 230, stacked: true, series: [{ name: 'Succeeded', color: '#1f9d55', data: d.series.ok }, { name: 'Failed or denied', color: '#d32f2f', data: d.series.bad }] });
+            var ck = Object.keys(d.by_category);
+            C.donut($('donut'), ck.map(function (k, i) { return { name: k, value: d.by_category[k], color: PAL[i % PAL.length] }; }), { size: 180, center: { value: String(d.total), label: 'events' } });
+            C.bars($('top'), d.top_actors.length ? d.top_actors.map(function (a, i) { return { name: a.name, value: a.value, color: PAL[i % PAL.length] }; }) : [{ name: 'No activity', value: 0, color: '#c9d2de' }]);
+            var rk = Object.keys(d.by_role).sort(function (a, b) { return d.by_role[b] - d.by_role[a]; });
+            C.bars($('byRole'), rk.length ? rk.map(function (r) { return { name: A.role(r).label, value: d.by_role[r], color: A.role(r).color }; }) : [{ name: 'No activity', value: 0, color: '#c9d2de' }]);
+            var cur = $('fc').value; $('fc').innerHTML = '<option value="">All areas</option>' + ck.map(function (k) { return '<option' + (k === cur ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('');
+            draw();
+        }
+        ['q', 'fc', 'fr', 'fs'].forEach(function (i) { $(i).oninput = $(i).onchange = function () { if (d) draw(); }; });
+        $('fd').onchange = load;
+        $('exp').onclick = function () { T.csv([['when', 'who', 'role', 'action', 'area', 'result', 'address', 'source']].concat(shown.map(function (e) { return [e.at, e.name || e.actor, e.role, e.action, e.category, e.result, e.ip, e.source]; })), 'evid-dgc-activity.csv'); };
+        document.addEventListener('DOMContentLoaded', function () { if (!T.guard()) return; load(); });
+
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>

@@ -147,8 +147,19 @@ const analystLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+// Administrator console reads: pages call several endpoints at once, so this
+// is looser than adminLimiter. Account-changing actions still use adminLimiter.
+const adminConsoleLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: parseInt(process.env.RATE_LIMIT_ADMIN_CONSOLE_MAX, 10) || 600,
+  message: { success: false, error: 'Too many administrator requests. Access throttled.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 module.exports = {
   authLimiter,
+  adminConsoleLimiter,
   limiter,
   adminLimiter,
   exportLimiter,

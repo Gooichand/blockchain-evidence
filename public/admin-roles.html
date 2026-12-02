@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roles and Permissions | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <link rel="stylesheet" href="auditor-theme.css">
+    <link rel="stylesheet" href="court-theme.css">
+    <link rel="stylesheet" href="admin-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+<body class="mgr-page lg-page au-page ct-page ad-page">
+    <div class="container">
+        <div class="ct-hero slim" style="border-radius:24px;margin-top:6px">
+            <div class="container" style="max-width:none;padding:0 28px">
+                <div class="ct-copy">
+                    <div class="ct-plate"><i></i> Access Control</div>
+                    <a href="admin.html" class="lg-btn sm alt" style="margin:0 0 10px;display:flex;width:max-content"><i data-lucide="arrow-left"></i> Command Center</a>
+                    <h1>Roles and Permissions</h1>
+                    <p>Nine roles, each with its own home page and its own limits. This is the live access guard the server enforces, plus the policy for what each role may do.</p>
+                </div>
+                <div class="ct-kpis" style="grid-template-columns:repeat(4,112px);margin:0"><div class="ct-kpi hot"><div class="k-l"><i data-lucide="shield-check"></i> Roles</div><b id="kR">-</b></div><div class="ct-kpi"><div class="k-l"><i data-lucide="users"></i> Active accounts</div><b id="kU">-</b></div><div class="ct-kpi"><div class="k-l"><i data-lucide="lock-keyhole"></i> Guarded pages</div><b id="kP">-</b></div><div class="ct-kpi"><div class="k-l"><i data-lucide="list-checks"></i> Capabilities</div><b id="kC">-</b></div></div>
+            </div>
+        </div>
+
+        <div class="au-panel"><div class="ph"><div><h3><i data-lucide="id-card"></i> The nine roles</h3><p class="sub">Click a role to see its pages</p></div></div><div id="cards" class="ad-roles"></div></div>
+        <div style="height:18px"></div>
+        <div class="au-panel"><div class="ph"><div><h3><i data-lucide="grid-3x3"></i> Permission matrix</h3><p class="sub">What each role may do. Hover a role icon for its name</p></div></div><div id="matrix" style="overflow:auto"></div></div>
+        <div style="height:18px"></div>
+        <div class="au-panel"><div class="ph"><div><h3><i data-lucide="lock-keyhole"></i> Page guard</h3><p class="sub">Every protected page and the roles the server lets in</p></div></div><div class="ad-toolbar"><input class="form-control" id="pq" placeholder="Search a page, for example custodian"></div><div id="pages"></div></div>
+        <p class="lg-disc"><i data-lucide="info"></i><span id="disc"></span></p>
+    </div>
+
+    <script src="auditor-charts.js"></script>
+    <script src="court-theme.js"></script>
+    <script src="admin-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.CourtTheme, A = window.AdTheme, C = window.AuChart, $ = function (id) { return document.getElementById(id); }, esc = T.esc;
+
+        $('disc').textContent = A.DISCLAIMER;
+        var d;
+        function matrix() {
+            var roles = d.roles, last = '';
+            var h = '<table class="ad-matrix"><thead><tr><th class="cap">Capability</th>' + roles.map(function (r) { var m = A.role(r.key); return '<th title="' + esc(m.label) + '"><span class="hd" style="--rc:' + m.color + ';background:' + m.color + '"><i data-lucide="' + m.icon + '"></i></span>' + esc(m.label.split(' ')[0]) + '</th>'; }).join('') + '</tr></thead><tbody>';
+            d.capabilities.forEach(function (c) {
+                if (c.group !== last) { last = c.group; h += '<tr class="grp"><td colspan="' + (roles.length + 1) + '">' + esc(c.group) + '</td></tr>'; }
+                h += '<tr><td class="cap">' + esc(c.label) + '</td>' + roles.map(function (r) { var on = c.roles.indexOf(r.key) >= 0; return '<td>' + (on ? '<span class="ad-yes" style="--rc:' + A.role(r.key).color + '"><i data-lucide="check"></i></span>' : '<span class="ad-no"></span>') + '</td>'; }).join('') + '</tr>';
+            });
+            $('matrix').innerHTML = h + '</tbody></table>';
+        }
+        function cards() {
+            $('cards').innerHTML = d.roles.map(function (r, i) { var m = A.role(r.key); return '<button type="button" class="ad-rc tilt" data-k="' + r.key + '" style="--rc:' + m.color + ';animation:ad-in .4s ' + i * 40 + 'ms both"><div class="ic"><i data-lucide="' + m.icon + '"></i></div><div class="n">' + r.users + '</div><b>' + esc(m.label) + '</b><span>' + r.pages.length + ' guarded page(s)' + (r.registrable ? ' &middot; self-registration' : r.assignable ? ' &middot; assigned by an Administrator' : ' &middot; set up by an Administrator') + '</span></button>'; }).join('');
+            document.querySelectorAll('[data-k]').forEach(function (b) {
+                b.onclick = function () {
+                    var r = d.roles.filter(function (x) { return x.key === b.getAttribute('data-k'); })[0], m = A.role(r.key);
+                    T.drawer('<div class="ct-plate" style="margin:0 0 8px"><i></i> Role</div><h2>' + esc(m.label) + '</h2><div>' + A.chip(r.key) + '</div><dl class="ad-kv"><dt>Active accounts</dt><dd>' + r.users + '</dd><dt>Home page</dt><dd><code>' + esc(r.home || 'n/a') + '</code></dd><dt>How it is given</dt><dd>' + (r.registrable ? 'Self-registration, read-only public access' : r.key === 'admin' ? 'Created by an existing Administrator' : 'Assigned by an Administrator only') + '</dd></dl>' +
+                        '<div class="lg-sec">Allowed capabilities <span>' + d.capabilities.filter(function (c) { return c.roles.indexOf(r.key) >= 0; }).length + '</span></div>' + d.capabilities.filter(function (c) { return c.roles.indexOf(r.key) >= 0; }).map(function (c) { return '<div class="ad-evt"><div class="ic ok"><i data-lucide="check"></i></div><div><b>' + esc(c.label) + '</b><span>' + esc(c.group) + '</span></div></div>'; }).join('') +
+                        '<div class="lg-sec" style="margin-top:12px">Guarded pages <span>' + r.pages.length + '</span></div><div class="ad-page-list">' + (r.pages.length ? r.pages.map(function (p) { return '<span>' + esc(p) + '</span>'; }).join('') : '<small style="color:#5a6a80">No role-only pages. Public pages are open to everyone.</small>') + '</div><div class="ad-actions"><a class="lg-btn sm" href="admin-users.html"><i data-lucide="users"></i> Manage accounts</a></div>');
+                };
+            });
+            T.initTilt();
+        }
+        function pages() {
+            var q = $('pq').value.toLowerCase(), map = {};
+            d.roles.forEach(function (r) { r.pages.forEach(function (p) { (map[p] = map[p] || []).push(r.key); }); });
+            var ks = Object.keys(map).sort().filter(function (k) { return !q || k.indexOf(q) >= 0; });
+            $('pages').innerHTML = ks.length ? '<table class="ad-tbl"><thead><tr><th>Page</th><th>Roles allowed</th></tr></thead><tbody>' + ks.map(function (k) { return '<tr><td class="mono">' + esc(k) + '</td><td>' + map[k].map(function (r) { return A.chip(r); }).join(' ') + '</td></tr>'; }).join('') + '</tbody></table>' : T.empty('search', 'No pages match', 'Try another word');
+        }
+        document.addEventListener('DOMContentLoaded', async function () {
+            if (!T.guard()) return;
+            try { d = await A.get('/roles'); } catch (e) { $('cards').innerHTML = T.empty('alert-circle', 'Could not load roles', esc(e.message || e)); T.icons(); return; }
+            T.countUp($('kR'), d.roles.length); T.countUp($('kU'), d.roles.reduce(function (n, r) { return n + r.users; }, 0)); var pg = {}; d.roles.forEach(function (r) { r.pages.forEach(function (p) { pg[p] = 1; }); }); T.countUp($('kP'), Object.keys(pg).length); T.countUp($('kC'), d.capabilities.length);
+            cards(); matrix(); pages(); T.icons();
+            $('pq').oninput = pages;
+        });
+
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>

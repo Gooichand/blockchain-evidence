@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <link rel="stylesheet" href="auditor-theme.css">
+    <link rel="stylesheet" href="court-theme.css">
+    <link rel="stylesheet" href="admin-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+<body class="mgr-page lg-page au-page ct-page ad-page">
+    <div class="container">
+        <div class="ct-hero slim" style="border-radius:24px;margin-top:6px">
+            <div class="container" style="max-width:none;padding:0 28px">
+                <div class="ct-copy">
+                    <div class="ct-plate"><i></i> Configuration</div>
+                    <a href="admin.html" class="lg-btn sm alt" style="margin:0 0 10px;display:flex;width:max-content"><i data-lucide="arrow-left"></i> Command Center</a>
+                    <h1>Settings</h1>
+                    <p>What the platform is connected to, the limits it enforces and the policies behind it. Values only show whether something is set. Secrets are never displayed.</p>
+                </div>
+                <div class="ct-kpis" style="grid-template-columns:repeat(4,112px);margin:0"><div class="ct-kpi hot"><div class="k-l"><i data-lucide="plug-zap"></i> Integrations on</div><b id="kOn">-</b></div><div class="ct-kpi"><div class="k-l"><i data-lucide="server"></i> Uptime</div><b id="kUp">-</b></div><div class="ct-kpi"><div class="k-l"><i data-lucide="memory-stick"></i> Memory</div><b id="kMem">-</b></div><div class="ct-kpi"><div class="k-l"><i data-lucide="file-code"></i> DB scripts</div><b id="kMig">-</b></div></div>
+            </div>
+        </div>
+
+        <div class="au-panel" style="margin-bottom:18px"><div class="ph"><div><h3><i data-lucide="plug-zap"></i> Integrations</h3><p class="sub">Green means the server has it configured</p></div></div><div id="ints" class="ad-cards"></div></div>
+        <div class="au-grid au-g2b">
+            <div class="au-panel"><h3><i data-lucide="gauge"></i> Rate limits</h3><p class="sub">Requests allowed per window, per client</p><div id="rl"></div></div>
+            <div class="au-panel"><h3><i data-lucide="scale"></i> Policies</h3><p class="sub">Rules the platform applies for everyone</p><div id="pol"></div></div>
+        </div>
+        <div class="au-grid au-g2b">
+            <div class="au-panel"><h3><i data-lucide="server"></i> Runtime</h3><p class="sub">The running server</p><div id="rt"></div></div>
+            <div class="au-panel"><div class="ph"><div><h3><i data-lucide="database"></i> Database scripts</h3><p class="sub">SQL files in the repository. Nothing here runs automatically</p></div></div><div class="ad-note warn"><i data-lucide="hourglass"></i><span>Database changes are collected and run in one batch at the end, from the Supabase SQL editor. Check the name <code>users_role_check</code> on the live project before running the Cloud Custodian script.</span></div><div id="mig" style="max-height:300px;overflow:auto"></div></div>
+        </div>
+        <p class="lg-disc"><i data-lucide="info"></i><span id="disc"></span></p>
+    </div>
+
+    <script src="auditor-charts.js"></script>
+    <script src="court-theme.js"></script>
+    <script src="admin-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.CourtTheme, A = window.AdTheme, C = window.AuChart, $ = function (id) { return document.getElementById(id); }, esc = T.esc;
+
+        $('disc').textContent = A.DISCLAIMER;
+        document.addEventListener('DOMContentLoaded', async function () {
+            if (!T.guard()) return; var d;
+            try { d = await A.get('/settings'); } catch (e) { $('ints').innerHTML = T.empty('alert-circle', 'Could not load settings', esc(e.message || e)); T.icons(); return; }
+            T.countUp($('kOn'), d.integrations.filter(function (i) { return i.on; }).length, { suffix: '/' + d.integrations.length }); $('kUp').textContent = A.dur(d.runtime.uptime_seconds); $('kMem').textContent = d.runtime.memory_mb + ' MB'; T.countUp($('kMig'), d.migrations.length);
+            $('ints').innerHTML = d.integrations.map(function (i, n) { return '<div class="ad-int ' + (i.on ? 'on' : 'off') + '" style="animation:ad-in .4s ' + n * 50 + 'ms both"><div class="dot"></div><div style="flex:1"><b>' + esc(i.name) + '</b><span>' + esc(i.detail) + '</span></div>' + A.st(i.on ? 'ok' : 'bad', i.on ? 'On' : 'Not set') + '</div>'; }).join('');
+            var rk = Object.keys(d.rate_limits);
+            $('rl').innerHTML = rk.length ? '<table class="ad-tbl"><thead><tr><th>Area</th><th>Limit</th></tr></thead><tbody>' + rk.map(function (k) { var r = d.rate_limits[k]; return '<tr><td><b>' + esc(k) + '</b></td><td>' + r.max + ' requests per ' + r.window_minutes + ' min</td></tr>'; }).join('') + '</tbody></table>' : T.empty('gauge', 'No limits configured', '');
+            $('pol').innerHTML = d.policies.map(function (p) { return '<div class="ad-evt"><div class="ic ok"><i data-lucide="check"></i></div><div><b>' + esc(p.label) + '</b><span>' + esc(p.value) + '</span></div></div>'; }).join('');
+            $('rt').innerHTML = '<dl class="ad-kv"><dt>Node</dt><dd>' + esc(d.runtime.node) + '</dd><dt>Environment</dt><dd>' + esc(d.runtime.env) + '</dd><dt>Started</dt><dd>' + esc(T.when(d.runtime.started_at)) + '</dd><dt>Uptime</dt><dd>' + esc(A.dur(d.runtime.uptime_seconds)) + '</dd><dt>Memory</dt><dd>' + d.runtime.memory_mb + ' MB</dd><dt>Roles</dt><dd>' + d.access.roles.length + ' valid, ' + d.access.assignable.length + ' assignable</dd><dt>Guarded pages</dt><dd>' + d.access.protected_pages + '</dd></dl><div class="ad-note"><i data-lucide="info"></i><span>' + esc(d.note) + '</span></div>';
+            $('mig').innerHTML = d.migrations.length ? '<table class="ad-tbl"><tbody>' + d.migrations.map(function (m) { return '<tr><td class="mono">' + esc(m.name) + '</td><td class="sub" style="white-space:nowrap">' + m.kb + ' KB</td></tr>'; }).join('') + '</tbody></table>' : T.empty('file-code', 'No scripts found', '');
+            T.icons();
+        });
+
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>

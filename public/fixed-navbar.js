@@ -369,9 +369,13 @@ class FixedNavbarManager {
     getRoleNavigationItems() {
         const roleNavigation = {
             'admin': [
-                { label: 'Dashboard', icon: 'home', href: 'admin.html' },
-                { label: 'Users', icon: 'users', href: 'admin.html#users' },
-                { label: 'Settings', icon: 'settings', href: 'settings.html' }
+                { label: 'Command Center', icon: 'home', href: 'admin.html' },
+                { label: 'Users', icon: 'users', href: 'admin-users.html' },
+                { label: 'Roles', icon: 'shield-check', href: 'admin-roles.html' },
+                { label: 'Activity', icon: 'activity', href: 'admin-activity.html' },
+                { label: 'Security', icon: 'shield-alert', href: 'admin-security.html' },
+                { label: 'Data', icon: 'database', href: 'admin-data.html' },
+                { label: 'Settings', icon: 'settings', href: 'admin-settings.html' }
             ],
             'investigator': [
                 { label: 'Dashboard', icon: 'home', href: 'dashboard-investigator.html' },

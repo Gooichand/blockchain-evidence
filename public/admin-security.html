@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <link rel="stylesheet" href="auditor-theme.css">
+    <link rel="stylesheet" href="court-theme.css">
+    <link rel="stylesheet" href="admin-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+<body class="mgr-page lg-page au-page ct-page ad-page">
+    <div class="container">
+        <div class="ct-hero slim" style="border-radius:24px;margin-top:6px">
+            <div class="container" style="max-width:none;padding:0 28px">
+                <div class="ct-copy">
+                    <div class="ct-plate"><i></i> Security Center</div>
+                    <a href="admin.html" class="lg-btn sm alt" style="margin:0 0 10px;display:flex;width:max-content"><i data-lucide="arrow-left"></i> Command Center</a>
+                    <h1>Security</h1>
+                    <p>Sign-in failures, lockouts, two-factor coverage, live sessions and open alerts. Act on an account straight from here.</p>
+                </div>
+                <div class="ct-kpis" style="grid-template-columns:repeat(4,112px);margin:0"><div class="ct-kpi hot"><div class="k-l"><i data-lucide="lock"></i> Locked</div><b id="kLock">-</b></div><div class="ct-kpi"><div class="k-l"><i data-lucide="triangle-alert"></i> Failures 14d</div><b id="kFail">-</b></div><div class="ct-kpi"><div class="k-l"><i data-lucide="key-round"></i> 2FA coverage</div><b id="kMfa">-</b></div><div class="ct-kpi"><div class="k-l"><i data-lucide="monitor"></i> Live sessions</div><b id="kSess">-</b></div></div>
+            </div>
+        </div>
+
+        <div id="warn"></div>
+        <div class="au-grid au-g2">
+            <div class="au-panel"><div class="ph"><div><h3><i data-lucide="area-chart"></i> Sign-in health</h3><p class="sub">Last 14 days: successful sign-ins, failures and permission denials</p></div></div><div id="trend"></div></div>
+            <div class="au-panel"><h3><i data-lucide="key-round"></i> Two-factor by role</h3><p class="sub">Active accounts with two-factor on</p><div id="mfa"></div></div>
+        </div>
+        <div class="au-grid au-g2b">
+            <div class="au-panel"><div class="ph"><div><h3><i data-lucide="lock"></i> Locked and at risk</h3><p class="sub">Locked after repeated wrong passwords, or close to it</p></div></div><div id="locked"></div></div>
+            <div class="au-panel"><h3><i data-lucide="siren"></i> Open security alerts</h3><p class="sub">From the alert queue</p><div id="alerts"></div><div class="lg-sec" style="margin-top:14px">Password resets, 14 days</div><div id="resets"></div></div>
+        </div>
+        <div class="au-grid au-g2b">
+            <div class="au-panel"><h3><i data-lucide="octagon-alert"></i> Recent failures and denials</h3><p class="sub">Latest 40 events, with address</p><div id="events"></div></div>
+            <div class="au-panel"><h3><i data-lucide="map-pin"></i> Noisy addresses</h3><p class="sub">Most failures by address</p><div id="ips"></div><div class="lg-sec" style="margin-top:14px">Policy</div><div id="policy"></div></div>
+        </div>
+        <div class="au-panel"><div class="ph"><div><h3><i data-lucide="monitor"></i> Live sessions</h3><p class="sub">Most recent 100 open sessions</p></div></div><div id="sessions"></div></div>
+        <p class="lg-disc"><i data-lucide="info"></i><span id="disc"></span></p>
+    </div>
+
+    <script src="auditor-charts.js"></script>
+    <script src="court-theme.js"></script>
+    <script src="admin-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.CourtTheme, A = window.AdTheme, C = window.AuChart, $ = function (id) { return document.getElementById(id); }, esc = T.esc;
+
+        $('disc').textContent = A.DISCLAIMER;
+        var d;
+        async function act(path, ok) { try { await A.post(path); T.toast(ok); await load(); } catch (e) { T.toast(esc(e.message || e), 'error'); } }
+        async function load() {
+            try { d = await A.get('/security'); } catch (e) { $('events').innerHTML = T.empty('alert-circle', 'Could not load the security center', esc(e.message || e)); T.icons(); return; }
+            var fail = d.series.failed.reduce(function (a, b) { return a + b; }, 0);
+            T.countUp($('kLock'), d.locked.length); T.countUp($('kFail'), fail); T.countUp($('kMfa'), A.pct(d.mfa.enabled, d.mfa.total), { suffix: '%' }); T.countUp($('kSess'), d.sessions.length);
+            $('warn').innerHTML = (d.admins_without_mfa.length ? '<div class="ad-note warn" style="margin-bottom:14px"><i data-lucide="key-round"></i><span><b>' + d.admins_without_mfa.length + ' administrator(s) without two-factor:</b> ' + d.admins_without_mfa.map(function (a) { return esc(a.full_name); }).join(', ') + '. Turn it on in Account Settings.</span></div>' : '') + (d.locked.length ? '<div class="ad-note bad" style="margin-bottom:14px"><i data-lucide="lock"></i><span><b>' + d.locked.length + ' account(s) locked.</b> Confirm the owner before you unlock.</span></div>' : '');
+            var labels = d.series.days.map(function (x) { var p = x.split('-'); return p[2] + '/' + p[1]; });
+            C.area($('trend'), { labels: labels, height: 240, stacked: false, series: [{ name: 'Sign-ins', color: '#1f9d55', data: d.series.ok }, { name: 'Failures', color: '#d32f2f', data: d.series.failed }, { name: 'Denied', color: '#f0a020', data: d.series.denied }] });
+            var mr = A.ORDER.filter(function (r) { return d.mfa.by_role[r]; });
+            $('mfa').innerHTML = mr.length ? mr.map(function (r) { var m = d.mfa.by_role[r], p = A.pct(m.mfa, m.total); return '<div style="margin:6px 0 12px"><div style="display:flex;justify-content:space-between;font-size:.78rem;font-weight:700"><span>' + esc(A.role(r).label) + '</span><span>' + m.mfa + ' of ' + m.total + '</span></div><div class="ad-bar ' + (p >= 80 ? 'ok' : p >= 40 ? 'warn' : 'red') + '"><i style="width:' + p + '%"></i></div></div>'; }).join('') : T.empty('key-round', 'No accounts', 'Two-factor coverage appears with the first account');
+            var rows = d.locked.map(function (u) { return { u: u, locked: true }; }).concat(d.watch.map(function (u) { return { u: u, locked: false }; }));
+            $('locked').innerHTML = rows.length ? rows.map(function (r) { var u = r.u; return '<div class="ad-evt"><div class="ic ' + (r.locked ? 'bad' : 'warn') + '"><i data-lucide="' + (r.locked ? 'lock' : 'triangle-alert') + '"></i></div><div style="flex:1"><b>' + esc(u.full_name) + ' ' + A.chip(u.role) + '</b><span>' + u.failed_attempts + ' failed attempt(s)' + (r.locked ? ', locked until ' + esc(T.when(u.locked_until)) : ', not locked yet') + '</span></div>' + (r.locked ? '<button class="lg-btn sm alt" data-un="' + u.id + '"><i data-lucide="lock-open"></i> Unlock</button>' : '<button class="lg-btn sm alt" data-op="' + u.id + '">Open</button>') + '</div>'; }).join('') : '<div class="ad-allgood" style="margin:0"><i data-lucide="shield-check"></i> No locked or at-risk accounts.</div>';
+            $('alerts').innerHTML = d.alerts.length ? d.alerts.slice(0, 6).map(function (a) { return '<div class="ad-evt"><div class="ic ' + (a.severity === 'critical' ? 'bad' : a.severity === 'warning' ? 'warn' : '') + '"><i data-lucide="siren"></i></div><div><b>' + esc(a.title) + '</b><span>' + esc(a.severity) + ' &nbsp;|&nbsp; ' + esc(T.ago(a.created_at)) + '</span></div></div>'; }).join('') : '<div style="font-size:.8rem;color:#5a6a80">No open alerts.</div>';
+            $('resets').innerHTML = '<div class="ad-mini"><div><b>' + d.resets.requested + '</b><span>Requested</span></div><div><b>' + d.resets.used + '</b><span>Completed</span></div><div><b>' + d.resets.pending + '</b><span>Waiting</span></div></div>';
+            $('events').innerHTML = d.events.length ? '<div style="max-height:380px;overflow:auto">' + d.events.map(function (e, i) { return '<div class="ad-evt" style="animation-delay:' + Math.min(i, 12) * 30 + 'ms"><div class="ic ' + (e.result === 'denied' ? 'warn' : 'bad') + '"><i data-lucide="' + (e.result === 'denied' ? 'ban' : 'x') + '"></i></div><div><b>' + esc(String(e.action).replace(/_/g, ' ')) + ' <span style="font-weight:600;color:#5a6a80">by ' + esc(e.user) + '</span></b><span>' + esc(T.when(e.at)) + (e.ip ? ' &nbsp;|&nbsp; ' + esc(e.ip) : '') + '</span></div></div>'; }).join('') + '</div>' : '<div class="ad-allgood" style="margin:0"><i data-lucide="shield-check"></i> No failures or denials in the last 14 days.</div>';
+            C.bars($('ips'), d.ips.length ? d.ips.map(function (x) { return { name: x.ip, value: x.count, color: '#d32f2f' }; }) : [{ name: 'None', value: 0, color: '#c9d2de' }]);
+            $('policy').innerHTML = '<div class="ad-note"><i data-lucide="shield"></i><span>Accounts lock after ' + d.policy.lockout_after + ' wrong passwords for ' + d.policy.lockout_minutes + ' minutes. Sessions last ' + d.policy.token_days + ' days. ' + esc(d.policy.note) + '</span></div>';
+            $('sessions').innerHTML = d.sessions.length ? '<table class="ad-tbl"><thead><tr><th>Person</th><th>Device</th><th>Address</th><th>Started</th><th>Last active</th><th></th></tr></thead><tbody>' + d.sessions.map(function (s) { return '<tr><td><b>' + esc(s.user) + '</b></td><td>' + esc(s.device || s.browser || 'Browser') + '</td><td class="mono">' + esc(s.ip || '') + '</td><td>' + esc(T.ago(s.created_at)) + '</td><td>' + esc(T.ago(s.last_active)) + '</td><td><button class="lg-btn sm alt" data-out="' + s.user_id + '"><i data-lucide="log-out"></i> Sign out user</button></td></tr>'; }).join('') + '</tbody></table>' : T.empty('monitor', 'No open sessions', 'Sessions appear here while people are signed in');
+            T.icons();
+            document.querySelectorAll('[data-un]').forEach(function (b) { b.onclick = function () { act('/admin-console/users/' + b.getAttribute('data-un') + '/unlock', 'Account unlocked'); }; });
+            document.querySelectorAll('[data-op]').forEach(function (b) { b.onclick = function () { A.openUser(b.getAttribute('data-op'), load); }; });
+            document.querySelectorAll('[data-out]').forEach(function (b) { b.onclick = function () { if (window.confirm('Sign this person out of every session?')) act('/admin-console/users/' + b.getAttribute('data-out') + '/revoke-sessions', 'Signed out'); }; });
+        }
+        document.addEventListener('DOMContentLoaded', function () { if (!T.guard()) return; load(); });
+
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>

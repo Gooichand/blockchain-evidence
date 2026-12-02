@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Users and Roles | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <link rel="stylesheet" href="auditor-theme.css">
+    <link rel="stylesheet" href="court-theme.css">
+    <link rel="stylesheet" href="admin-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+<body class="mgr-page lg-page au-page ct-page ad-page">
+    <div class="container">
+        <div class="ct-hero slim" style="border-radius:24px;margin-top:6px">
+            <div class="container" style="max-width:none;padding:0 28px">
+                <div class="ct-copy">
+                    <div class="ct-plate"><i></i> User Administration</div>
+                    <a href="admin.html" class="lg-btn sm alt" style="margin:0 0 10px;display:flex;width:max-content"><i data-lucide="arrow-left"></i> Command Center</a>
+                    <h1>Users and Roles</h1>
+                    <p>Create accounts, change roles, deactivate, unlock, sign people out and issue one-time reset links. Click any row to open the account.</p>
+                </div>
+                <div class="ct-kpis" style="grid-template-columns:repeat(4,112px);margin:0"><div class="ct-kpi hot"><div class="k-l"><i data-lucide="users"></i> Accounts</div><b id="kN">-</b></div><div class="ct-kpi"><div class="k-l"><i data-lucide="user-check"></i> Active</div><b id="kAct">-</b></div><div class="ct-kpi"><div class="k-l"><i data-lucide="lock"></i> Locked</div><b id="kLock">-</b></div><div class="ct-kpi"><div class="k-l"><i data-lucide="key-round"></i> No 2FA</div><b id="kNoMfa">-</b></div></div>
+            </div>
+        </div>
+
+        <div class="au-panel">
+            <div class="ph"><div><h3><i data-lucide="filter"></i> Roles</h3><p class="sub">Click a role to filter the list</p></div></div>
+            <div id="roleChips" class="lg-chiprow" style="margin-top:0"></div>
+        </div>
+        <div style="height:18px"></div>
+        <div class="au-panel">
+            <div class="ph"><div><h3><i data-lucide="users"></i> Accounts</h3><p class="sub" id="count"></p></div><div style="display:flex;gap:8px"><button class="lg-btn sm alt" type="button" id="exp"><i data-lucide="download"></i> Export CSV</button><button class="lg-btn sm" type="button" id="newU"><i data-lucide="user-plus"></i> New user</button></div></div>
+            <div class="ad-toolbar"><input class="form-control" id="q" placeholder="Search name, email or wallet"><select class="form-control" id="fs" style="max-width:190px"><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Deactivated</option><option value="locked">Locked</option><option value="nomfa">No two-factor</option><option value="test">Test accounts</option></select></div>
+            <div id="tbl"></div>
+        </div>
+        <p class="lg-disc"><i data-lucide="info"></i><span id="disc"></span></p>
+    </div>
+
+    <script src="auditor-charts.js"></script>
+    <script src="court-theme.js"></script>
+    <script src="admin-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.CourtTheme, A = window.AdTheme, C = window.AuChart, $ = function (id) { return document.getElementById(id); }, esc = T.esc;
+
+        $('disc').textContent = A.DISCLAIMER;
+        var d, role = '';
+        function list() {
+            var q = $('q').value.toLowerCase(), f = $('fs').value;
+            return d.users.filter(function (u) {
+                if (role && u.role !== role) return false;
+                if (f === 'active' && !u.is_active) return false; if (f === 'inactive' && u.is_active) return false; if (f === 'locked' && !u.locked) return false; if (f === 'nomfa' && u.mfa) return false; if (f === 'test' && u.account_type !== 'test') return false;
+                return !q || (u.full_name + ' ' + (u.email || '') + ' ' + (u.wallet_address || '')).toLowerCase().indexOf(q) >= 0;
+            });
+        }
+        function chips() {
+            var c = {}; d.users.forEach(function (u) { c[u.role] = (c[u.role] || 0) + 1; });
+            $('roleChips').innerHTML = '<button class="lg-chip' + (role ? '' : ' on') + '" data-r="">All <b>' + d.users.length + '</b></button>' + A.ORDER.filter(function (r) { return c[r]; }).map(function (r) { return '<button class="lg-chip' + (role === r ? ' on' : '') + '" data-r="' + r + '"><i style="width:9px;height:9px;border-radius:3px;background:' + A.role(r).color + '"></i> ' + esc(A.role(r).label) + ' <b>' + c[r] + '</b></button>'; }).join('');
+            document.querySelectorAll('[data-r]').forEach(function (b) { b.onclick = function () { role = b.getAttribute('data-r'); chips(); draw(); }; });
+        }
+        function draw() {
+            var l = list(); $('count').textContent = l.length + ' of ' + d.users.length + ' accounts';
+            $('tbl').innerHTML = l.length ? '<table class="ad-tbl"><thead><tr><th>Account</th><th>Role</th><th>Status</th><th>Two-factor</th><th>Last sign-in</th><th>Sessions</th><th>Created</th></tr></thead><tbody>' + l.map(function (u) {
+                return '<tr class="clk' + (u.locked ? ' bad' : '') + '" data-id="' + u.id + '"><td><div class="ad-who">' + A.avatar(u.full_name, u.role) + '<div><b>' + esc(u.full_name) + (u.account_type === 'test' ? ' <span class="ad-st warn" style="margin-left:4px">test</span>' : '') + '</b><small>' + esc(u.email || u.wallet_address || 'no contact') + '</small></div></div></td><td>' + A.chip(u.role) + '</td>' +
+                    '<td>' + (u.locked ? A.st('bad', 'Locked') : u.is_active ? A.st('ok', 'Active') : A.st('off', 'Deactivated')) + '</td><td>' + (u.mfa ? A.st('info', 'On') : A.st('warn', 'Off')) + '</td><td>' + (u.last_seen ? esc(T.ago(u.last_seen)) : '<span class="sub">no record</span>') + '</td><td>' + u.sessions + '</td><td>' + esc(T.day(u.created_at)) + '</td></tr>';
+            }).join('') + '</tbody></table>' : T.empty('users', 'No accounts match', 'Try a different search or filter');
+            T.icons();
+            document.querySelectorAll('#tbl [data-id]').forEach(function (r) { r.onclick = function () { A.openUser(r.getAttribute('data-id'), function () { load(); }); }; });
+        }
+        async function load() {
+            try { d = await A.get('/users'); } catch (e) { $('tbl').innerHTML = T.empty('alert-circle', 'Could not load accounts', esc(e.message || e)); T.icons(); return; }
+            var U = d.users; T.countUp($('kN'), U.length); T.countUp($('kAct'), U.filter(function (u) { return u.is_active; }).length); T.countUp($('kLock'), U.filter(function (u) { return u.locked; }).length); T.countUp($('kNoMfa'), U.filter(function (u) { return u.is_active && !u.mfa; }).length);
+            chips(); draw();
+        }
+        $('q').oninput = $('fs').onchange = function () { if (d) draw(); };
+        $('exp').onclick = function () { if (!d) return; T.csv([['id', 'name', 'email', 'wallet', 'role', 'active', 'locked', 'two_factor', 'last_sign_in', 'created']].concat(list().map(function (u) { return [u.id, u.full_name, u.email, u.wallet_address, u.role, u.is_active, u.locked, u.mfa, u.last_seen, u.created_at]; })), 'evid-dgc-accounts.csv'); };
+        $('newU').onclick = function () {
+            var opts = d.assignable_roles.map(function (r) { return '<option value="' + r + '">' + esc(A.role(r).label) + '</option>'; }).join('');
+            T.drawer('<div class="ct-plate" style="margin:0 0 8px"><i></i> New account</div><h2>Create a user</h2><p style="font-size:.8rem;color:#5a6a80">The person signs in with the email and password you set here. Ask them to change it at first sign-in. Administrator accounts are created in the classic workstation.</p><div id="nuMsg"></div>' +
+                '<label class="ad-field">Full name<input class="form-control" id="nuName" maxlength="120"></label><div class="ad-row2"><label class="ad-field">Email<input class="form-control" id="nuMail" type="email"></label><label class="ad-field">Wallet (optional)<input class="form-control" id="nuWal" placeholder="0x..."></label></div>' +
+                '<div class="ad-row2"><label class="ad-field">Role<select class="form-control" id="nuRole">' + opts + '</select></label><label class="ad-field">Starting password<input class="form-control" id="nuPw" type="password" autocomplete="new-password"></label></div>' +
+                '<div class="ad-row2"><label class="ad-field">Department<input class="form-control" id="nuDep"></label><label class="ad-field">Jurisdiction<input class="form-control" id="nuJur"></label></div><label class="ad-field">Badge number (optional)<input class="form-control" id="nuBadge"></label>' +
+                '<div id="nuRoleNote"></div><div class="ad-actions"><button class="lg-btn" type="button" id="nuGo"><i data-lucide="user-plus"></i> Create account</button></div>');
+            var note = function () { var r = $('nuRole').value; $('nuRoleNote').innerHTML = r === 'cloud_custodian' ? '<div class="ad-note warn"><i data-lucide="database"></i><span>The Cloud Custodian role needs the database role list updated first (migration add-cloud-custodian-role.sql). Until that batch runs, the save will be refused.</span></div>' : ''; T.icons(); };
+            $('nuRole').onchange = note; note();
+            $('nuGo').onclick = async function () {
+                var m = $('nuMsg'), name = $('nuName').value.trim(), mail = $('nuMail').value.trim(), wal = $('nuWal').value.trim(), pw = $('nuPw').value;
+                function bad(t) { m.innerHTML = '<div class="ad-note bad"><i data-lucide="circle-alert"></i><span>' + esc(t) + '</span></div>'; T.icons(); }
+                if (!name) return bad('Enter a full name.'); if (!mail && !wal) return bad('Enter an email or a wallet address.');
+                if (mail && pw.length < 10) return bad('The starting password needs at least 10 characters.');
+                this.disabled = true;
+                try { await A.post('/admin/create-user', { userData: { fullName: name, email: mail || undefined, walletAddress: wal || undefined, password: pw || undefined, role: $('nuRole').value, department: $('nuDep').value || undefined, jurisdiction: $('nuJur').value || undefined, badgeNumber: $('nuBadge').value || undefined } }); T.toast('Account created for ' + esc(name)); document.getElementById('ctDrawer').classList.remove('active'); await load(); }
+                catch (e) { bad(e.message || 'Could not create the account'); this.disabled = false; }
+            };
+        };
+        document.addEventListener('DOMContentLoaded', function () { if (!T.guard()) return; load(); });
+
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>
