@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Public Viewer Dashboard | EVID-DGC</title>
     <meta name="description"
-        content="Public Viewer Dashboard — independently verify published case records, evidence integrity and blockchain authenticity.">
+        content="Public Viewer Dashboard — view the case records and evidence the Court has released.">
     <link rel="icon" href="logo-32x32.png" type="image/png">
     <link rel="shortcut icon" href="logo-32x32.png" type="image/png">
     <link rel="stylesheet" href="styles.css">
@@ -30,9 +30,9 @@
                 <div class="pvx-copy">
                     <div class="pvx-plate"><i></i> EVID-DGC Public Record Window</div>
                     <h1>Public Viewer</h1>
-                    <p>See what the Court has chosen to release, and check for yourself that it is real. Every released item carries its SHA-256 fingerprint, IPFS address and blockchain proof. You can read and verify. You cannot change anything, and sealed material stays sealed.</p>
+                    <p>See what the Court has chosen to release: the case details and the evidence record. This page is view only. You cannot change, match or download anything, and sealed material stays sealed.</p>
                     <div class="pvx-cta">
-                        <a class="pvx-btn pvx-btn-primary" href="#pvxVerify"><i data-lucide="scan-search"></i> Check evidence</a>
+                        <a class="pvx-btn pvx-btn-primary" href="#pvxCourt"><i data-lucide="landmark"></i> Browse released cases</a>
                         <a class="pvx-btn pvx-btn-glass" href="court-public.html"><i data-lucide="landmark"></i> Open the court record</a>
                         <a class="pvx-btn pvx-btn-glass" href="cases-public.html"><i data-lucide="list"></i> All published cases</a>
                     </div>
@@ -61,41 +61,15 @@
         </header>
 
         <nav class="pvx-nav" aria-label="Sections">
-            <a href="#pvxVerify"><i data-lucide="scan-search"></i> Verify</a>
             <a href="#pvxCourt"><i data-lucide="landmark"></i> Court record</a>
             <a href="#pvxFollow"><i data-lucide="star"></i> Following <b id="navFollow" hidden>0</b></a>
-            <a href="#pvxTools"><i data-lucide="files"></i> Batch and history</a>
+            <a href="#pvxEvid"><i data-lucide="hard-drive"></i> Evidence</a>
             <a href="#pvxTimeline"><i data-lucide="chart-no-axes-column"></i> Timeline</a>
-            <a href="#pvxLearn"><i data-lucide="graduation-cap"></i> Learn</a>
-            <span class="pvx-keys">Press <kbd>/</kbd> to search, <kbd>V</kbd> to verify</span>
+            <span class="pvx-keys">Press <kbd>/</kbd> to search</span>
         </nav>
 
         <div class="pv-main pvx-main">
-            <!-- Verify -->
-            <section class="pvx-verify" id="pvxVerify" aria-labelledby="pvxVerifyT">
-                <div class="pvx-verify-copy">
-                    <span class="pvx-eyebrow">Visitor check</span>
-                    <h2 id="pvxVerifyT">Is this evidence real?</h2>
-                    <p>Paste a released evidence ID, a 64-character SHA-256 hash or a 0x transaction hash. Or drop a file: its fingerprint is worked out inside your browser, the file never leaves your device, and only the hash is checked against released records.</p>
-                    <ul class="pvx-steps"><li><b>1</b> Paste a reference or drop a file</li><li><b>2</b> We compare it with released records</li><li><b>3</b> You see the blockchain proof</li></ul>
-                </div>
-                <div class="pvx-verify-box">
-                    <form id="pvVerifyForm" novalidate>
-                        <label class="pvx-label" for="pvVerifyInput">Evidence ID, SHA-256 hash or transaction hash</label>
-                        <div class="pvx-inrow">
-                            <input type="text" id="pvVerifyInput" class="pv-input" autocomplete="off" placeholder="e.g. 42, a1b2c3d4..., 0x9f2c..." aria-describedby="pvVerifyError">
-                            <button type="submit" class="pvx-btn pvx-btn-primary" id="pvVerifySubmit"><i data-lucide="badge-check"></i> Verify</button>
-                        </div>
-                        <p class="pv-error-banner" id="pvVerifyError" style="display:none;" role="alert"></p>
-                    </form>
-                    <div class="pvx-drop" id="pvxDrop" tabindex="0" role="button" aria-label="Drop a file to fingerprint it in your browser">
-                        <i data-lucide="file-up"></i>
-                        <div><b>Drop a file here, or click to choose</b><small id="pvxDropNote">Fingerprinted locally with SHA-256. Nothing is uploaded.</small></div>
-                        <input type="file" id="pvxFile" hidden>
-                    </div>
-                    <div id="pvVerifyResult" aria-live="polite"></div>
-                </div>
-            </section>
+            
 
             <!-- Court record window -->
             <section class="pvx-section" id="pvxCourt" aria-labelledby="pvxCourtT">
@@ -125,19 +99,13 @@
                 <div class="pvx-follow" id="pvxFollowList"></div>
             </section>
 
-            <!-- Batch + history -->
-            <section class="pvx-section pvx-tools" id="pvxTools" aria-label="Batch check and history">
-                <div class="pvx-card">
-                    <div class="pvx-ch"><h3><i data-lucide="files"></i> Batch file check</h3><span>up to 10 files</span></div>
-                    <p class="pvx-note">Drop several files at once. Each one is fingerprinted in your browser and compared with released records. Nothing is uploaded.</p>
-                    <div class="pvx-drop" id="pvxBatchDrop" tabindex="0" role="button" aria-label="Choose files to check"><i data-lucide="files"></i><div><b>Drop files here, or click to choose</b><small id="pvxBatchNote">Up to 10 files, 200 MB each</small></div><input type="file" id="pvxBatchFile" multiple hidden></div>
-                    <div class="pvx-btable" id="pvxBatchOut"></div>
-                </div>
-                <div class="pvx-card">
-                    <div class="pvx-ch"><h3><i data-lucide="history"></i> Your recent checks</h3><span>this browser only</span></div>
-                    <div id="pvxHistory"></div>
-                    <button type="button" class="pvx-link" id="pvxClearHist"><i data-lucide="trash-2"></i> Clear history</button>
-                </div>
+            
+
+            <!-- Evidence explorer -->
+            <section class="pvx-section" id="pvxEvid" aria-labelledby="pvxEvidT">
+                <div class="pvx-sh"><div><span class="pvx-eyebrow">Released evidence</span><h2 id="pvxEvidT"><i data-lucide="hard-drive"></i> Evidence the Court has released</h2><p>Every released evidence item across all cases, read only. Select a row to open its case.</p></div></div>
+                <div class="pvx-evbar"><div class="pvx-fq"><i data-lucide="search"></i><input type="search" id="pvxEvQ" placeholder="Filter evidence by name, type or case" aria-label="Filter released evidence"></div><div class="pvx-chips" id="pvxEvChips"></div><span class="pvx-count" id="pvxEvCount"></span></div>
+                <div class="pvx-evtable" id="pvxEvTable" role="table" aria-label="Released evidence"><div class="pv-skeleton"></div></div>
             </section>
 
             <!-- Timeline -->
@@ -148,27 +116,7 @@
                 </div>
             </section>
 
-            <!-- Learn -->
-            <section class="pvx-section" id="pvxLearn" aria-labelledby="pvxLearnT">
-                <div class="pvx-sh"><div><span class="pvx-eyebrow">Check it yourself</span><h2 id="pvxLearnT"><i data-lucide="graduation-cap"></i> How to trust, and how to verify</h2><p>You do not need to take our word for it. Here is how each proof works and how to test it.</p></div></div>
-                <div class="pvx-learn">
-                    <div class="pvx-acc" id="pvxAcc">
-                        <details open><summary><i data-lucide="fingerprint"></i> What is a SHA-256 fingerprint?</summary><p>A fixed 64-character code worked out from the exact bytes of a file. Change a single bit and the code changes completely. Two files with the same code are, for all practical purposes, the same file.</p></details>
-                        <details><summary><i data-lucide="cloud"></i> What is IPFS?</summary><p>A storage network that finds files by their content, not by a server address. The address (CID) is itself derived from the content, so a changed file would get a different address.</p></details>
-                        <details><summary><i data-lucide="link"></i> What does the blockchain add?</summary><p>The fingerprint is written to the Polygon network with a timestamp. Nobody, including the platform, can quietly edit it afterwards. Today anchoring runs on the Polygon Amoy test network.</p></details>
-                        <details><summary><i data-lucide="landmark"></i> Who decides what is public?</summary><p>Only the Court. Each item is released one by one, may be redacted, and can be withdrawn at any time. Withdrawn items disappear from this page.</p></details>
-                        <details><summary><i data-lucide="shield-question"></i> What does "No public match" mean?</summary><p>Only that no released record carries that reference. It does not say the evidence is fake. It may be sealed, unreleased or withdrawn.</p></details>
-                    </div>
-                    <div class="pvx-demo">
-                        <span class="pvx-eyebrow lite">Try it</span>
-                        <h3>Change one character</h3>
-                        <textarea id="pvxDemoIn" rows="3" maxlength="300" spellcheck="false">Disk image 0147 acquired 2026-12-02 14:05, write-blocker engaged.</textarea>
-                        <div class="pvx-hp"><small>Original</small><code id="pvxH0"></code><small>Now</small><code id="pvxH1"></code></div>
-                        <div class="pvx-verd" id="pvxVerd">Matches the original</div>
-                        <button type="button" class="pvx-btn pvx-btn-ghost" id="pvxFlip"><i data-lucide="pencil"></i> Tamper with one character</button>
-                    </div>
-                </div>
-            </section>
+            
 
             <!-- Search + published cases + activity -->
             <section class="pvx-search" aria-label="Search published cases">
@@ -195,8 +143,8 @@
             <section class="pvx-can" aria-labelledby="pvxCanT">
                 <h2 id="pvxCanT" class="pvx-h2c">What the public can and cannot do</h2>
                 <div class="pvx-can-grid">
-                    <div class="pvx-card pvx-yes"><h3><i data-lucide="check-circle"></i> You can</h3><ul><li>Read cases the Court released</li><li>See SHA-256, IPFS and blockchain proof of released items</li><li>Check any file or hash against released records</li><li>Follow public activity on the portal</li></ul></div>
-                    <div class="pvx-card pvx-no"><h3><i data-lucide="x-circle"></i> You cannot</h3><ul><li>Open evidence files or sealed material</li><li>See names or personal details the Court withheld</li><li>Change, delete or add anything</li><li>Read investigator notes or private reports</li></ul></div>
+                    <div class="pvx-card pvx-yes"><h3><i data-lucide="check-circle"></i> You can</h3><ul><li>Read cases the Court released</li><li>See SHA-256, IPFS and blockchain proof of released items</li><li>View the evidence record and its proof details</li><li>Follow released cases in this browser</li></ul></div>
+                    <div class="pvx-card pvx-no"><h3><i data-lucide="x-circle"></i> You cannot</h3><ul><li>Open evidence files or sealed material</li><li>See names or personal details the Court withheld</li><li>Change, delete, match or download anything</li><li>Read investigator notes or private reports</li></ul></div>
                 </div>
             </section>
 
@@ -663,7 +611,6 @@
 
                 var searchInput = document.getElementById('pvSearchInput');
                 var searchBtn = document.getElementById('pvSearchBtn');
-                var verifyBtn = document.getElementById('pvVerifyBtn');
 
                 if (searchInput) {
                     searchInput.addEventListener('keydown', function (e) {
@@ -671,16 +618,13 @@
                     });
                 }
                 if (searchBtn) searchBtn.addEventListener('click', runSearch);
-                if (verifyBtn) verifyBtn.addEventListener('click', openVerifyModal);
 
-                document.getElementById('pvVerifyForm').addEventListener('submit', submitVerify);
                 document.getElementById('pvSummaryClose').addEventListener('click', closeSummaryModal);
                 document.getElementById('pvSummaryModal').addEventListener('click', function (e) {
                     if (e.target === this) closeSummaryModal();
                 });
                 document.addEventListener('keydown', function (e) {
                     if (e.key === 'Escape') {
-                        closeVerifyModal();
                         closeSummaryModal();
                     }
                 });
