@@ -9,8 +9,8 @@
 // until connectivity returns. iOS Safari has no Background Sync, so queue
 // draining is driven by the page (online event + interval), not the SW.
 
-const SHELL_CACHE = 'eviddgc-shell-v2';
-const API_CACHE = 'eviddgc-api-v2';
+const SHELL_CACHE = 'eviddgc-shell-v3';
+const API_CACHE = 'eviddgc-api-v3';
 
 const PRECACHE = [
   '/field-capture.html',
@@ -22,6 +22,7 @@ const PRECACHE = [
   '/apple-touch-icon.png',
   '/favicon.png',
   '/logo-32x32.png',
+  '/logo-icon-sm.png',
 ];
 
 self.addEventListener('install', (event) => {

@@ -2512,7 +2512,7 @@ table tr:last-child td {
 .navbar-logo {
   height: 44px !important;
   width: auto !important;
-  max-width: 44px !important;
+  max-width: 64px !important;
   object-fit: contain;
 }
 
@@ -2528,7 +2528,7 @@ table tr:last-child td {
 .footer-logo {
   height: 20px !important;
   width: auto !important;
-  max-width: 20px !important;
+  max-width: 30px !important;
   object-fit: contain;
 }
 
@@ -2662,7 +2662,7 @@ table tr:last-child td {
   .brand-logo,
   .navbar-logo {
     height: 20px !important;
-    max-width: 20px !important;
+    max-width: 30px !important;
   }
 
   .hero-logo {
@@ -2672,7 +2672,7 @@ table tr:last-child td {
 
   .footer-logo {
     height: 18px !important;
-    max-width: 18px !important;
+    max-width: 27px !important;
   }
 }
 /* ============================================================

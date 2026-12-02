@@ -50,9 +50,10 @@
 }
 
 .dock-brand-logo {
-  width: 28px;
+  object-fit: contain;
+  width: auto;
   height: 28px;
-  border-radius: 6px;
+  border-radius: 0;
 }
 
 .dock-brand-text {

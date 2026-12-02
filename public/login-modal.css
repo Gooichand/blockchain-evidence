@@ -247,16 +247,16 @@ body.login-modal-open {
 }
 
 .login-header-logo {
-    width: 52px;
+    width: auto;
     height: 52px;
-    border-radius: 14px;
-    box-shadow: 0 4px 16px rgba(211, 47, 47, 0.2);
+    object-fit: contain;
+    filter: drop-shadow(0 4px 10px rgba(30, 80, 140, 0.25));
     animation: lm-logo-pulse 4s ease-in-out infinite;
 }
 
 @keyframes lm-logo-pulse {
-    0%, 100% { box-shadow: 0 4px 16px rgba(211, 47, 47, 0.2); }
-    50% { box-shadow: 0 4px 28px rgba(211, 47, 47, 0.35); }
+    0%, 100% { filter: drop-shadow(0 4px 8px rgba(30, 80, 140, 0.2)); }
+    50% { filter: drop-shadow(0 4px 16px rgba(30, 80, 140, 0.4)); }
 }
 
 .login-header-title {

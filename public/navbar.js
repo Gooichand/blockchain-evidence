@@ -54,7 +54,7 @@ class NavbarManager {
                 <div class="navbar-container">
                     <div class="navbar-left">
                         <a href="index.html" class="navbar-brand">
-                            <i data-lucide="shield-check"></i>
+                            <img src="logo-icon-sm.png?v=2" alt="EVID-DGC" class="brand-logo-img" style="height:36px;width:auto;max-width:none;object-fit:contain;vertical-align:middle;flex:none;margin-right:8px">
                             <span>EVID-DGC</span>
                         </a>
                         ${this.renderRoleNavigation()}

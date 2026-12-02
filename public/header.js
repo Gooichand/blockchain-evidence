@@ -33,7 +33,7 @@ class HeaderManager {
         <header class="dock-nav">
             <div class="dock-container">
                 <a href="index.html" class="dock-brand">
-                    <img src="logo-32x32.png" alt="EVID-DGC" class="dock-brand-logo">
+                    <img src="logo-icon-sm.png?v=2" alt="EVID-DGC" class="dock-brand-logo">
                     <span class="dock-brand-text">EVID-DGC</span>
                 </a>
 

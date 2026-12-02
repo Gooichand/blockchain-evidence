@@ -48,7 +48,7 @@ class FooterManager {
             <div class="footer-container">
                 <div class="footer-section footer-section-brand slide-up" style="animation-delay: 0.1s;">
                     <div class="footer-brand">
-                        <img src="logo-32x32.png" alt="EVID-DGC logo" class="footer-logo">
+                        <img src="logo-icon-sm.png?v=2" alt="EVID-DGC logo" class="footer-logo">
                         <span>EVID-DGC</span>
                     </div>
                     <p>Secure blockchain evidence management for law enforcement, forensic laboratories, and courts.</p>

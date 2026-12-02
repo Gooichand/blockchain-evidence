@@ -150,7 +150,7 @@
 
 .footer-logo {
     height: 34px;
-    width: 34px;
+    width: auto;
     filter: drop-shadow(0 2px 8px rgba(211, 47, 47, 0.3));
 }
 
