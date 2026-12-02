@@ -85,28 +85,54 @@
   var lastFocus = null;
   function closeCase() { $('pvxDrawer').classList.remove('open'); $('pvxDrawer').setAttribute('aria-hidden', 'true'); $('pvxVeil').hidden = true; document.body.classList.remove('pvx-lock'); if (lastFocus) try { lastFocus.focus(); } catch (e) {} }
   function hashRow(label, val) { return val ? '<div class="pvx-hr"><small>' + esc(label) + '</small><code>' + esc(val) + '</code></div>' : ''; }
+  function sec(id, ic, label, n) { return '<button type="button" class="pvr-rl" data-sec="' + id + '"><i data-lucide="' + ic + '"></i><span>' + label + '</span>' + (n === undefined ? '' : '<em>' + n + '</em>') + '</button>'; }
+  function words(s) { return String(s || '').trim().split(/\s+/).filter(Boolean).length; }
+  function steps(e) { var s = [['Collected', true], ['Fingerprinted', !!e.hash], ['Stored on IPFS', !!e.ipfs_cid], ['Anchored on blockchain', !!e.blockchain_tx_hash]]; return '<ol class="pvr-steps">' + s.map(function (x) { return '<li class="' + (x[1] ? 'on' : '') + '"><i></i><span>' + x[0] + '</span></li>'; }).join('') + '</ol>'; }
+  function mono(label, val) { return val ? '<div class="pvx-hr"><small>' + esc(label) + '</small><code>' + esc(val) + '</code></div>' : ''; }
+  function paper(kind, title, meta, text, redacted, extra) {
+    return '<article class="pvr-paper"><div class="pvr-wm" aria-hidden="true">VIEW ONLY</div><header><span class="pvr-kind">' + kind + '</span><h4>' + esc(title) + '</h4><div class="pvr-pm">' + meta + '</div></header>' +
+      '<div class="pvr-prose">' + (text ? '<p>' + esc(text) + '</p>' : '<p class="pvx-none">The Court released no text for this item.</p>') + (redacted ? '<div class="pvr-redact"><i></i><i></i><i></i><span>Further content withheld by the Court</span></div>' : '') + '</div>' + (extra || '') +
+      '<footer><i data-lucide="landmark"></i> Released by the Court. It may be withdrawn at any time.</footer></article>';
+  }
   function openCase(ref) {
     lastFocus = document.activeElement; var dr = $('pvxDrawer'), body = $('pvxDrBody');
     $('pvxDrRef').textContent = ref; $('pvxDrT').textContent = 'Loading...'; body.innerHTML = '<div class="pv-skeleton"></div><div class="pv-skeleton"></div>';
     dr.classList.add('open'); dr.setAttribute('aria-hidden', 'false'); $('pvxVeil').hidden = false; document.body.classList.add('pvx-lock');
     getJson('/public/court/cases/' + encodeURIComponent(ref)).then(function (c) {
-      $('pvxDrT').textContent = c.title || ref;
-      var h = '<div class="pvx-dr-meta"><span class="pvx-chip">Status: ' + esc(c.status || '-') + '</span><span class="pvx-chip">Released ' + esc(day(c.released_on)) + '</span>' + (c.jurisdiction ? '<span class="pvx-chip">' + esc(c.jurisdiction) + '</span>' : '') + '</div>' +
-        '<p class="pvx-dr-sum">' + esc(c.summary || '') + '</p><div class="pvx-dr-act"><a class="pvx-btn pvx-btn-ghost sm" href="court-public.html?case=' + encodeURIComponent(ref) + '"><i data-lucide="arrow-up-right"></i> Full page</a></div>';
-      h += '<h4 class="pvx-dh"><i data-lucide="file-text"></i> Reports <em>' + (c.reports || []).length + '</em></h4>' + ((c.reports || []).map(function (r) { return '<div class="pvx-it"><b>' + esc(r.title) + '</b>' + (r.redacted ? '<span class="pvx-chip">Redacted</span>' : '') + '<p>' + esc((r.summary || '').slice(0, 240)) + '</p>' + hashRow('Report hash', r.report_hash) + '</div>'; }).join('') || '<p class="pvx-none">No reports released.</p>');
-      h += '<h4 class="pvx-dh"><i data-lucide="hard-drive"></i> Evidence <em>' + (c.evidence || []).length + '</em></h4>' + ((c.evidence || []).map(function (e, i) { return '<div class="pvx-it"><b>' + esc(e.title) + '</b><span class="pvx-chip">' + esc(e.file_type || 'file') + '</span>' + (e.blockchain_tx_hash ? '<span class="pvx-chip ok">Anchored</span>' : '') + (e.note ? '<p>' + esc(e.note) + '</p>' : '') + hashRow('SHA-256', e.hash) + hashRow('IPFS', e.ipfs_cid) + hashRow('Transaction', e.blockchain_tx_hash) +
-        '</div>'; }).join('') || '<p class="pvx-none">No evidence released.</p>');
-      h += '<h4 class="pvx-dh"><i data-lucide="gavel"></i> Orders <em>' + (c.orders || []).length + '</em></h4>' + ((c.orders || []).map(function (o) { return '<div class="pvx-it"><b>' + esc(o.title) + '</b>' + (o.ref_no ? '<span class="pvx-chip">' + esc(o.ref_no) + '</span>' : '') + '<p>' + esc((o.text || '').slice(0, 300)) + '</p></div>'; }).join('') || '<p class="pvx-none">No orders released.</p>');
-      h += '<p class="pvx-notice"><i data-lucide="landmark"></i> ' + esc(c.notice || 'Released by the Court. The Court may withdraw it at any time.') + '</p>';
+      $('pvxDrT').textContent = c.title || ref; EVC[ref] = c;
+      var R = c.reports || [], E = c.evidence || [], O = c.orders || [], anch = E.filter(function (e) { return e.blockchain_tx_hash; }).length;
       var idx = ALL.map(function (x) { return x.reference; }).indexOf(ref), pv = ALL[idx - 1], nx = ALL[idx + 1];
-      h += '<div class="pvx-dr-nav"><button type="button" class="pvx-btn pvx-btn-ghost sm" data-go="' + (pv ? esc(pv.reference) : '') + '"' + (pv ? '' : ' disabled') + '><i data-lucide="arrow-left"></i> Newer case</button><span>' + (idx + 1) + ' of ' + ALL.length + '</span><button type="button" class="pvx-btn pvx-btn-ghost sm" data-go="' + (nx ? esc(nx.reference) : '') + '"' + (nx ? '' : ' disabled') + '>Older case <i data-lucide="arrow-right"></i></button></div>';
-      body.innerHTML = h; icons(); markSeen(ref); EVC[ref] = c; renderEvidence();
-      body.querySelectorAll('[data-go]').forEach(function (b) { b.addEventListener('click', function () { if (b.dataset.go) openCase(b.dataset.go); }); }); body.scrollTop = 0;
+      var rail = '<nav class="pvr-rail" aria-label="Case sections"><div class="pvr-rail-h"><span class="pvx-chip">' + esc(c.status || '-') + '</span>' + (c.case_type ? '<span class="pvx-chip">' + esc(c.case_type) + '</span>' : '') + '</div>' +
+        sec('ov', 'layout-dashboard', 'Overview') + sec('rp', 'file-text', 'Reports', R.length) + sec('ev', 'hard-drive', 'Evidence', E.length) + sec('or', 'gavel', 'Orders', O.length) + sec('rl', 'landmark', 'Release record') +
+        '<div class="pvr-rail-nav"><button type="button" data-go="' + (pv ? esc(pv.reference) : '') + '"' + (pv ? '' : ' disabled') + '><i data-lucide="arrow-left"></i> Newer</button><span>' + (idx + 1) + '/' + ALL.length + '</span><button type="button" data-go="' + (nx ? esc(nx.reference) : '') + '"' + (nx ? '' : ' disabled') + '>Older <i data-lucide="arrow-right"></i></button></div></nav>';
+      var ov = '<section data-pane="ov"><div class="pvr-tiles"><div><b>' + R.length + '</b><span>Reports</span></div><div><b>' + E.length + '</b><span>Evidence items</span></div><div><b>' + O.length + '</b><span>Court orders</span></div><div><b>' + anch + '/' + E.length + '</b><span>Anchored on blockchain</span></div></div>' +
+        '<h4 class="pvr-h">About this case</h4><p class="pvr-lead">' + esc(c.summary || 'No summary released.') + '</p>' +
+        '<dl class="pvr-facts"><div><dt>Reference</dt><dd>' + esc(ref) + '</dd></div><div><dt>Status</dt><dd>' + esc(c.status || '-') + '</dd></div><div><dt>Jurisdiction</dt><dd>' + esc(c.jurisdiction || 'Not stated') + '</dd></div><div><dt>Released</dt><dd>' + esc(day(c.released_on)) + '</dd></div></dl>' +
+        '<h4 class="pvr-h">Contents</h4><ul class="pvr-toc">' + R.map(function (r, i) { return '<li><button type="button" data-jump="rp" data-i="' + i + '"><i data-lucide="file-text"></i>' + esc(r.title) + '<small>Report</small></button></li>'; }).join('') + E.map(function (e, i) { return '<li><button type="button" data-jump="ev" data-i="' + i + '"><i data-lucide="hard-drive"></i>' + esc(e.title) + '<small>' + esc(e.file_type || 'Evidence') + '</small></button></li>'; }).join('') + O.map(function (o, i) { return '<li><button type="button" data-jump="or" data-i="' + i + '"><i data-lucide="gavel"></i>' + esc(o.title) + '<small>Order</small></button></li>'; }).join('') + '</ul></section>';
+      var rp = '<section data-pane="rp" hidden>' + (R.length ? '<div class="pvr-tabs">' + R.map(function (r, i) { return '<button type="button" data-tab="rp" data-i="' + i + '" class="' + (i ? '' : 'on') + '">' + esc(r.title) + '</button>'; }).join('') + '</div>' + R.map(function (r, i) { return '<div data-doc="rp" data-i="' + i + '"' + (i ? ' hidden' : '') + '>' + paper('Report', r.title, '<span><i data-lucide="clock"></i> ' + Math.max(1, Math.round(words(r.summary) / 200)) + ' min read</span>' + (r.redacted ? '<span class="pvx-chip">Redacted</span>' : '') + (r.released_at ? '<span>' + esc(day(r.released_at)) + '</span>' : ''), r.summary, r.redacted, mono('Report fingerprint', r.report_hash)) + '</div>'; }).join('') : '<p class="pvx-none">No reports released.</p>') + '</section>';
+      var ev = '<section data-pane="ev" hidden>' + (E.length ? '<div class="pvr-tabs">' + E.map(function (e, i) { return '<button type="button" data-tab="ev" data-i="' + i + '" class="' + (i ? '' : 'on') + '">' + esc(e.title) + '</button>'; }).join('') + '</div>' + E.map(function (e, i) { return '<div data-doc="ev" data-i="' + i + '"' + (i ? ' hidden' : '') + '>' + paper('Evidence', e.title, '<span class="pvx-chip">' + esc(e.file_type || 'file') + '</span>' + (e.blockchain_tx_hash ? '<span class="pvx-chip ok">Anchored</span>' : '<span class="pvx-chip">Released</span>'), e.note || 'The Court released this item as a record only. The file itself stays sealed.', false, '<div class="pvr-ph"><h5>Proof trail</h5>' + steps(e) + '</div><div class="pvr-ph"><h5>Fingerprints</h5>' + mono('SHA-256', e.hash) + mono('IPFS', e.ipfs_cid) + mono('Transaction', e.blockchain_tx_hash) + '</div>') + '</div>'; }).join('') : '<p class="pvx-none">No evidence released.</p>') + '</section>';
+      var orr = '<section data-pane="or" hidden>' + (O.length ? O.map(function (o) { return paper('Court order', o.title, (o.ref_no ? '<span class="pvx-chip">' + esc(o.ref_no) + '</span>' : '') + (o.order_date ? '<span>' + esc(day(o.order_date)) + '</span>' : ''), o.text, false, ''); }).join('') : '<p class="pvx-none">No orders released.</p>') + '</section>';
+      var rl = '<section data-pane="rl" hidden><h4 class="pvr-h">Release record</h4><ol class="pvr-tl"><li><b>Released to the public</b><span>' + esc(day(c.released_on)) + '</span></li>' + R.concat(E, O).filter(function (x) { return x.released_at; }).map(function (x) { return '<li><b>' + esc(x.title) + '</b><span>' + esc(day(x.released_at)) + '</span></li>'; }).join('') + '</ol><p class="pvx-notice"><i data-lucide="landmark"></i> ' + esc(c.notice || 'Released by the Court. The Court decides what is shown here and may withdraw it at any time.') + '</p><p class="pvx-notice"><i data-lucide="eye"></i> This is a view-only copy. Nothing here can be changed, matched, copied or downloaded.</p></section>';
+      body.innerHTML = rail + '<div class="pvr-read"><div class="pvr-prog"><i id="pvxProg"></i></div><div class="pvr-pane" id="pvxPane">' + ov + rp + ev + orr + rl + '</div></div>';
+      icons(); markSeen(ref); renderEvidence();
+      var pane = $('pvxPane');
+      function show(id, i) {
+        body.querySelectorAll('[data-pane]').forEach(function (s) { s.hidden = s.dataset.pane !== id; }); body.querySelectorAll('.pvr-rl').forEach(function (b) { b.classList.toggle('on', b.dataset.sec === id); });
+        if (i !== undefined) { body.querySelectorAll('[data-doc="' + id + '"]').forEach(function (d) { d.hidden = d.dataset.i !== String(i); }); body.querySelectorAll('[data-tab="' + id + '"]').forEach(function (t) { t.classList.toggle('on', t.dataset.i === String(i)); }); }
+        pane.scrollTop = 0;
+      }
+      show('ov');
+      body.querySelectorAll('.pvr-rl').forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.sec); }); });
+      body.querySelectorAll('[data-jump]').forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.jump, +b.dataset.i); }); });
+      body.querySelectorAll('[data-tab]').forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.tab, +b.dataset.i); }); });
+      body.querySelectorAll('[data-go]').forEach(function (b) { b.addEventListener('click', function () { if (b.dataset.go) openCase(b.dataset.go); }); });
+      pane.addEventListener('scroll', function () { var m = pane.scrollHeight - pane.clientHeight; $('pvxProg').style.width = (m > 0 ? pane.scrollTop / m * 100 : 0) + '%'; });
       var close = $('pvxDrClose'); if (close) close.focus();
     }).catch(function (e) { $('pvxDrT').textContent = 'Not available'; body.innerHTML = '<p class="pv-error-banner">' + esc(e.message || 'Could not load this case.') + '</p>'; });
   }
 
-  /* ---------- timeline + ticker ---------- */
+  ['contextmenu', 'copy', 'cut', 'dragstart'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target && e.target.closest && e.target.closest('#pvxDrawer')) e.preventDefault(); }); });
+  document.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && /^[cps]$/i.test(e.key) && document.getElementById('pvxDrawer').classList.contains('open')) e.preventDefault(); });
   var EVC = {}, EV = { q: '', t: 'all' };
   function loadEvidence() {
     var refs = ALL.map(function (c) { return c.reference; });
