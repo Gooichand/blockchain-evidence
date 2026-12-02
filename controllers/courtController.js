@@ -32,6 +32,7 @@ const TYPES = {
   SERVICE_RETURN: { kind: 'service', label: 'Service return', action: 'court_service_recorded', notify: false },
   REGISTER_ENTRY: { kind: 'register', label: 'Register entry', action: 'court_register_entry', notify: false },
   COMPLIANCE: { kind: 'compliance', label: 'Compliance report', action: 'court_order_complied', notify: false, reserved: true },
+  PUBLIC_RELEASE: { kind: 'release', label: 'Public release', action: 'court_public_release', notify: false, reserved: true },
   CERTIFIED_COPY: { kind: 'copy', label: 'Certified copy', action: 'court_copy_certified', notify: false },
 };
 const OUTCOMES = ['HELD', 'ADJOURNED', 'CONCLUDED', 'CANCELLED'];
@@ -75,6 +76,7 @@ function parseRecord(row) {
     digest: c.digest || null,
     party: c.party || null,
     amount: c.amount || null,
+    release: c.release || null,
   });
 }
 

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Court Released Cases | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <link rel="stylesheet" href="auditor-theme.css">
+    <link rel="stylesheet" href="court-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body class="mgr-page lg-page au-page ct-page" style="padding-top:0">
+    <div style="background:#2b0d0d;border-bottom:2px solid #b88a2a;padding:10px 0">
+        <div class="container" style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+            <b style="font-family:Georgia,serif;letter-spacing:.14em;text-transform:uppercase;color:#f6dd9a;font-size:.9rem">EVID-DGC &middot; Public Court Record Window</b>
+            <span style="display:flex;gap:16px;font-size:.8rem"><a href="court-public.html" style="color:#f6dd9a">Registry</a><a href="cases-public.html" style="color:#f6dd9a">Transparency portal</a><a href="index.html" style="color:#f6dd9a">Sign in</a><a href="dashboard-court.html" id="courtLink" style="color:#f6dd9a;display:none">Back to Court</a></span>
+        </div>
+    </div>
+    <div class="container">
+        <div class="ct-hero slim" style="border-radius:24px;margin-top:14px">
+            <div class="container" style="max-width:none;padding:0 28px">
+                <div class="ct-copy">
+                    <div class="ct-plate"><i></i> Released by the Court</div>
+                    <h1 id="hTitle">Cases Released to the Public</h1>
+                    <p id="hSub">These are cases the Court has chosen to open to the public. Only what the Court released is shown. The Court may withdraw any item at any time.</p>
+                </div>
+            </div>
+        </div>
+        <div id="pane" style="margin-top:14px"></div>
+        <p class="lg-disc"><i data-lucide="info"></i><span id="disc"></span></p>
+    </div>
+
+    <script src="court-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.CourtTheme, $ = function (id) { return document.getElementById(id); }, esc = T.esc;
+        $('disc').textContent = 'A public view of records kept in EVID-DGC. Released items are the Court\'s own selection and may be redacted. This is not the official court file and carries no legal force by itself.';
+        async function get(path) { var r = await fetch('/api' + path, { headers: { Accept: 'application/json' } }); var d = await r.json().catch(function () { return {}; }); if (!r.ok || !d.success) throw new Error(d.error || 'Could not load'); return d.data; }
+        function hashProof(e) {
+            var anch = e.blockchain_verified || e.blockchain_tx_hash;
+            return '<dl class="ct-kv"><dt>SHA-256</dt><dd style="font-family:ui-monospace,monospace;font-size:.72rem;word-break:break-all">' + esc(e.hash || 'Not recorded') + '</dd>' +
+                '<dt>Blockchain</dt><dd>' + (anch ? '<span class="pill pill-ok">Anchored</span>' + (e.blockchain_tx_hash ? ' <span style="font-family:ui-monospace,monospace;font-size:.7rem">' + esc(String(e.blockchain_tx_hash).slice(0, 22)) + '...</span>' : '') : '<span class="pill pill-wait">Not anchored</span>') + '</dd>' +
+                (e.ipfs_cid ? '<dt>IPFS</dt><dd style="font-family:ui-monospace,monospace;font-size:.72rem;word-break:break-all">' + esc(e.ipfs_cid) + '</dd>' : '') + '</dl>';
+        }
+        async function registry() {
+            $('pane').innerHTML = '<div class="mgr-loading"><div class="spinner"></div><p>Loading...</p></div>';
+            var list = await get('/public/court/cases');
+            if (!list.length) { $('pane').innerHTML = T.empty('lock', 'No cases released yet', 'When the Court releases a case it will be listed here.'); T.icons(); return; }
+            $('pane').innerHTML = '<div class="ct-tools">' + list.map(function (c) {
+                return '<a class="ct-tool tilt" href="court-public.html?case=' + encodeURIComponent(c.reference) + '"><div class="ti"><i data-lucide="landmark"></i></div><h4>' + esc(c.title) + '</h4><p>' + esc((c.summary || '').slice(0, 150)) + '</p>' +
+                    '<div style="margin-top:8px;font-size:.72rem;color:#7a6330"><b>' + esc(c.reference) + '</b> &middot; Released ' + esc(T.day(c.released_on)) + '<br>' + c.counts.reports + ' report(s) &middot; ' + c.counts.evidence + ' evidence &middot; ' + c.counts.orders + ' order(s)</div></a>';
+            }).join('') + '</div>';
+            T.icons(); T.initTilt();
+        }
+        function sec(title, icon, n, body) { return '<div class="au-panel" style="margin-bottom:14px"><div class="ph"><div><h3><i data-lucide="' + icon + '"></i> ' + title + '</h3></div><span class="pill pill-mute">' + n + '</span></div>' + body + '</div>'; }
+        async function detail(ref) {
+            $('pane').innerHTML = '<div class="mgr-loading"><div class="spinner"></div><p>Loading...</p></div>';
+            var c = await get('/public/court/cases/' + encodeURIComponent(ref));
+            $('hTitle').textContent = c.title; $('hSub').textContent = c.reference + ' \u00b7 Status: ' + c.status + ' \u00b7 Released ' + T.day(c.released_on);
+            var h = '<p><a class="lg-btn sm alt" href="court-public.html"><i data-lucide="arrow-left"></i> All released cases</a> <button class="lg-btn sm alt" type="button" onclick="window.print()"><i data-lucide="printer"></i> Print</button></p>' +
+                '<div class="au-panel" style="margin-bottom:14px"><div class="ph"><div><h3><i data-lucide="book-open"></i> About this case</h3></div></div><p style="font-size:.95rem;line-height:1.65;white-space:pre-wrap;margin:0">' + esc(c.summary) + '</p></div>';
+            h += sec('Reports', 'file-text', c.reports.length, c.reports.length ? c.reports.map(function (r) { return '<div class="ct-ti" style="--tc:#2f80ed;margin-left:0"><div class="l1"><b>' + esc(r.title) + '</b>' + (r.redacted ? '<span class="pill pill-mute">Redacted</span>' : '') + '</div><div class="l2">Released ' + esc(T.day(r.released_on)) + '</div><div class="l3" style="white-space:pre-wrap">' + esc(r.summary) + '</div></div>'; }).join('') : T.empty('file-text', 'No reports released', 'The Court has not released a report for this case.'));
+            h += sec('Evidence', 'package', c.evidence.length, c.evidence.length ? c.evidence.map(function (e, i) { return '<div class="ct-ti" style="--tc:#b88a2a;margin-left:0"><div class="l1"><b>' + esc(e.title) + '</b><span class="pill pill-info">' + esc(e.file_type || 'item') + '</span>' + (e.redacted ? ' <span class="pill pill-mute">Redacted</span>' : '') + '</div>' + (e.note ? '<div class="l3" style="white-space:pre-wrap">' + esc(e.note) + '</div>' : '') + hashProof(e) +
+                '<div style="margin-top:8px;font-size:.78rem"><label style="cursor:pointer"><b>Check a file you hold:</b> <input type="file" data-chk="' + i + '"></label> <span id="chk' + i + '"></span></div></div>'; }).join('') : T.empty('package', 'No evidence released', 'The Court has not released evidence for this case.'));
+            h += sec('Orders and judgments', 'gavel', c.orders.length, c.orders.length ? c.orders.map(function (o, i) { return '<div class="ct-ti" style="--tc:#7b1fa2;margin-left:0"><div class="l1"><b>' + esc(o.title) + '</b><span class="pill pill-mute">' + esc(o.label || 'Order') + '</span>' + (o.redacted ? ' <span class="pill pill-mute">Redacted</span>' : '') + '</div><div class="l2">' + esc(o.ref_no || '') + ' &middot; ' + esc(T.day(o.order_date)) + '</div><div class="l3" style="white-space:pre-wrap">' + esc(o.text) + '</div></div>'; }).join('') : T.empty('gavel', 'No orders released', 'The Court has not released an order for this case.'));
+            h += '<div class="ct-notice"><i data-lucide="landmark"></i><span>' + esc(c.notice) + '</span></div>';
+            $('pane').innerHTML = h; T.icons();
+            document.querySelectorAll('[data-chk]').forEach(function (inp) {
+                inp.onchange = async function () {
+                    var f = inp.files[0], out = $('chk' + inp.dataset.chk), e = c.evidence[+inp.dataset.chk]; if (!f) return;
+                    var buf = await crypto.subtle.digest('SHA-256', await f.arrayBuffer());
+                    var hex = Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+                    out.innerHTML = e.hash && hex.toLowerCase() === String(e.hash).toLowerCase() ? '<span class="pill pill-ok">Match: this file is the released item</span>' : '<span class="pill pill-danger">No match</span>';
+                };
+            });
+        }
+        document.addEventListener('DOMContentLoaded', async function () {
+            try { var u = JSON.parse(localStorage.getItem('currentUser') || 'null'); if (u && (u.role === 'court_official')) $('courtLink').style.display = ''; } catch (_) { /* not signed in */ }
+            var q = /[?&]case=([^&]+)/.exec(location.search);
+            try { if (q) await detail(decodeURIComponent(q[1])); else await registry(); }
+            catch (e) { $('pane').innerHTML = '<p><a class="lg-btn sm alt" href="court-public.html"><i data-lucide="arrow-left"></i> All released cases</a></p>' + T.empty('lock', 'Not available', esc(e.message || e)); T.icons(); }
+        });
+    })();
+    </script>
+</body>
+</html>
