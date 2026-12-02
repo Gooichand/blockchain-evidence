@@ -396,8 +396,11 @@ class FixedNavbarManager {
             ],
             'evidence_manager': [
                 { label: 'Dashboard', icon: 'home', href: 'dashboard-manager.html' },
-                { label: 'Evidence', icon: 'package', href: 'evidence-manager.html' },
-                { label: 'Inventory', icon: 'warehouse', href: 'evidence-manager.html#inventory' }
+                { label: 'Intake', icon: 'package', href: 'evidence-manager.html' },
+                { label: 'Inventory', icon: 'warehouse', href: 'evidence-manager.html#inventory' },
+                { label: 'Custody', icon: 'link', href: 'custody-ledger.html' },
+                { label: 'Disposal', icon: 'archive', href: 'retention-policy.html' },
+                { label: 'Holds', icon: 'lock', href: 'legal-hold-management.html' }
             ],
             'auditor': [
                 { label: 'Dashboard', icon: 'home', href: 'dashboard-auditor.html' },

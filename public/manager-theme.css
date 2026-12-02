@@ -146,3 +146,24 @@
 #policiesList .policy-card, #evidenceExpiryList .evidence-item { margin: 0 !important; }
 #evidenceExpiryList > p, #evidenceExpiryList > .mgr-empty { grid-column: 1 / -1; }
 .evidence-item span.legal-hold { background: none !important; border: 0 !important; color: #c62b2b; font-weight: 700; }
+
+/* ---------- custody page ---------- */
+.cu-pick { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+.cu-pick select { flex: 1; }
+.cu-verdict { display: flex; gap: 12px; align-items: center; padding: 12px 16px; border-radius: 14px; margin-bottom: 12px; border: 1px solid; }
+.cu-verdict[hidden] { display: none; }
+.cu-verdict svg { width: 22px; height: 22px; flex: 0 0 auto; }
+.cu-verdict b { display: block; font-size: 0.92rem; }
+.cu-verdict span { font-size: 0.8rem; }
+.cu-verdict.ok { background: #e6f6ec; border-color: #bfe6cd; color: #17803d; }
+.cu-verdict.ok svg { stroke: #17803d; }
+.cu-verdict.bad { background: #fde8e8; border-color: #f3c1c1; color: #c62b2b; }
+.cu-verdict.bad svg { stroke: #c62b2b; }
+.cu-sec { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 800; color: var(--inv-muted); margin: 4px 0 8px; display: flex; gap: 8px; align-items: center; }
+.cu-sec span { background: rgba(211,47,47,0.1); color: #a41f1f; border-radius: 999px; padding: 1px 8px; letter-spacing: 0; }
+.cu-transfer { padding: 11px 14px; border-radius: 14px; background: rgba(255,255,255,0.92); border: 1px solid rgba(211,47,47,0.10); margin-bottom: 8px; }
+.cu-tr-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.88rem; }
+.cu-tr-meta { font-size: 0.76rem; color: var(--inv-muted); margin-top: 2px; }
+.cu-tr-reason { font-size: 0.82rem; margin-top: 5px; }
+.cu-tr-actions { display: flex; gap: 8px; margin-top: 9px; }
+.btn-primary.btn-sm svg { stroke: #fff; }
