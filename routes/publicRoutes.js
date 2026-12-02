@@ -9,6 +9,11 @@ const {
   getPublicEvidence,
   verifyEvidence,
 } = require('../controllers/publicController');
+const { publicRegistry, publicCase } = require('../controllers/courtReleaseController');
+
+// Court-released cases (only what the Court chose to publish)
+router.get('/public/court/cases', publicRegistry);
+router.get('/public/court/cases/:ref', publicCase);
 
 // Public Viewer transparency endpoints (read-only, anonymous-safe)
 router.get('/public/statistics', getStatistics);

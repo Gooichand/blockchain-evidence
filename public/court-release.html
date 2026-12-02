@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Public Release | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <link rel="stylesheet" href="auditor-theme.css">
+    <link rel="stylesheet" href="court-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+<body class="mgr-page lg-page au-page ct-page">
+
+    <div class="container">
+        <div class="ct-hero slim" style="border-radius:24px;margin-top:6px">
+            <div class="container" style="max-width:none;padding:0 28px">
+                <div class="ct-copy">
+                    <div class="ct-plate"><i></i> Public Release</div>
+                    <h1>Release to the Public</h1>
+                    <p>The Court decides what the public may see. Nothing leaves the court file unless you release it here, and you can redact words or withdraw any item at any time.</p>
+                </div>
+                <div class="ct-kpis" style="grid-template-columns:repeat(4,110px);margin:0">
+                    <div class="ct-kpi hot"><div class="k-l"><i data-lucide="globe"></i> Cases live</div><b id="kCases">-</b></div>
+                    <div class="ct-kpi"><div class="k-l"><i data-lucide="file-text"></i> Reports</div><b id="kRep">-</b></div>
+                    <div class="ct-kpi"><div class="k-l"><i data-lucide="package"></i> Evidence</div><b id="kEv">-</b></div>
+                    <div class="ct-kpi"><div class="k-l"><i data-lucide="gavel"></i> Orders</div><b id="kOrd">-</b></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="au-panel" style="margin-bottom:14px">
+            <div class="ph"><div><h3><i data-lucide="folder"></i> Choose a case</h3><p class="sub">Step 1: publish the case summary. Step 2: pick the reports, evidence and orders that go with it.</p></div>
+                <a class="lg-btn sm alt" href="court-public.html" target="_blank" rel="noopener"><i data-lucide="external-link"></i> Open the public registry</a></div>
+            <select id="caseSel" class="form-control" style="max-width:520px"></select>
+        </div>
+        <div id="pane"></div>
+        <p class="lg-disc"><i data-lucide="info"></i><span id="disc"></span></p>
+    </div>
+
+    <script src="court-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.CourtTheme, $ = function (id) { return document.getElementById(id); }, esc = T.esc, st, caseKey;
+        $('disc').textContent = T.DISCLAIMER + ' Released items are shown to anyone who opens the public registry. Release only what the Court is willing to show.';
+        var STATE = { RELEASED: ['pill-ok', 'Public'], WITHDRAWN: ['pill-mute', 'Withdrawn'], NOT_RELEASED: ['pill-wait', 'Not public'] };
+        function pill(s) { var x = STATE[s] || STATE.NOT_RELEASED; return '<span class="pill ' + x[0] + '">' + x[1] + '</span>'; }
+        async function api(method, path, body) {
+            var r = method === 'GET' ? await window.apiClient.get(path, T.OPTS) : await window.apiClient.post(path, body, T.OPTS);
+            if (!r || !r.success) throw new Error((r && r.error) || 'Request failed');
+            return r;
+        }
+        function btns(kind, item) {
+            var live = item.state === 'RELEASED';
+            return '<button class="lg-btn sm' + (live ? ' alt' : '') + '" type="button" data-rel="' + kind + '" data-id="' + esc(item.id) + '"><i data-lucide="' + (live ? 'pencil' : 'globe') + '"></i> ' + (live ? 'Edit' : 'Release') + '</button>' +
+                (live ? ' <button class="lg-btn sm alt" type="button" data-wd="' + kind + '" data-id="' + esc(item.id) + '"><i data-lucide="eye-off"></i> Withdraw</button>' : '');
+        }
+        function table(title, icon, kind, rows, cols) {
+            return '<div class="au-panel" style="margin-bottom:14px"><div class="ph"><div><h3><i data-lucide="' + icon + '"></i> ' + title + '</h3></div><span class="pill pill-mute">' + rows.length + '</span></div>' +
+                (rows.length ? '<table class="ct-reg"><thead><tr>' + cols.map(function (c) { return '<th>' + c[0] + '</th>'; }).join('') + '<th>Public status</th><th></th></tr></thead><tbody>' + rows.map(function (r) {
+                    return '<tr>' + cols.map(function (c) { return '<td>' + c[1](r) + '</td>'; }).join('') + '<td>' + pill(r.state) + (r.state === 'RELEASED' ? '<div style="font-size:.7rem;color:#7a6330;margin-top:3px">' + esc(T.ago(r.at)) + (r.redactions ? ' &middot; ' + r.redactions + ' redacted' : '') + '</div>' : '') + '</td><td style="white-space:nowrap">' + (st.release.state === 'RELEASED' ? btns(kind, r) : '<span style="font-size:.72rem;color:#7a6330">Release the case first</span>') + '</td></tr>';
+                }).join('') + '</tbody></table>' : T.empty('inbox', 'Nothing here', 'Items appear when they exist on the case.')) + '</div>';
+        }
+        function draw() {
+            var rel = st.release, live = rel.state === 'RELEASED';
+            var counts = { rep: st.reports.filter(function (x) { return x.state === 'RELEASED'; }).length, ev: st.evidence.filter(function (x) { return x.state === 'RELEASED'; }).length, ord: st.orders.filter(function (x) { return x.state === 'RELEASED'; }).length };
+            T.countUp($('kCases'), live ? 1 : 0); T.countUp($('kRep'), counts.rep); T.countUp($('kEv'), counts.ev); T.countUp($('kOrd'), counts.ord);
+            var h = '<div class="au-panel" style="margin-bottom:14px"><div class="ph"><div><h3><i data-lucide="globe"></i> Case summary for the public</h3><p class="sub">' + esc(st.case.case_number + ' - ' + st.case.title) + '</p></div>' + pill(rel.state) + '</div>' +
+                (live ? '<div class="ct-notice" style="margin-bottom:10px"><i data-lucide="globe"></i><span>This case is live in the public registry as <b>' + esc(rel.snap.title) + '</b>. Withdrawing it hides everything below as well.</span></div>' : '<div class="ct-notice" style="margin-bottom:10px"><i data-lucide="lock"></i><span>This case is private. The public cannot see it or anything in it.</span></div>') +
+                '<button class="lg-btn" type="button" id="caseRel"><i data-lucide="' + (live ? 'pencil' : 'globe') + '"></i> ' + (live ? 'Edit the public summary' : 'Release this case to the public') + '</button>' +
+                (live ? ' <button class="lg-btn alt" type="button" id="caseWd"><i data-lucide="eye-off"></i> Withdraw the case</button> <a class="lg-btn alt" target="_blank" rel="noopener" href="court-public.html?case=' + encodeURIComponent(st.case.case_number) + '"><i data-lucide="eye"></i> See what the public sees</a>' : '') + '</div>';
+            h += table('Reports', 'file-text', 'REPORT', st.reports, [['Report', function (r) { return '<b>' + esc(r.title || 'Analyst report #' + r.id) + '</b><div style="font-size:.72rem;color:#7a6330">Evidence #' + esc(r.evidence_id) + ' &middot; ' + esc(r.status) + '</div>'; }]]);
+            h += table('Evidence', 'package', 'EVIDENCE', st.evidence, [['Item', function (e) { return '<b>' + esc(e.title || e.file_name || 'Evidence #' + e.id) + '</b><div style="font-size:.72rem;color:#7a6330">' + esc(e.type || '') + '</div>'; }], ['SHA-256', function (e) { return '<span class="mono">' + esc(String(e.hash || 'N/A').slice(0, 20)) + (e.hash ? '...' : '') + '</span>'; }]]);
+            h += table('Orders and judgments', 'gavel', 'ORDER', st.orders, [['No.', function (o) { return '<span class="mono">' + esc(o.ref_no) + '</span>'; }], ['Order', function (o) { return '<b>' + esc(o.title) + '</b><div style="font-size:.72rem;color:#7a6330">' + esc(o.label) + '</div>'; }]]);
+            h += '<div class="au-panel"><div class="ph"><div><h3><i data-lucide="history"></i> Release log</h3><p class="sub">Every release and withdrawal on this case, also kept in the audit trail.</p></div></div>' +
+                (st.history.length ? '<table class="ct-reg"><thead><tr><th>When</th><th>Action</th><th>Item</th><th>By</th></tr></thead><tbody>' + st.history.map(function (x) { return '<tr><td>' + esc(T.when(x.at)) + '</td><td>' + pill(x.outcome) + '</td><td>' + esc(x.kind) + (x.item_id ? ' #' + esc(x.item_id) : '') + '</td><td class="mono">' + esc(String(x.by || '').slice(0, 22)) + '</td></tr>'; }).join('') + '</tbody></table>' : T.empty('history', 'No releases yet', 'The log fills as you release and withdraw.')) + '</div>';
+            $('pane').innerHTML = h;
+            if ($('caseRel')) $('caseRel').onclick = function () { form('CASE', null); };
+            if ($('caseWd')) $('caseWd').onclick = function () { withdraw('CASE', null); };
+            document.querySelectorAll('[data-rel]').forEach(function (b) { b.onclick = function () { form(b.dataset.rel, b.dataset.id); }; });
+            document.querySelectorAll('[data-wd]').forEach(function (b) { b.onclick = function () { withdraw(b.dataset.wd, b.dataset.id); }; });
+            T.icons();
+        }
+        function find(kind, id) { var list = kind === 'REPORT' ? st.reports : kind === 'EVIDENCE' ? st.evidence : st.orders; return list.filter(function (x) { return String(x.id) === String(id); })[0]; }
+        function form(kind, id) {
+            var it = kind === 'CASE' ? st.release : find(kind, id), snap = (it && it.snap) || {};
+            var label = { CASE: 'case summary', REPORT: 'report', EVIDENCE: 'evidence item', ORDER: 'order' }[kind];
+            var defTitle = snap.title || (kind === 'CASE' ? st.case.title : (it.title || ''));
+            var defText = snap.summary || snap.note || snap.text || (kind === 'ORDER' && it ? it.text : '');
+            var textLabel = kind === 'CASE' ? 'Summary in plain language *' : kind === 'REPORT' ? 'Public version of the report *' : kind === 'ORDER' ? 'Text shown to the public' : 'Note for the public (optional)';
+            T.drawer('<div class="ct-plate" style="margin:0 0 8px"><i></i> Public release</div><h2>Release ' + label + '</h2>' +
+                '<p style="font-size:.8rem;color:#7a6330">Only the words below reach the public. The original stays in the court file.' + (kind === 'EVIDENCE' ? ' The hash, type and blockchain proof are shown so anyone can check the item.' : '') + '</p>' +
+                '<div class="form-group"><label for="pTitle">Public title' + (kind === 'CASE' ? ' *' : '') + '</label><input id="pTitle" class="form-control" maxlength="200" value="' + esc(defTitle) + '"></div>' +
+                '<div class="form-group"><label for="pText">' + textLabel + '</label><textarea id="pText" class="form-control" rows="7" maxlength="6000">' + esc(defText) + '</textarea></div>' +
+                '<div class="form-group"><label for="pRed"><i data-lucide="eye-off"></i> Words to redact (one per line)</label><textarea id="pRed" class="form-control" rows="3" placeholder="Names, addresses, numbers. Each match becomes [REDACTED]."></textarea></div>' +
+                '<div class="ct-notice" style="margin-bottom:10px"><i data-lucide="alert-triangle"></i><span>Once released, anyone with the registry link can read this. You can withdraw it later.</span></div>' +
+                '<button class="lg-btn" id="pGo" type="button"><i data-lucide="globe"></i> Release to the public</button>');
+            $('pGo').onclick = async function () {
+                $('pGo').disabled = true;
+                try {
+                    await api('POST', '/court/release', { caseId: caseKey, kind: kind, itemId: id, action: 'RELEASE', publicTitle: $('pTitle').value.trim(), publicSummary: $('pText').value.trim(), redactions: $('pRed').value.split('\n') });
+                    document.getElementById('ctDrawer').classList.remove('active'); T.toast('Released to the public view.'); T.bust(); await load();
+                } catch (e) { T.toast(esc(e.message || 'Could not release'), 'error'); $('pGo').disabled = false; }
+            };
+        }
+        function withdraw(kind, id) {
+            T.drawer('<div class="ct-plate" style="margin:0 0 8px"><i></i> Public release</div><h2>Withdraw from the public</h2><p style="font-size:.82rem;color:#7a6330">' + (kind === 'CASE' ? 'The whole case and everything released with it disappears from the public registry.' : 'This item disappears from the public view of the case.') + '</p>' +
+                '<div class="form-group"><label for="wWhy">Reason (kept in the log)</label><input id="wWhy" class="form-control" maxlength="500" placeholder="e.g. Sealed by order"></div><button class="lg-btn" id="wGo" type="button"><i data-lucide="eye-off"></i> Withdraw</button>');
+            $('wGo').onclick = async function () {
+                $('wGo').disabled = true;
+                try { await api('POST', '/court/release', { caseId: caseKey, kind: kind, itemId: id, action: 'WITHDRAW', reason: $('wWhy').value.trim() }); document.getElementById('ctDrawer').classList.remove('active'); T.toast('Withdrawn from the public view.'); await load(); }
+                catch (e) { T.toast(esc(e.message || 'Could not withdraw'), 'error'); $('wGo').disabled = false; }
+            };
+        }
+        async function load() { T.loading('pane'); try { st = await api('GET', '/court/release/' + encodeURIComponent(caseKey)); draw(); } catch (e) { $('pane').innerHTML = T.empty('alert-circle', 'Could not load', esc(e.message || e)); T.icons(); } }
+        document.addEventListener('DOMContentLoaded', async function () {
+            if (!T.guard()) return;
+            try {
+                var d = await T.overview(true), cs = d.cases || [];
+                if (!cs.length) { $('pane').innerHTML = T.empty('folder-open', 'No cases yet', 'Cases appear here once they exist.'); T.icons(); return; }
+                $('caseSel').innerHTML = cs.map(function (c) { return '<option value="' + esc(c.case_number) + '">' + esc(c.case_number + ' - ' + c.title) + '</option>'; }).join('');
+                var q = /case=([^&]+)/.exec(location.search); if (q) $('caseSel').value = decodeURIComponent(q[1]);
+                caseKey = $('caseSel').value; $('caseSel').onchange = function () { caseKey = $('caseSel').value; load(); };
+                load();
+            } catch (e) { $('pane').innerHTML = T.empty('alert-circle', 'Could not load', esc(e.message || e)); T.icons(); }
+        });
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>

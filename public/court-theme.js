@@ -97,9 +97,9 @@
 
     var STAGES = ['Filed', 'Docketed', 'Hearing set', 'Order passed', 'Disposed'];
     var ORDER_ICON = { PRODUCTION_ORDER: 'package-open', SUMMONS: 'mail-warning', DIRECTIONS: 'signpost', PRESERVATION_ORDER: 'lock-keyhole', ADMISSION_ORDER: 'badge-check', ADJOURNMENT: 'calendar-clock', FINAL_ORDER: 'gavel', ORDER: 'file-text',
-        DOCKET_ENTRY: 'book-open-check', OBJECTION: 'octagon-alert', HEARING: 'calendar-days', HEARING_OUTCOME: 'clipboard-check', EXHIBIT: 'tag', CERTIFIED_COPY: 'stamp', JUDGMENT: 'scale', BAIL_ORDER: 'hand-coins', SERVICE_RETURN: 'mailbox', REGISTER_ENTRY: 'book-marked', COMPLIANCE: 'clipboard-check' };
+        DOCKET_ENTRY: 'book-open-check', OBJECTION: 'octagon-alert', HEARING: 'calendar-days', HEARING_OUTCOME: 'clipboard-check', EXHIBIT: 'tag', CERTIFIED_COPY: 'stamp', JUDGMENT: 'scale', BAIL_ORDER: 'hand-coins', SERVICE_RETURN: 'mailbox', REGISTER_ENTRY: 'book-marked', COMPLIANCE: 'clipboard-check', PUBLIC_RELEASE: 'globe' };
     var TYPE_COLOR = { PRODUCTION_ORDER: '#d32f2f', SUMMONS: '#e07a1f', DIRECTIONS: '#2f80ed', PRESERVATION_ORDER: '#8e44ad', ADMISSION_ORDER: '#1f9d55', ADJOURNMENT: '#f0a020', FINAL_ORDER: '#23262d', ORDER: '#9aa0ab',
-        DOCKET_ENTRY: '#b88a2a', OBJECTION: '#c62b2b', HEARING: '#16a085', HEARING_OUTCOME: '#2f80ed', EXHIBIT: '#e84393', CERTIFIED_COPY: '#6b7280', JUDGMENT: '#7b1fa2', BAIL_ORDER: '#00838f', SERVICE_RETURN: '#e07a1f', REGISTER_ENTRY: '#5d4037', COMPLIANCE: '#1f9d55' };
+        DOCKET_ENTRY: '#b88a2a', OBJECTION: '#c62b2b', HEARING: '#16a085', HEARING_OUTCOME: '#2f80ed', EXHIBIT: '#e84393', CERTIFIED_COPY: '#6b7280', JUDGMENT: '#7b1fa2', BAIL_ORDER: '#00838f', SERVICE_RETURN: '#e07a1f', REGISTER_ENTRY: '#5d4037', COMPLIANCE: '#1f9d55', PUBLIC_RELEASE: '#0277bd' };
 
     function model(d) {
         var recs = d.records || [], byCase = {};

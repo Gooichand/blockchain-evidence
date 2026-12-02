@@ -84,6 +84,7 @@ const PROTECTED_PAGES = {
   'court-registers.html': ['court_official', 'admin'],
   'court-board.html': ['court_official', 'admin'],
   'court-verify.html': ['court_official', 'admin'],
+  'court-release.html': ['court_official', 'admin'],
   'dashboard-manager.html': ['evidence_manager'],
   'dashboard-auditor.html': ['auditor'],
   'auditor-trail.html': ['auditor', 'admin'],
