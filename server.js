@@ -180,6 +180,7 @@ if (require.main === module) {
 
   // M5: nightly integrity re-verification (02:17 UTC) + alerts on mismatch
   startIntegrityScheduler();
+  require('./services/archiveScheduler').startArchiveScheduler();
 
   server.listen(PORT, () => {
     console.log(`EVID-DGC API Server running on port ${PORT}`);

@@ -25,6 +25,10 @@ const allowedRoles = [
   // 'admin' intentionally excluded from public registration
 ];
 
+// Roles an administrator may assign. Cloud Custodian is appointed by admin only,
+// never through public registration.
+const adminAssignableRoles = allowedRoles.concat(['cloud_custodian']);
+
 // Store connected users for real-time notifications
 const connectedUsers = new Map();
 
@@ -60,6 +64,7 @@ module.exports = {
   supabase,
   PORT,
   allowedRoles,
+  adminAssignableRoles,
   connectedUsers,
   rateLimits,
 };

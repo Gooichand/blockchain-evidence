@@ -17,6 +17,7 @@ const WIDE_ROLES = [
   'court_official',
   'auditor',
   'forensic_analyst',
+  'cloud_custodian',
 ];
 
 /** Stable per-user identifier matching what controllers store in created_by / submitted_by. */

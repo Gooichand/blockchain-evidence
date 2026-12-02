@@ -1,4 +1,4 @@
-const { supabase, allowedRoles } = require('../config');
+const { supabase, allowedRoles, adminAssignableRoles } = require('../config');
 const { validateWalletAddress, logAdminAction } = require('../middleware/verifyAdmin');
 const { createNotification } = require('../services/notificationService');
 const bcrypt = require('bcryptjs');
@@ -60,7 +60,7 @@ const createUser = async (req, res) => {
       return res.status(400).json({ success: false, error: 'Full name and role are required' });
     }
 
-    if (!allowedRoles.includes(role) || role === 'admin') {
+    if (!adminAssignableRoles.includes(role) || role === 'admin') {
       return res.status(400).json({ success: false, error: 'Invalid role for regular user' });
     }
 
@@ -390,7 +390,7 @@ const roleChangeRequest = async (req, res) => {
 
     const { targetWallet, newRole, reason } = req.body;
 
-    if (!validateWalletAddress(targetWallet) || !allowedRoles.includes(newRole)) {
+    if (!validateWalletAddress(targetWallet) || !adminAssignableRoles.includes(newRole)) {
       return res.status(400).json({ success: false, error: 'Invalid target wallet or role' });
     }
 
@@ -633,7 +633,7 @@ const updateUserRole = async (req, res) => {
     const { id: userId } = req.params;
     const { newRole } = req.body;
 
-    if (!userId || !allowedRoles.includes(newRole)) {
+    if (!userId || !adminAssignableRoles.includes(newRole)) {
       return res.status(400).json({ success: false, error: 'Invalid user ID or role' });
     }
 

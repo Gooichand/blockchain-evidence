@@ -356,6 +356,7 @@
                                     <option value="court_official">Court Official</option>
                                     <option value="evidence_manager">Evidence Manager</option>
                                     <option value="auditor">Auditor</option>
+                                    <option value="cloud_custodian">Cloud Custodian</option>
                                 </select>
                             </div>
                             <div class="form-group">
@@ -396,6 +397,7 @@
                             <option value="court_official">Court Official</option>
                             <option value="evidence_manager">Evidence Manager</option>
                             <option value="auditor">Auditor</option>
+                            <option value="cloud_custodian">Cloud Custodian</option>
                             <option value="public_viewer">Public Viewer</option>
                         </select>
                         <select id="userStatusFilter" class="form-control">
@@ -659,12 +661,12 @@
         const ROLE_NAMES = {
             'public_viewer': 'Public Viewer', 'investigator': 'Investigator', 'forensic_analyst': 'Forensic Analyst',
             'legal_professional': 'Legal Professional', 'court_official': 'Court Official', 'evidence_manager': 'Evidence Manager',
-            'auditor': 'Auditor', 'admin': 'Administrator'
+            'auditor': 'Auditor', 'cloud_custodian': 'Cloud Custodian', 'admin': 'Administrator'
         };
         const ROLE_CLASSES = {
             'public_viewer': 'public', 'investigator': 'investigator', 'forensic_analyst': 'forensic',
             'legal_professional': 'legal', 'court_official': 'court', 'evidence_manager': 'manager',
-            'auditor': 'auditor', 'admin': 'admin'
+            'auditor': 'auditor', 'cloud_custodian': 'auditor', 'admin': 'admin'
         };
 
         // ===================== AUTH UTILITIES =====================
@@ -2002,7 +2004,7 @@
         }
 
         async function requestRoleChange(targetWallet, currentRole) {
-            const roles = ['public_viewer', 'investigator', 'forensic_analyst', 'legal_professional', 'court_official', 'evidence_manager', 'auditor', 'admin'];
+            const roles = ['public_viewer', 'investigator', 'forensic_analyst', 'legal_professional', 'court_official', 'evidence_manager', 'auditor', 'cloud_custodian', 'admin'];
             const options = roles.map(r => r !== currentRole ? '<option value="' + r + '">' + formatRole(r) + '</option>' : '').join('');
             const newRole = await promptSelect('Request Role Change', 'Select the new role for <span class="mono-id">' + shortId(targetWallet) + '</span>:', options);
             if (!newRole) return;

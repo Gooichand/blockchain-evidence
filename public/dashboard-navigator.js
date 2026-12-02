@@ -9,6 +9,7 @@ class DashboardNavigator {
             'court_official': 'dashboard-court.html',
             'evidence_manager': 'dashboard-manager.html',
             'auditor': 'dashboard-auditor.html',
+            'cloud_custodian': 'dashboard-custodian.html',
             'admin': 'admin.html'
         };
         
@@ -20,6 +21,7 @@ class DashboardNavigator {
             'court_official': 'Court Official',
             'evidence_manager': 'Evidence Manager',
             'auditor': 'Auditor',
+            'cloud_custodian': 'Cloud Custodian',
             'admin': 'Administrator'
         };
     }

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cloud Custodian Vault | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <link rel="stylesheet" href="auditor-theme.css">
+    <link rel="stylesheet" href="court-theme.css">
+    <link rel="stylesheet" href="custodian-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+<body class="mgr-page lg-page au-page ct-page cv-page">
+
+    <div class="ct-hero">
+        <div class="container">
+            <div class="ct-copy">
+                <div class="ct-plate"><i></i> Archive Keeper</div>
+                <h1>Cloud Custodian Vault</h1>
+                <p>When the Court closes a case, its evidence, reports, orders and custody logs are sealed into this vault. Nothing is edited. Everything is re-checked every night and handed out read-only, with a log of who pulled what and why.</p>
+                <div class="ct-live"><i></i> Vault online <span id="stamp" style="opacity:.75;text-transform:none;letter-spacing:0">loading...</span></div>
+                <div class="ct-kpis">
+                    <div class="ct-kpi hot"><div class="k-l"><i data-lucide="archive"></i> Sealed cases</div><b id="kArc">-</b><span class="k-s" id="kArcS"></span></div>
+                    <div class="ct-kpi"><div class="k-l"><i data-lucide="layers"></i> Items kept</div><b id="kItems">-</b></div>
+                    <div class="ct-kpi"><div class="k-l"><i data-lucide="hard-drive"></i> Storage</div><b id="kBytes">-</b></div>
+                    <div class="ct-kpi"><div class="k-l"><i data-lucide="shield-check"></i> Vault health</div><b id="kHealth">-</b></div>
+                </div>
+            </div>
+            <div data-cv-vault></div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="cv-flow">
+            <div class="cv-step"><div class="ic"><i data-lucide="gavel"></i></div><div><b id="fWait">-</b><span>Disposed, not yet closed</span></div></div>
+            <div class="cv-step steel"><div class="ic"><i data-lucide="lock-keyhole"></i></div><div><b id="fSealed">-</b><span>Sealed by the Court</span></div></div>
+            <div class="cv-step steel"><div class="ic"><i data-lucide="cloud"></i></div><div><b id="fItems">-</b><span>Items in the vault</span></div></div>
+            <div class="cv-step ok"><div class="ic"><i data-lucide="fingerprint"></i></div><div><b id="fOk">-</b><span>Verified intact</span></div></div>
+        </div>
+        <div id="alertBox"></div>
+
+        <div class="ct-tools cv-tools">
+            <a class="ct-tool tilt" href="custodian-vault.html"><div class="ti"><i data-lucide="vault"></i></div><h4>Vault</h4><p>Every sealed case bundle. Open one to see its items, hashes and blockchain proof, and to verify or retrieve.</p></a>
+            <a class="ct-tool tilt" href="custodian-retrievals.html"><div class="ti"><i data-lucide="download-cloud"></i></div><h4>Retrievals</h4><p>The pull log: who took what out of the archive, and why. All copies are read-only.</p></a>
+            <a class="ct-tool tilt" href="custodian-health.html"><div class="ti"><i data-lucide="heart-pulse"></i></div><h4>Health and Retention</h4><p>Nightly re-checks, tamper alerts, storage health, retention dates and legal holds.</p></a>
+        </div>
+
+        <div class="au-grid au-g2">
+            <div class="au-panel"><div class="ph"><div><h3><i data-lucide="area-chart"></i> Vault activity</h3><p class="sub">Last 30 days: cases sealed, items pulled, checks run</p></div><div id="legend" class="lg-chiprow" style="margin:0"></div></div><div id="trend"></div></div>
+            <div class="au-panel"><h3><i data-lucide="gauge"></i> Vault health</h3><p class="sub">Share of sealed bundles that passed their last check</p><div id="gauge" style="display:grid;place-items:center"></div><div id="gaugeNote" style="text-align:center;font-size:.8rem;color:#5d6b80"></div></div>
+        </div>
+
+        <div class="au-grid au-g3">
+            <div class="au-panel"><h3><i data-lucide="pie-chart"></i> What is stored</h3><p class="sub">Evidence by type</p><div id="donutType"></div></div>
+            <div class="au-panel"><h3><i data-lucide="database"></i> Biggest bundles</h3><p class="sub">Items per sealed case</p><div id="barsCase"></div></div>
+            <div class="au-panel"><h3><i data-lucide="badge-check"></i> Proof preserved</h3><p class="sub">Evidence with storage and blockchain proof</p><div id="proof"></div></div>
+        </div>
+
+        <div class="au-grid au-g2b">
+            <div class="au-panel"><div class="ph"><div><h3><i data-lucide="archive"></i> Recently archived</h3><p class="sub">Open a bundle to see what the Court sealed</p></div><a class="lg-btn sm alt" href="custodian-vault.html">All bundles</a></div><div class="cv-bundles" id="recent"></div></div>
+            <div class="au-panel"><h3><i data-lucide="radio"></i> Latest vault activity</h3><p class="sub">Seals, checks, retrievals and retention changes</p><div id="feed"></div>
+                <div class="lg-sec" style="margin-top:14px">Waiting for the Court to close <span id="waitN">0</span></div><div id="waiting"></div></div>
+        </div>
+
+        <p class="lg-disc"><i data-lucide="info"></i><span id="disc"></span></p>
+    </div>
+
+    <script src="auditor-charts.js"></script>
+    <script src="court-theme.js"></script>
+    <script src="custodian-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.CourtTheme, CV = window.CvTheme, C = window.AuChart, $ = function (id) { return document.getElementById(id); }, esc = T.esc;
+        $('disc').textContent = CV.DISCLAIMER;
+
+        var ICON = { ARCHIVE_SEAL: 'lock-keyhole', ARCHIVE_CHECK: 'fingerprint', ARCHIVE_PULL: 'download-cloud', ARCHIVE_RETENTION: 'calendar-clock' };
+        var CLS = { ARCHIVE_SEAL: 'SEAL', ARCHIVE_PULL: 'PULL' };
+        async function load(force) {
+            var d;
+            try { d = await CV.overview(force); } catch (e) { $('feed').innerHTML = T.empty('alert-circle', 'Could not load the vault', esc(e.message || e)); $('stamp').textContent = 'unavailable'; T.icons(); return; }
+            var t = d.totals;
+            $('stamp').textContent = 'updated ' + T.ago(d.generated_at);
+            T.countUp($('kArc'), t.archives); $('kArcS').innerHTML = C.spark(d.series.sealed, '#fff', 80, 28);
+            T.countUp($('kItems'), t.items); $('kBytes').textContent = CV.bytes(t.bytes); T.countUp($('kHealth'), d.health, { suffix: '%' });
+            T.countUp($('fWait'), d.waiting.length); T.countUp($('fSealed'), t.archives); T.countUp($('fItems'), t.items); T.countUp($('fOk'), d.status.INTACT || 0);
+            $('alertBox').innerHTML = d.alerts.length ? '<div class="cv-note bad" style="margin-bottom:18px"><i data-lucide="shield-alert"></i><span><b>Tamper alert.</b> ' + d.alerts.length + ' check(s) found sealed items that no longer match. Latest: case ' + esc(d.alerts[0].case_id) + ', ' + T.when(d.alerts[0].at) + '. <a href="custodian-health.html">Review now</a></span></div>' : '';
+            var labels = d.series.days.map(function (x) { var p = x.split('-'); return p[2] + '/' + p[1]; });
+            var S = [{ name: 'Sealed', color: '#d32f2f', data: d.series.sealed }, { name: 'Pulled', color: '#f0a020', data: d.series.pulled }, { name: 'Checked', color: '#4f6079', data: d.series.checked }];
+            C.area($('trend'), { labels: labels, height: 270, stacked: false, series: S });
+            $('legend').innerHTML = S.map(function (s) { return '<span class="lg-chip"><i style="width:9px;height:9px;border-radius:3px;background:' + s.color + '"></i> ' + s.name + '</span>'; }).join('');
+            C.gauge($('gauge'), d.health, { size: 250 });
+            $('gaugeNote').textContent = d.status.TAMPERED ? d.status.TAMPERED + ' bundle(s) failed a check. Investigate first.' : d.status.UNCHECKED ? d.status.UNCHECKED + ' bundle(s) not checked yet.' : 'Every sealed bundle matches the Court\'s seal.';
+            var pal = ['#d32f2f', '#4f6079', '#f0a020', '#8e44ad', '#16a085', '#e84393', '#2f80ed'], tk = Object.keys(d.by_type);
+            C.donut($('donutType'), tk.map(function (k, i) { return { name: k, value: d.by_type[k], color: pal[i % pal.length] }; }), { size: 190, center: { value: String(t.evidence), label: 'evidence items' } });
+            C.bars($('barsCase'), d.storage.slice().sort(function (a, b) { return b.items - a.items; }).slice(0, 6).map(function (s, i) { return { name: s.case_id, value: s.items, color: pal[i % pal.length] }; }));
+            var pc = t.evidence ? Math.round(t.pinned / t.evidence * 100) : 0, ac = t.evidence ? Math.round(t.anchored / t.evidence * 100) : 0;
+            $('proof').innerHTML = '<div style="margin:6px 0 14px"><div style="display:flex;justify-content:space-between;font-size:.8rem;font-weight:700"><span>Stored on IPFS</span><span>' + pc + '%</span></div><div class="cv-bar steel"><i style="width:' + pc + '%"></i></div></div>' +
+                '<div style="margin:6px 0 14px"><div style="display:flex;justify-content:space-between;font-size:.8rem;font-weight:700"><span>Anchored on the blockchain</span><span>' + ac + '%</span></div><div class="cv-bar"><i style="width:' + ac + '%"></i></div></div>' +
+                '<div class="cv-mini"><div><b>' + t.reports + '</b><span>Reports</span></div><div><b>' + t.logs + '</b><span>Log entries</span></div><div><b>' + t.holds + '</b><span>On hold</span></div></div>';
+            $('recent').innerHTML = d.archives.length ? d.archives.slice(0, 4).map(function (a) {
+                var bad = a.status === 'TAMPERED';
+                return '<button class="cv-bundle' + (bad ? ' bad' : '') + '" type="button" data-open="' + esc(a.case_id) + '"><div class="seal"><i data-lucide="' + (bad ? 'shield-alert' : 'lock-keyhole') + '"></i></div><div class="t">' + esc(a.title) + '</div><div class="s">' + esc(a.case_id) + ' &middot; sealed ' + T.ago(a.sealed_at) + '</div>' +
+                    '<div class="meta"><i><i data-lucide="package"></i> ' + a.totals.evidence + ' evidence</i><i><i data-lucide="file-text"></i> ' + a.totals.reports + ' reports</i><i><i data-lucide="scroll-text"></i> ' + a.totals.logs + ' logs</i></div><div style="margin-top:9px">' + CV.stPill(a.status) + '</div></button>';
+            }).join('') : T.empty('archive', 'Nothing archived yet', 'Cases appear here the moment the Court closes them');
+            $('feed').innerHTML = d.feed.length ? d.feed.slice(0, 6).map(function (e, i) {
+                return '<div class="cv-evt" style="animation-delay:' + i * 50 + 'ms"><div class="ic ' + (CLS[e.type] || e.outcome || '') + '"><i data-lucide="' + (ICON[e.type] || 'circle') + '"></i></div><div><b>' + esc(e.title) + '</b><span>' + esc(e.case_id) + ' &middot; ' + T.ago(e.at) + ' &middot; ' + esc(CV.short(e.by, 12)) + '</span></div></div>';
+            }).join('') : T.empty('radio', 'No activity yet', 'The vault logs every seal, check and retrieval');
+            $('waitN').textContent = d.waiting.length;
+            $('waiting').innerHTML = d.waiting.length ? d.waiting.slice(0, 4).map(function (w) { return '<div class="cv-evt"><div class="ic"><i data-lucide="hourglass"></i></div><div><b>' + esc(w.case_id) + ': ' + esc(w.title) + '</b><span>Final order ' + T.ago(w.at) + '. The Court has not closed the case yet.</span></div></div>'; }).join('') : '<div style="font-size:.8rem;color:#8a94a6">Every disposed case is in the vault.</div>';
+            T.icons(); T.initTilt();
+            document.querySelectorAll('[data-open]').forEach(function (b) { b.onclick = function () { CV.openArchive(b.getAttribute('data-open'), function () { load(true); }); }; });
+        }
+        document.addEventListener('DOMContentLoaded', function () { if (!T.guard()) return; load(false); });
+
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>

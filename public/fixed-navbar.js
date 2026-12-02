@@ -400,7 +400,8 @@ class FixedNavbarManager {
                 { label: 'Cause List', icon: 'calendar-days', href: 'court-hearings.html' },
                 { label: 'Records', icon: 'archive', href: 'court-records.html' },
                 { label: 'Registers', icon: 'book-marked', href: 'court-registers.html' },
-                { label: 'Public Release', icon: 'globe', href: 'court-release.html' }
+                { label: 'Public Release', icon: 'globe', href: 'court-release.html' },
+                { label: 'Close & Archive', icon: 'archive-restore', href: 'court-close.html' }
             ],
             'evidence_manager': [
                 { label: 'Dashboard', icon: 'home', href: 'dashboard-manager.html' },
@@ -409,6 +410,12 @@ class FixedNavbarManager {
                 { label: 'Custody', icon: 'link', href: 'custody-ledger.html' },
                 { label: 'Disposal', icon: 'archive', href: 'retention-policy.html' },
                 { label: 'Holds', icon: 'lock', href: 'legal-hold-management.html' }
+            ],
+            'cloud_custodian': [
+                { label: 'Dashboard', icon: 'home', href: 'dashboard-custodian.html' },
+                { label: 'Vault', icon: 'database', href: 'custodian-vault.html' },
+                { label: 'Retrievals', icon: 'download-cloud', href: 'custodian-retrievals.html' },
+                { label: 'Health', icon: 'heart-pulse', href: 'custodian-health.html' }
             ],
             'auditor': [
                 { label: 'Dashboard', icon: 'home', href: 'dashboard-auditor.html' },
@@ -463,6 +470,7 @@ class FixedNavbarManager {
             'court_official': 'Court',
             'evidence_manager': 'Manager',
             'auditor': 'Auditor',
+            'cloud_custodian': 'Custodian',
             'public_viewer': 'Public',
             1: 'Public',
             2: 'Investigator',

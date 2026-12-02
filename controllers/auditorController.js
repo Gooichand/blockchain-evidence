@@ -17,10 +17,11 @@ const ROLE_LABELS = {
   legal_professional: 'Legal Professional',
   court_official: 'Court Official',
   auditor: 'Auditor',
+  cloud_custodian: 'Cloud Custodian',
   admin: 'Administrator',
   public_viewer: 'Public Viewer',
 };
-const AUDITED_ROLES = ['investigator', 'evidence_manager', 'forensic_analyst', 'legal_professional', 'court_official', 'auditor', 'admin'];
+const AUDITED_ROLES = ['investigator', 'evidence_manager', 'forensic_analyst', 'legal_professional', 'court_official', 'auditor', 'cloud_custodian', 'admin'];
 
 const CATEGORY_RULES = [
   ['Sign-in and security', /login|logout|password|session|email_verified|registration|2fa|locked|denied/i],

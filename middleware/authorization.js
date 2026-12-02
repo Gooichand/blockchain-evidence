@@ -31,7 +31,7 @@ setInterval(() => {
  *
  * Roles are the canonical set defined by the application:
  *   admin, public_viewer, investigator, forensic_analyst,
- *   legal_professional, court_official, evidence_manager, auditor
+ *   legal_professional, court_official, evidence_manager, auditor, cloud_custodian
  */
 const ROLES = [
   'admin',
@@ -42,6 +42,7 @@ const ROLES = [
   'court_official',
   'evidence_manager',
   'auditor',
+  'cloud_custodian',
 ];
 
 const INTERNAL_ROLES = ROLES.filter((r) => r !== 'public_viewer');
@@ -57,6 +58,7 @@ const ROLE_DASHBOARD = {
   court_official: 'dashboard-court.html',
   evidence_manager: 'dashboard-manager.html',
   auditor: 'dashboard-auditor.html',
+  cloud_custodian: 'dashboard-custodian.html',
 };
 
 /**
@@ -87,6 +89,11 @@ const PROTECTED_PAGES = {
   'court-release.html': ['court_official', 'admin'],
   'dashboard-manager.html': ['evidence_manager'],
   'dashboard-auditor.html': ['auditor'],
+  'dashboard-custodian.html': ['cloud_custodian'],
+  'custodian-vault.html': ['cloud_custodian', 'admin'],
+  'custodian-retrievals.html': ['cloud_custodian', 'admin'],
+  'custodian-health.html': ['cloud_custodian', 'admin'],
+  'court-close.html': ['court_official', 'admin'],
   'auditor-trail.html': ['auditor', 'admin'],
   'auditor-integrity.html': ['auditor', 'admin'],
   'auditor-roles.html': ['auditor', 'admin'],
