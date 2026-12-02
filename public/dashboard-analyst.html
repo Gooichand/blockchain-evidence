@@ -9,8 +9,10 @@
     <title>Forensic Analyst Workstation | EVID-DGC</title>
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="auditor-theme.css">
     <link rel="stylesheet" href="analyst-theme.css">
     <link rel="stylesheet" href="forensic-lab.css">
+    <link rel="stylesheet" href="analyst-flagship.css">
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
     <script defer src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
     <script src="api-client.js"></script>
@@ -24,13 +26,14 @@
     <!-- Navbar injected by fixed-navbar.js -->
 
     <!-- Hero -->
-    <header class="analyst-hero">
+    <header class="analyst-hero an-hero">
         <div class="container">
             <div class="hero-grid">
-                <div>
-                    <span class="hero-eyebrow"><i data-lucide="shield-check"></i> Forensic Analyst Workstation</span>
+                <div class="an-hero-main">
+                    <span class="hero-eyebrow"><i data-lucide="shield-check"></i> Forensic Analyst Workstation <span class="an-live"><i></i> Live</span></span>
+                    <p class="an-greet" id="anGreeting">Welcome back</p>
                     <h1>Forensic <span>Analyst</span> Dashboard</h1>
-                    <p class="lead">Digital Evidence Analysis &amp; Blockchain Integrity Verification</p>
+                    <p class="lead">Digital evidence analysis and blockchain integrity verification</p>
                     <div class="hero-actions">
                         <button class="btn btn-purple" id="heroStartAnalysis" type="button">
                             <i data-lucide="play-circle"></i> Start New Analysis
@@ -38,33 +41,35 @@
                         <button class="btn btn-ghost-light" id="heroContinuePending" type="button">
                             <i data-lucide="refresh-cw"></i> Refresh Queue
                         </button>
+                        <button class="btn btn-ghost-light an-keys-btn" id="anKeysBtn" type="button" aria-label="Keyboard shortcuts">
+                            <i data-lucide="keyboard"></i> Shortcuts
+                        </button>
                     </div>
                     <p class="dashboard-updated" id="dashboardUpdated" role="status"></p>
-                    <div style="margin-top: 18px; max-width: 520px; position: relative;">
-                        <i data-lucide="search" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: rgba(255,255,255,0.7); pointer-events: none;"></i>
-                        <input type="search" id="analystGlobalSearch" placeholder="Search cases, evidence, hashes, reports…"
-                            aria-label="Global analyst search"
-                            style="width: 100%; padding: 12px 14px 12px 40px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.1); color: #fff; font-size: 0.92rem;">
+                    <div class="an-search">
+                        <i data-lucide="search"></i>
+                        <input type="search" id="analystGlobalSearch" placeholder="Search cases, evidence, hashes, reports…  ( / )"
+                            aria-label="Global analyst search">
                     </div>
                 </div>
                 <div class="hero-quick-stats" aria-label="Quick statistics">
                     <div class="hero-quick-stat">
-                        <i data-lucide="folder-open" class="q-icon" style="width:18px;height:18px;"></i>
+                        <i data-lucide="folder-open" class="q-icon"></i>
                         <div class="q-value" id="qsAssignedCases">–</div>
                         <div class="q-label">Assigned Cases</div>
                     </div>
                     <div class="hero-quick-stat">
-                        <i data-lucide="clock" class="q-icon" style="width:18px;height:18px;"></i>
+                        <i data-lucide="clock" class="q-icon"></i>
                         <div class="q-value" id="qsPending">–</div>
                         <div class="q-label">Pending Analysis</div>
                     </div>
                     <div class="hero-quick-stat">
-                        <i data-lucide="file-check" class="q-icon" style="width:18px;height:18px;"></i>
+                        <i data-lucide="file-check" class="q-icon"></i>
                         <div class="q-value" id="qsCompleted">–</div>
                         <div class="q-label">Completed Reports</div>
                     </div>
                     <div class="hero-quick-stat">
-                        <i data-lucide="alert-triangle" class="q-icon" style="width:18px;height:18px;"></i>
+                        <i data-lucide="alert-triangle" class="q-icon"></i>
                         <div class="q-value" id="qsCritical">–</div>
                         <div class="q-label">Critical Priority</div>
                     </div>
@@ -97,6 +102,7 @@
 
             <!-- ============================ DASHBOARD ============================ -->
             <section class="analyst-section" id="view-dashboard" aria-label="Dashboard overview">
+                <div id="anCommand" class="an-command" aria-live="polite"></div>
                 <div class="metric-grid" id="analystMetrics" aria-live="polite">
                     <div class="analyst-loading" style="grid-column: 1 / -1;">
                         <div class="spinner" style="border-top-color:#7c3aed;"></div>
@@ -164,6 +170,8 @@
                     </button>
                 </div>
 
+                <div class="an-queue-bar" id="anQueueBar"></div>
+                <div id="anBoard" class="an-board" hidden></div>
                 <div id="queueList" aria-live="polite">
                     <div class="analyst-loading">
                         <div class="spinner" style="border-top-color:#7c3aed;"></div>
@@ -220,6 +228,7 @@
                         <i data-lucide="refresh-cw"></i> Refresh
                     </button>
                 </div>
+                <div class="an-report-strip" id="anReportStrip"></div>
                 <div id="reportsRoot" aria-live="polite">
                     <div class="analyst-loading">
                         <div class="spinner" style="border-top-color:#7c3aed;"></div>
@@ -246,6 +255,21 @@
                 </button>
             </div>
             <div class="modal-body" id="analystModalBody"></div>
+        </div>
+    </div>
+
+    <div class="an-keys" id="anKeys" hidden role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+        <div class="an-keys-card">
+            <h3>Keyboard shortcuts</h3>
+            <div class="an-keys-grid">
+                <span><kbd>/</kbd></span><span>Focus search</span>
+                <span><kbd>g</kbd> <kbd>d</kbd></span><span>Go to Dashboard</span>
+                <span><kbd>g</kbd> <kbd>q</kbd></span><span>Go to Analysis Queue</span>
+                <span><kbd>g</kbd> <kbd>t</kbd></span><span>Go to Forensic Tools</span>
+                <span><kbd>g</kbd> <kbd>r</kbd></span><span>Go to Reports</span>
+                <span><kbd>?</kbd></span><span>Show this help</span>
+                <span><kbd>Esc</kbd></span><span>Close</span>
+            </div>
         </div>
     </div>
 
@@ -281,6 +305,8 @@
     <script src="forensic-lab.js"></script>
     <script src="dashboard-analyst-evidence.js"></script>
     <script src="analyst-dashboard.js"></script>
+    <script src="auditor-charts.js"></script>
+    <script src="analyst-flagship.js"></script>
     <script src="footer.js"></script>
 </body>
 
