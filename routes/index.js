@@ -16,6 +16,7 @@ const contactRoutes = require('./contactRoutes');
 const publicRoutes = require('./publicRoutes');
 const analystRoutes = require('./analystRoutes');
 const auditRoutes = require('./auditRoutes');
+const auditorRoutes = require('./auditorRoutes');
 const legalRoutes = require('./legalRoutes');
 const courtRoutes = require('./courtRoutes');
 const legalHoldRoutes = require('./legalHoldRoutes');
@@ -49,6 +50,7 @@ function registerRoutes(app) {
   app.use('/api', publicRoutes);
   app.use('/api', analystRoutes);
   app.use('/api', auditRoutes);
+  app.use('/api', auditorRoutes);
   app.use('/api', legalRoutes);
   app.use('/api', courtRoutes);
   app.use('/api', legalHoldRoutes);

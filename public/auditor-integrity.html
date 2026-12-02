@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Integrity Lab | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <link rel="stylesheet" href="auditor-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+<body class="mgr-page lg-page au-page">
+    <div class="container">
+        <div class="au-hero slim" style="border-radius:24px;margin-top:6px">
+            <div class="container" style="max-width:none;padding:0 28px">
+                <div>
+                    <div class="inv-eyebrow"><span class="dot"></span> Tamper checks</div>
+                    <h1>Integrity Lab</h1>
+                    <p>Test every evidence item three ways: the stored hash, the blockchain anchor, and the custody hash chain. You can also recompute any chain in your own browser.</p>
+                    <div style="margin-top:14px"><button class="lg-btn alt" id="bRun"><i data-lucide="scan-line"></i> Re-run all checks</button></div>
+                </div>
+                <div class="au-kpis" style="grid-template-columns:repeat(4,120px);margin:0">
+                    <div class="au-kpi"><div class="k-l">Items</div><b id="kItems">-</b></div>
+                    <div class="au-kpi"><div class="k-l">Anchored</div><b id="kAnch">-</b></div>
+                    <div class="au-kpi"><div class="k-l">Chains OK</div><b id="kChain">-</b></div>
+                    <div class="au-kpi" id="kAlertBox"><div class="k-l">Alerts</div><b id="kAlert">-</b></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="au-grid au-g2b">
+            <div class="au-panel"><h3><i data-lucide="radar"></i> Integrity profile</h3><p class="sub">Share of evidence passing each test. A full shape means nothing is missing.</p><div id="radar" style="max-width:420px;margin:0 auto"></div></div>
+            <div class="au-panel"><h3><i data-lucide="pie-chart"></i> Custody chain status</h3><p class="sub">Result of recomputing every hash chain on the server</p><div id="chainDonut"></div>
+                <div id="scanBox" style="margin-top:14px"></div></div>
+        </div>
+
+        <div class="au-panel" id="inspect" style="margin-bottom:18px" hidden></div>
+
+        <div class="au-panel">
+            <div class="ph"><div><h3><i data-lucide="database"></i> Evidence ledger</h3><p class="sub" id="ledSub"></p></div>
+                <div class="lg-chiprow" style="margin:0" id="chips"></div></div>
+            <div class="lg-searchbar" style="margin-bottom:8px"><i data-lucide="search"></i><input type="text" id="q" placeholder="Search by title, case or evidence number" autocomplete="off"></div>
+            <div id="ledger"></div>
+        </div>
+        <p class="lg-disc" style="margin-top:18px"><i data-lucide="info"></i><span id="disc"></span></p>
+    </div>
+
+    <script src="auditor-charts.js"></script>
+    <script src="auditor-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.AuTheme, C = window.AuChart, $ = function (id) { return document.getElementById(id); }, esc = T.esc;
+        $('disc').textContent = T.DISCLAIMER + ' Anchor status comes from the stored transaction hash; this page does not query the chain itself.';
+        var data, filter = 'all';
+        var ico = function (n) { return '<i data-lucide="' + n + '"></i>'; };
+        function short(h) { return h ? h.slice(0, 8) + '...' + h.slice(-6) : '-'; }
+        function flag(ok, yes, no) { return '<span class="au-link ' + (ok ? 'ok' : 'no') + '">' + ico(ok ? 'check' : 'x') + (ok ? yes : no) + '</span>'; }
+        function chainFlag(c) { return c === 'valid' ? '<span class="au-link ok">' + ico('link-2') + 'Valid</span>' : c === 'broken' ? '<span class="au-link no">' + ico('unlink') + 'Broken</span>' : '<span class="au-link na">' + ico('minus') + 'No chain</span>'; }
+        function attention(e) { return !e.hash || !e.tx || !e.cid || e.chain !== 'valid'; }
+
+        function draw() {
+            var ev = data.evidence, n = ev.length || 1;
+            var pc = function (f) { return ev.filter(f).length / n; };
+            C.radar($('radar'), [
+                { label: 'Hash recorded', value: pc(function (e) { return !!e.hash; }) }, { label: 'Anchored on chain', value: pc(function (e) { return !!e.tx; }) },
+                { label: 'Pinned to IPFS', value: pc(function (e) { return !!e.cid; }) }, { label: 'Custody chain', value: pc(function (e) { return e.chain !== 'none'; }) },
+                { label: 'Chain verifies', value: pc(function (e) { return e.chain === 'valid'; }) }], { size: 330 });
+            var cu = data.custody, noChain = ev.filter(function (e) { return e.chain === 'none'; }).length;
+            C.donut($('chainDonut'), [{ name: 'Verified', value: cu.valid, color: '#1f9d55' }, { name: 'Broken', value: cu.broken.length, color: '#d32f2f' }, { name: 'No chain yet', value: noChain, color: '#9aa0ab' }], { center: { value: cu.valid + '/' + cu.chains, label: 'chains verified' } });
+            T.countUp($('kItems'), data.totals.evidence);
+            T.countUp($('kAnch'), ev.filter(function (e) { return !!e.tx; }).length);
+            $('kChain').textContent = cu.valid + '/' + cu.chains;
+            var al = data.anomalies.filter(function (a) { return a.title.indexOf('Integrity alert') === 0; }).length;
+            $('kAlert').textContent = al; $('kAlertBox').classList.toggle('bad', al > 0);
+            var counts = { all: ev.length, attn: ev.filter(attention).length, anch: ev.filter(function (e) { return !e.tx; }).length, broken: ev.filter(function (e) { return e.chain === 'broken'; }).length };
+            $('chips').innerHTML = [['all', 'All'], ['attn', 'Needs attention'], ['anch', 'Not anchored'], ['broken', 'Chain broken']].map(function (c) { return '<button class="lg-chip ' + (filter === c[0] ? 'on' : '') + '" data-f="' + c[0] + '">' + c[1] + ' ' + counts[c[0]] + '</button>'; }).join('');
+            document.querySelectorAll('#chips .lg-chip').forEach(function (b) { b.addEventListener('click', function () { filter = b.dataset.f; draw(); }); });
+            ledger(); T.icons();
+        }
+        function ledger() {
+            var q = $('q').value.trim().toLowerCase();
+            var list = data.evidence.filter(function (e) {
+                if (filter === 'attn' && !attention(e)) return false; if (filter === 'anch' && e.tx) return false; if (filter === 'broken' && e.chain !== 'broken') return false;
+                return !q || (e.title + ' ' + e.case_id + ' #' + e.id).toLowerCase().indexOf(q) > -1;
+            });
+            $('ledSub').textContent = list.length + ' of ' + data.evidence.length + ' items. Newest first.';
+            $('ledger').innerHTML = list.length ? '<table class="au-table"><thead><tr><th>#</th><th>Item</th><th>SHA-256</th><th>Blockchain</th><th>IPFS</th><th>Custody</th><th>Entries</th><th></th></tr></thead><tbody>' + list.map(function (e) {
+                return '<tr><td><b>#' + e.id + '</b></td><td><b>' + esc(e.title) + '</b><br><span style="font-size:.72rem;color:var(--inv-muted)">Case ' + esc(e.case_id) + ' &middot; ' + esc(e.submitted_by) + ' &middot; ' + T.when(e.timestamp) + '</span></td><td class="mono">' + short(e.hash) + '</td>' +
+                    '<td>' + flag(!!e.tx, 'Anchored', 'Missing') + '</td><td>' + flag(!!e.cid, 'Pinned', 'Missing') + '</td><td>' + chainFlag(e.chain) + '</td><td>' + e.chain_entries + '</td>' +
+                    '<td><button class="lg-btn sm alt" data-ins="' + e.id + '">' + ico('microscope') + ' Inspect</button></td></tr>';
+            }).join('') + '</tbody></table>' : T.empty('search-x', 'Nothing here', 'No evidence matches this filter');
+            document.querySelectorAll('[data-ins]').forEach(function (b) { b.addEventListener('click', function () { inspect(+b.dataset.ins); }); });
+            T.icons();
+        }
+
+        /* Recompute a chain in the browser: same canonical JSON and SHA-256 the server uses. */
+        function canonical(o) {
+            if (o === null || typeof o !== 'object') return JSON.stringify(o);
+            if (Array.isArray(o)) return '[' + o.map(canonical).join(',') + ']';
+            return '{' + Object.keys(o).sort().map(function (k) { return JSON.stringify(k) + ':' + canonical(o[k]); }).join(',') + '}';
+        }
+        async function sha(s) { var b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join(''); }
+        async function recompute(entries) {
+            var prev = null, out = [], broken = false;
+            for (var i = 0; i < entries.length; i++) {
+                var en = entries[i], state = 'ok';
+                if (broken) state = 'unverified';
+                else {
+                    var re = await sha(canonical({ action: en.action, actor: en.actor, case_id: en.case_id, details: en.details || {}, evidence_id: en.evidence_id, prev_hash: en.prev_hash }));
+                    if (en.prev_hash !== prev) { state = 'bad'; broken = true; } else if (re !== en.entry_hash) { state = 'bad'; broken = true; }
+                    prev = en.entry_hash;
+                }
+                out.push(state);
+            }
+            return out;
+        }
+        async function inspect(id) {
+            var e = data.evidence.filter(function (x) { return x.id === id; })[0]; if (!e) return;
+            var box = $('inspect'); box.hidden = false; box.innerHTML = '<div class="mgr-loading"><div class="spinner"></div><p>Recomputing the chain in your browser...</p></div>';
+            box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            try {
+                var r = await window.apiClient.get('/custody/evidence/' + id, T.OPTS);
+                var entries = r.entries || [];
+                var states = await recompute(entries);
+                var bad = states.indexOf('bad'), okAll = bad === -1;
+                box.innerHTML = '<div class="ph"><div><h3>' + ico('link-2') + ' Evidence #' + id + ': ' + esc(e.title) + '</h3><p class="sub">Case ' + esc(e.case_id) + ' &middot; hash ' + esc(short(e.hash)) + ' &middot; ' + entries.length + ' custody entries</p></div>' +
+                    '<div style="display:flex;gap:8px;align-items:center">' + (entries.length ? (okAll ? '<span class="pill pill-ok">Chain verified in your browser</span>' : '<span class="pill pill-danger">Chain breaks at entry ' + entries[bad].id + '</span>') : '<span class="pill pill-mute">No custody entries</span>') +
+                    '<button class="lg-btn sm alt" id="bClose">' + ico('x') + ' Close</button></div></div>' +
+                    (entries.length ? '<div class="au-chain">' + entries.map(function (en, i) {
+                        var st = states[i];
+                        return (i ? '<div class="au-cl"></div>' : '') + '<div class="au-cb ' + (st === 'bad' ? 'bad' : '') + '" style="animation-delay:' + i * 90 + 'ms;' + (st === 'unverified' ? 'opacity:.55' : '') + '"><b>' + esc(String(en.action).replace(/_/g, ' ')) + '</b>' +
+                            '<div>' + esc(en.actor_name || en.actor) + '</div><div style="color:#8a909c">' + esc(T.ROLE_LABELS[en.actor_role] || en.actor_role || '') + '</div><div style="color:#8a909c;margin:3px 0">' + T.when(en.created_at) + '</div>' +
+                            '<div class="h">prev ' + esc(short(en.prev_hash)) + '</div><div class="h">hash ' + esc(short(en.entry_hash)) + '</div>' +
+                            '<div style="margin-top:5px">' + (st === 'ok' ? '<span class="au-link ok">' + ico('check') + 'Matches</span>' : st === 'bad' ? '<span class="au-link no">' + ico('x') + 'Mismatch</span>' : '<span class="au-link na">Unverified</span>') + '</div></div>';
+                    }).join('') + '</div>' : T.empty('link-2-off', 'No custody entries', 'This item has no recorded custody history. That is a finding in itself.')) +
+                    '<p class="sub" style="margin:0">Each block holds the hash of the one before it. Change any past entry and every block after it stops matching.</p>';
+                $('bClose').addEventListener('click', function () { box.hidden = true; }); T.icons();
+            } catch (err) { box.innerHTML = T.empty('alert-circle', 'Could not load the custody chain', esc(err.message || err)); T.icons(); }
+        }
+
+        async function load(force) {
+            try { data = await T.overview(force); } catch (e) { $('ledger').innerHTML = T.empty('alert-circle', 'Could not load', esc(e.message || e)); T.icons(); return false; }
+            draw(); return true;
+        }
+        $('q').addEventListener('input', ledger);
+        $('bRun').addEventListener('click', async function () {
+            var b = $('bRun'); b.disabled = true;
+            var steps = ['Reading evidence records', 'Recomputing custody hash chains', 'Comparing anchors and IPFS pins', 'Scoring controls'], i = 0;
+            $('scanBox').innerHTML = '<div class="au-bars"><div class="au-bar" style="grid-template-columns:1fr"><span class="n" id="scanTxt">' + steps[0] + '</span><div class="t"><i style="width:8%;transition:width .8s" id="scanBar"></i></div></div></div>';
+            var tm = setInterval(function () { i = Math.min(i + 1, steps.length - 1); $('scanTxt').textContent = steps[i]; $('scanBar').style.width = (25 + i * 25) + '%'; }, 650);
+            var ok = await load(true); clearInterval(tm);
+            if ($('scanBar')) $('scanBar').style.width = '100%';
+            setTimeout(function () { $('scanBox').innerHTML = ok ? '<span class="pill pill-ok">Checked ' + data.totals.evidence + ' items just now</span>' : ''; T.icons(); }, 600);
+            b.disabled = false; if (ok) T.toast('All checks re-run');
+        });
+        document.addEventListener('DOMContentLoaded', async function () {
+            if (!T.guard()) return;
+            if (await load(false)) { var id = parseInt(new URLSearchParams(location.search).get('evidence'), 10); if (id) inspect(id); }
+        });
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>

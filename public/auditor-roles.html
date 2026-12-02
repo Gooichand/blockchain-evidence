@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Role Audits | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <link rel="stylesheet" href="auditor-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+<body class="mgr-page lg-page au-page">
+    <div class="container">
+        <div class="au-hero slim" style="border-radius:24px;margin-top:6px">
+            <div class="container" style="max-width:none;padding:0 28px">
+                <div>
+                    <div class="inv-eyebrow"><span class="dot"></span> Every role under review</div>
+                    <h1>Role Audits</h1>
+                    <p>One card for each role: how much they did, what they did, who did most of it, and whether anything went wrong. Last 30 days.</p>
+                </div>
+                <div class="au-kpis" style="grid-template-columns:repeat(3,130px);margin:0">
+                    <div class="au-kpi"><div class="k-l">Roles active</div><b id="kRoles">-</b></div>
+                    <div class="au-kpi"><div class="k-l">People</div><b id="kUsers">-</b></div>
+                    <div class="au-kpi"><div class="k-l">Failure rate</div><b id="kFail">-</b></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="au-roles" id="cards"><div class="mgr-loading" style="grid-column:1/-1"><div class="spinner"></div><p>Loading...</p></div></div>
+
+        <div class="au-grid au-g2b" style="margin-top:18px">
+            <div class="au-panel"><h3><i data-lucide="grid-3x3"></i> Role by activity type</h3><p class="sub">How each role's actions split across types. Darker is more actions. Look for roles doing things outside their job.</p><div id="matrix"></div></div>
+            <div class="au-panel"><h3><i data-lucide="bar-chart-horizontal"></i> Failed or denied actions by role</h3><p class="sub">Failed sign-ins and permission denials</p><div id="failBars"></div>
+                <h3 style="margin-top:18px"><i data-lucide="clock"></i> Who was active most recently</h3><p class="sub">Last action seen per role</p><div id="recent"></div></div>
+        </div>
+        <p class="lg-disc" style="margin-top:18px"><i data-lucide="info"></i><span id="disc"></span></p>
+    </div>
+
+    <script src="auditor-charts.js"></script>
+    <script src="auditor-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.AuTheme, C = window.AuChart, $ = function (id) { return document.getElementById(id); }, esc = T.esc;
+        $('disc').textContent = T.DISCLAIMER;
+        var DUTY = {
+            investigator: 'Collects and submits evidence', evidence_manager: 'Receives, stores and hands over evidence', forensic_analyst: 'Examines evidence and reports',
+            legal_professional: 'Reviews admissibility and issues opinions', court_official: 'Receives case files and issues orders', auditor: 'Watches all roles', admin: 'Manages users and settings'
+        };
+        document.addEventListener('DOMContentLoaded', async function () {
+            if (!T.guard()) return;
+            var d;
+            try { d = await T.overview(); } catch (e) { $('cards').innerHTML = T.empty('alert-circle', 'Could not load', esc(e.message || e)); T.icons(); return; }
+            var roles = d.roles, tot = roles.reduce(function (a, r) { return a + r.events; }, 0) || 1, fails = roles.reduce(function (a, r) { return a + r.failed; }, 0);
+            T.countUp($('kRoles'), roles.filter(function (r) { return r.events > 0; }).length);
+            T.countUp($('kUsers'), roles.reduce(function (a, r) { return a + r.users; }, 0));
+            $('kFail').textContent = (fails / tot * 100).toFixed(1) + '%';
+            $('cards').innerHTML = roles.map(function (r, i) {
+                var col = T.ROLE_COLORS[r.role];
+                return '<div class="au-rcard tilt" style="--rc:' + col + ';animation-delay:' + i * 70 + 'ms">' +
+                    '<div class="rh"><div class="ri"><i data-lucide="' + T.ROLE_ICONS[r.role] + '"></i></div><div><h4>' + esc(r.label) + '</h4><div class="rs">' + esc(DUTY[r.role] || '') + '</div></div></div>' +
+                    '<div class="nums"><div><b>' + r.users + '</b><span>People</span></div><div><b>' + C.fmt(r.events) + '</b><span>Actions</span></div><div class="' + (r.failed ? 'warn' : '') + '"><b>' + r.failed + '</b><span>Failed</span></div></div>' +
+                    '<div>' + C.spark(r.series, col, 300, 46).replace('width="300"', 'width="100%"') + '</div>' +
+                    '<div style="font-size:.7rem;color:var(--inv-muted);margin:2px 0 8px">Daily actions, 30 days &middot; Last active ' + T.ago(r.last_active) + '</div>' +
+                    '<div class="tops">' + (r.top_actions.length ? r.top_actions.slice(0, 4).map(function (a) { return '<div><span>' + esc(a.name.replace(/_/g, ' ')) + '</span><b>' + a.count + '</b></div>'; }).join('') : '<div><span>No actions in this window</span></div>') + '</div>' +
+                    (r.top_actors.length ? '<div style="font-size:.72rem;color:var(--inv-muted);margin-top:8px">Most active: <b style="color:#3b3f48">' + r.top_actors.map(function (a) { return esc(a.name); }).join(', ') + '</b></div>' : '') +
+                    '<div style="margin-top:12px"><a class="lg-btn sm alt" href="auditor-trail.html?role=' + r.role + '"><i data-lucide="scroll-text"></i> Open this role\'s trail</a></div></div>';
+            }).join('');
+
+            var cats = {}; roles.forEach(function (r) { r.categories.forEach(function (c) { cats[c.name] = (cats[c.name] || 0) + c.count; }); });
+            var catNames = Object.keys(cats).sort(function (a, b) { return cats[b] - cats[a]; }).slice(0, 7);
+            var max = 1; roles.forEach(function (r) { r.categories.forEach(function (c) { if (c.count > max) max = c.count; }); });
+            $('matrix').innerHTML = '<table class="au-table" style="border-spacing:3px;table-layout:fixed"><thead><tr><th style="width:150px"></th>' + catNames.map(function (c) { return '<th style="text-align:center;padding:4px 1px;font-size:.5rem;letter-spacing:0;word-break:break-word;overflow:hidden;vertical-align:bottom">' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+                roles.filter(function (r) { return r.events; }).map(function (r) {
+                    return '<tr><td style="border:none;background:none;padding:2px 6px 2px 0;font-weight:700;white-space:nowrap"><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:' + T.ROLE_COLORS[r.role] + ';margin-right:6px"></i>' + esc(r.label) + '</td>' +
+                        catNames.map(function (c) { var f = r.categories.filter(function (x) { return x.name === c; })[0], v = f ? f.count : 0, a = v / max;
+                            return '<td style="border:none;border-radius:8px;text-align:center;padding:9px 2px;font-weight:800;font-size:.76rem;background:' + (v ? 'rgba(211,47,47,' + (0.1 + a * 0.85).toFixed(2) + ')' : 'rgba(35,38,45,.04)') + ';color:' + (a > 0.5 ? '#fff' : '#3b3f48') + '">' + (v || '') + '</td>'; }).join('') + '</tr>';
+                }).join('') + '</tbody></table>';
+            C.bars($('failBars'), roles.filter(function (r) { return r.events; }).map(function (r) { return { name: r.label, value: r.failed, color: T.ROLE_COLORS[r.role] }; }));
+            $('recent').innerHTML = roles.filter(function (r) { return r.last_active; }).sort(function (a, b) { return new Date(b.last_active) - new Date(a.last_active); }).map(function (r) {
+                return '<div class="au-ev" style="--rc:' + T.ROLE_COLORS[r.role] + ';margin-left:0;padding:7px 12px"><div class="l1"><b>' + esc(r.label) + '</b><span style="font-size:.74rem;color:var(--inv-muted)">' + T.ago(r.last_active) + '</span></div></div>';
+            }).join('');
+            T.icons(); T.initTilt();
+        });
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>
