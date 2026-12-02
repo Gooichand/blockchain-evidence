@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Display Board | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <link rel="stylesheet" href="auditor-theme.css">
+    <link rel="stylesheet" href="court-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+<style>
+.db{background:radial-gradient(ellipse at 20% 0%,#4a0d0d 0%,#1a0707 55%,#0d0404 100%);color:#f6e9c8;border-radius:24px;padding:28px 34px 22px;margin-top:6px;box-shadow:0 24px 60px rgba(60,10,10,.35);border:1px solid #6b2a2a;position:relative;overflow:hidden}
+.db:fullscreen{border-radius:0;padding:4vh 4vw;display:flex;flex-direction:column;min-height:100vh}
+.db:fullscreen .db-list{flex:1}
+.db::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 118px,rgba(255,215,130,.035) 118px 119px);pointer-events:none}
+.db-top{display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:2px solid #b88a2a;padding-bottom:16px;position:relative}
+.db-top h1{font-family:Georgia,serif;font-size:2.1rem;letter-spacing:.14em;text-transform:uppercase;color:#f6dd9a!important;margin:0;text-shadow:0 2px 12px rgba(246,221,154,.3)}
+.db-top small{display:block;color:#caa85a;letter-spacing:.2em;font-size:.78rem;margin-top:4px}
+.db-clock{text-align:right;font-family:ui-monospace,Menlo,monospace}
+.db-clock b{display:block;font-size:2.6rem;color:#fff;letter-spacing:.06em;line-height:1}
+.db-clock span{color:#caa85a;font-size:.85rem;letter-spacing:.1em}
+.db-head,.db-row{display:grid;grid-template-columns:110px 140px 1fr 260px 200px;gap:16px;align-items:center;padding:0 16px}
+.db-head{margin-top:18px;color:#caa85a;font-size:.74rem;letter-spacing:.22em;text-transform:uppercase;padding-bottom:8px}
+.db-list{position:relative}
+.db-row{min-height:74px;border-top:1px solid rgba(202,168,90,.22);font-size:1.12rem;animation:dbIn .6s both}
+.db-row .tm{font-family:ui-monospace,Menlo,monospace;font-size:1.7rem;color:#fff;letter-spacing:.06em}
+.db-row .rm{color:#f6dd9a;font-weight:700;letter-spacing:.08em}
+.db-row .ms b{display:block;font-size:1.2rem;color:#fff}
+.db-row .ms span{color:#caa85a;font-size:.84rem}
+.db-row .cs{color:#e9d9ae;font-size:.95rem}
+.db-st{justify-self:start;white-space:nowrap;padding:7px 16px;border-radius:6px;font-weight:800;letter-spacing:.18em;font-size:.78rem;text-transform:uppercase}
+.db-st.now{background:#1f9d55;color:#fff;animation:dbPulse 1.6s infinite}
+.db-st.next{background:#f6dd9a;color:#3b0d0d}
+.db-st.listed{background:transparent;color:#f6dd9a;border:1px solid #b88a2a}
+.db-st.held{background:rgba(255,255,255,.12);color:#cfc6ad}
+.db-st.adj{background:#e07a1f;color:#fff}
+.db-row.now{background:linear-gradient(90deg,rgba(31,157,85,.22),transparent);border-left:5px solid #1f9d55}
+.db-row.past{opacity:.55}
+.db-none{padding:60px 0;text-align:center;color:#caa85a;font-size:1.3rem;letter-spacing:.2em;text-transform:uppercase}
+.db-foot{display:flex;gap:16px;align-items:center;margin-top:16px;border-top:2px solid #b88a2a;padding-top:12px;position:relative;overflow:hidden}
+.db-foot .lbl{flex:none;background:#b88a2a;color:#2a0808;font-weight:800;letter-spacing:.2em;font-size:.72rem;padding:5px 10px;border-radius:4px}
+.db-foot .tk{white-space:nowrap;display:inline-block;padding-left:100%;animation:dbTick 60s linear infinite;color:#e9d9ae;font-size:.95rem}
+.db-foot .win{overflow:hidden;flex:1}
+.db-tools{display:flex;gap:10px;margin:14px 0 0;justify-content:flex-end}
+@keyframes dbIn{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+@keyframes dbPulse{50%{box-shadow:0 0 0 8px rgba(31,157,85,.0),0 0 22px rgba(31,157,85,.7)}}
+@keyframes dbTick{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+@media (prefers-reduced-motion:reduce){.db-row,.db-foot .tk,.db-st.now{animation:none}}
+</style>
+</head>
+<body class="mgr-page lg-page au-page ct-page">
+    <div class="container">
+        <div class="db" id="db">
+            <div class="db-top">
+                <div><h1>Cause List</h1><small id="dbSub">COURT OF RECORD &middot; EVID-DGC</small></div>
+                <div class="db-clock"><b id="dbT">--:--:--</b><span id="dbD"></span></div>
+            </div>
+            <div class="db-head"><span>Time</span><span>Court room</span><span>Matter</span><span>Case</span><span>Status</span></div>
+            <div class="db-list" id="dbList"></div>
+            <div class="db-foot"><span class="lbl">NOTICES</span><div class="win"><span class="tk" id="dbTick"></span></div></div>
+        </div>
+        <div class="db-tools">
+            <button class="lg-btn sm alt" type="button" id="dbDay"><i data-lucide="calendar-days"></i> <span id="dbDayTx">Today</span></button>
+            <button class="lg-btn sm" type="button" id="dbFs"><i data-lucide="maximize"></i> Full screen</button>
+        </div>
+        <p class="lg-disc"><i data-lucide="info"></i><span id="disc"></span></p>
+    </div>
+    <script src="court-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.CourtTheme, $ = function (id) { return document.getElementById(id); }, esc = T.esc, m, mode = 'today';
+        $('disc').textContent = T.DISCLAIMER + ' This board is for display in the court office.';
+        function clock() { var n = new Date(); $('dbT').textContent = n.toLocaleTimeString('en-IN', { hour12: false }); $('dbD').textContent = n.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase(); }
+        function status(h, firstOpen) {
+            var now = Date.now(), t = new Date(h.hearing_at).getTime();
+            if (h.status === 'ADJOURNED') return ['adj', 'Adjourned'];
+            if (h.status === 'HELD' || h.status === 'CONCLUDED') return ['held', h.status === 'HELD' ? 'Heard' : 'Concluded'];
+            if (h.status === 'CANCELLED') return ['held', 'Cancelled'];
+            if (now >= t - 15 * 6e4 && now <= t + 90 * 6e4) return ['now', 'In session'];
+            if (t > now && firstOpen) return ['next', 'Next'];
+            return t < now ? ['held', 'Awaiting record'] : ['listed', 'Listed'];
+        }
+        function draw() {
+            var now = Date.now(), all = m.hearings.slice().sort(function (a, b) { return new Date(a.hearing_at) - new Date(b.hearing_at); });
+            var list = mode === 'today' ? all.filter(function (h) { return T.sameDay(h.hearing_at, now); }) : all.filter(function (h) { return h.status === 'SCHEDULED' && new Date(h.hearing_at) > now; }).slice(0, 8);
+            $('dbDayTx').textContent = mode === 'today' ? 'Show upcoming' : 'Show today';
+            $('dbSub').innerHTML = (mode === 'today' ? 'TODAY' : 'UPCOMING SITTINGS') + ' &middot; ' + list.length + ' MATTER' + (list.length === 1 ? '' : 'S') + ' &middot; COURT OF RECORD';
+            var firstNext = true;
+            $('dbList').innerHTML = list.length ? list.map(function (h, k) {
+                var st = status(h, firstNext); if (st[0] === 'next') firstNext = false;
+                return '<div class="db-row ' + st[0] + (st[0] === 'held' ? ' past' : '') + '" style="animation-delay:' + (k * 80) + 'ms"><div class="tm">' + (mode === 'today' ? T.hhmm(h.hearing_at) : esc(T.day(h.hearing_at).replace(/ \d{4}$/, ''))) + '</div><div class="rm">' + esc((h.court_room || 'Court 1').toUpperCase()) + '</div>' +
+                    '<div class="ms"><b>' + esc(h.title) + '</b><span>' + esc(T.docketNo(m, h.case_id) || 'Docket pending') + '</span></div><div class="cs">' + esc(T.caseLabel(m, h.case_id)) + '</div><div><span class="db-st ' + st[0] + '">' + st[1] + '</span></div></div>';
+            }).join('') : '<div class="db-none">No matters listed</div>';
+            var notes = m.records.filter(function (r) { return r.kind === 'order' || r.kind === 'outcome'; }).slice(0, 8).map(function (r) { return (r.ref_no || 'Record') + ': ' + r.title + ' (' + r.case_id + ')'; });
+            $('dbTick').textContent = notes.length ? notes.join('     \u2022     ') : 'No notices at this time';
+        }
+        async function reload() { try { m = T.model(await T.overview(true)); draw(); } catch (e) { $('dbList').innerHTML = '<div class="db-none">Board offline</div>'; } }
+        document.addEventListener('DOMContentLoaded', async function () {
+            if (!T.guard()) return;
+            clock(); setInterval(clock, 1000);
+            $('dbDay').onclick = function () { mode = mode === 'today' ? 'up' : 'today'; draw(); };
+            $('dbFs').onclick = function () { var el = $('db'); if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen(); };
+            await reload(); T.icons();
+            setInterval(reload, 30000);
+        });
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>

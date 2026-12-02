@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seal Verification | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <link rel="stylesheet" href="auditor-theme.css">
+    <link rel="stylesheet" href="court-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+</head>
+<body class="mgr-page lg-page au-page ct-page">
+    <div class="container">
+        <div class="ct-hero slim" style="border-radius:24px;margin-top:6px">
+            <div class="container" style="max-width:none;padding:0 28px">
+                <div class="ct-copy">
+                    <div class="ct-plate"><i></i> Seal Verification</div>
+                    <h1>Verify a Certified Copy</h1>
+                    <p>Check that a certified copy still matches the order it was made from. The record text is hashed again here and compared with the digest stamped on the copy.</p>
+                </div>
+                <div class="ct-kpis" style="grid-template-columns:repeat(3,110px);margin:0">
+                    <div class="ct-kpi hot"><div class="k-l"><i data-lucide="stamp"></i> Copies</div><b id="kN">-</b></div>
+                    <div class="ct-kpi"><div class="k-l"><i data-lucide="shield-check"></i> Match</div><b id="kOk">-</b></div>
+                    <div class="ct-kpi"><div class="k-l"><i data-lucide="shield-alert"></i> Mismatch</div><b id="kBad">-</b></div>
+                </div>
+            </div>
+        </div>
+        <div class="au-grid au-g2b" style="align-items:start">
+            <div class="au-panel"><div class="ph"><div><h3><i data-lucide="stamp"></i> Certified copies on record</h3><p class="sub">Verified in your browser when the page opens.</p></div><button class="lg-btn sm" type="button" id="vAll"><i data-lucide="refresh-cw"></i> Verify all again</button></div><div id="list"></div></div>
+            <div class="au-panel"><h3><i data-lucide="search-check"></i> Check a copy you were handed</h3><p class="sub">Paste the copy number or the digest printed on it.</p>
+                <div class="form-group"><label for="vQ">Copy number or digest *</label><input id="vQ" class="form-control" placeholder="CC/2026/0001 or a SHA-256 digest"></div>
+                <button class="lg-btn" id="vGo" type="button"><i data-lucide="search-check"></i> Check</button>
+                <div id="res" style="margin-top:16px"></div>
+            </div>
+        </div>
+        <p class="lg-disc"><i data-lucide="info"></i><span id="disc"></span></p>
+    </div>
+    <script src="court-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.CourtTheme, $ = function (id) { return document.getElementById(id); }, esc = T.esc, m, state = {};
+        $('disc').textContent = T.DISCLAIMER + ' A matching digest shows the record text has not changed since the copy was certified; it does not prove the order is valid.';
+        function origOf(c) { return m.records.filter(function (r) { return String(r.id) === String(c.copy_of); })[0]; }
+        async function digestOf(o) { return T.sha256([o.ref_no, o.case_id, o.title, o.text, o.created_at].join('\n')); }
+        async function verify(c) {
+            var o = origOf(c);
+            if (!o) return { ok: false, why: 'The original order is not on the register.' };
+            if (!c.digest) return { ok: false, why: 'No digest was stamped on this copy.' };
+            try { var d = await digestOf(o); return d === c.digest ? { ok: true, now: d } : { ok: false, now: d, why: 'The order text no longer hashes to the stamped digest.' }; }
+            catch (e) { return { ok: false, why: 'This browser cannot compute SHA-256 here (needs https).' }; }
+        }
+        function row(c) {
+            var o = origOf(c), v = state[c.id];
+            return '<div class="ct-ti" style="--tc:' + (v ? (v.ok ? '#1f9d55' : '#c62b2b') : '#9aa0ab') + ';margin-left:0"><div class="l1"><b>' + esc(c.text || 'Copy') + '</b>' + (v ? '<span class="pill ' + (v.ok ? 'pill-ok' : 'pill-danger') + '">' + (v.ok ? 'Match' : 'Mismatch') + '</span>' : '<span class="pill pill-mute">Checking</span>') + '</div>' +
+                '<div class="l2">' + esc(c.title) + ' &middot; ' + esc(c.case_id) + ' &middot; ' + esc(T.when(c.created_at)) + '</div>' +
+                '<div style="font-family:ui-monospace,monospace;font-size:.68rem;word-break:break-all;color:#7a6330;margin-top:4px">Stamped: ' + esc(c.digest || 'none') + '</div>' +
+                (v && !v.ok ? '<div style="font-size:.78rem;color:#a41f1f;margin-top:4px"><b>' + esc(v.why) + '</b></div>' : '') +
+                '<div style="margin-top:6px"><button class="lg-btn sm alt" type="button" data-v="' + c.id + '"><i data-lucide="eye"></i> Show copy</button></div></div>';
+        }
+        function show(c) {
+            var o = origOf(c); if (!o) return;
+            var cs = m.caseById[o.case_id] || {};
+            T.drawer('<h2>' + esc(c.text) + '</h2><div style="margin:10px 0 16px">' + T.paper({ title: o.title, refNo: o.ref_no, docketNo: o.docket_no, caseLine: cs.case_number ? cs.case_number + ' - ' + cs.title : 'Case ' + o.case_id, date: T.day(o.created_at), body: o.text, officer: 'Court Official', certified: { digest: c.digest, copyNo: c.text, copyOf: o.ref_no, date: T.day(c.created_at) } }) + '</div>');
+        }
+        function draw() {
+            var cs = m.records.filter(function (r) { return r.kind === 'copy'; });
+            $('kN').textContent = cs.length;
+            var vals = cs.map(function (c) { return state[c.id]; }).filter(Boolean);
+            $('kOk').textContent = vals.filter(function (x) { return x.ok; }).length; $('kBad').textContent = vals.filter(function (x) { return !x.ok; }).length;
+            $('list').innerHTML = cs.length ? cs.map(row).join('') : T.empty('stamp', 'No certified copies yet', 'Certify an order from the Orders page and it is listed here.');
+            document.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { show(m.records.filter(function (r) { return String(r.id) === b.dataset.v; })[0]); }; });
+            T.icons();
+        }
+        async function all() { state = {}; draw(); var cs = m.records.filter(function (r) { return r.kind === 'copy'; }); for (var i = 0; i < cs.length; i++) { state[cs[i].id] = await verify(cs[i]); draw(); } }
+        async function check() {
+            var q = $('vQ').value.trim().toLowerCase(); if (!q) { T.toast('Enter a copy number or digest', 'error'); return; }
+            var c = m.records.filter(function (r) { return r.kind === 'copy' && ((r.text || '').toLowerCase() === q || (r.digest || '').toLowerCase() === q); })[0];
+            if (!c) { $('res').innerHTML = '<div class="lg-disc" style="margin:0;border-color:#c62b2b"><i data-lucide="shield-alert"></i><span><b>No such certified copy.</b> Nothing on the court register has this number or digest. Treat the paper with caution.</span></div>'; T.icons(); return; }
+            var v = await verify(c); state[c.id] = v; draw();
+            $('res').innerHTML = '<div class="lg-disc" style="margin:0;border-color:' + (v.ok ? '#1f9d55' : '#c62b2b') + '"><i data-lucide="' + (v.ok ? 'shield-check' : 'shield-alert') + '"></i><span><b>' + (v.ok ? 'Genuine. ' : 'Does not match. ') + '</b>' + esc(c.text) + ' is on the register for ' + esc(c.case_id) + ', certified ' + esc(T.when(c.created_at)) + '. ' + (v.ok ? 'The order text still hashes to the stamped digest.' : esc(v.why)) + '</span></div>'; T.icons();
+        }
+        document.addEventListener('DOMContentLoaded', async function () {
+            if (!T.guard()) return;
+            try { m = T.model(await T.overview(true)); } catch (e) { $('list').innerHTML = T.empty('alert-circle', 'Could not load', esc(e.message || e)); T.icons(); return; }
+            $('vAll').onclick = all; $('vGo').onclick = check; $('vQ').onkeydown = function (e) { if (e.key === 'Enter') check(); };
+            draw(); all();
+        });
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>

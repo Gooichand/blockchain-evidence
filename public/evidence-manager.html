@@ -46,9 +46,9 @@
             <div class="fs-sep"><i data-lucide="chevron-right"></i></div>
             <div class="fs now"><span class="fs-n"><i data-lucide="inbox"></i></span><div><b>2. You receive</b><span>Check the hash, then accept custody</span></div></div>
             <div class="fs-sep"><i data-lucide="chevron-right"></i></div>
-            <div class="fs"><span class="fs-n"><i data-lucide="send"></i></span><div><b>3. Pass on</b><span>To an Analyst or a Legal Professional</span></div></div>
+            <div class="fs"><span class="fs-n"><i data-lucide="send"></i></span><div><b>3. Pass on</b><span>To an Analyst, a Legal Professional or the Court</span></div></div>
             <div class="fs-sep"><i data-lucide="chevron-right"></i></div>
-            <div class="fs"><span class="fs-n"><i data-lucide="microscope"></i></span><div><b>4. Examined and returned</b><span>Analyst report or legal report comes back to you</span></div></div>
+            <div class="fs"><span class="fs-n"><i data-lucide="microscope"></i></span><div><b>4. Examined and returned</b><span>Reports come back to you. Ready cases go to the Court Official, who sends orders back</span></div></div>
         </div>
 
         <div class="mgr-grid" id="inventory">
@@ -63,7 +63,7 @@
                 <div class="card">
                     <div class="card-header">
                         <h2><i data-lucide="send" style="width:17px;height:17px"></i> Passed on</h2>
-                        <p>Handovers to Analysts and Legal Professionals, and their status</p>
+                        <p>Handovers to Analysts, Legal Professionals and the Court, and their status</p>
                     </div>
                     <div class="card-body" id="passedList"><div class="mgr-loading"><div class="spinner"></div><p>Loading...</p></div></div>
                 </div>
@@ -93,7 +93,7 @@
             <form id="passForm" class="modal-body">
                 <div class="pass-item" id="passItem"></div>
                 <div class="form-group"><label for="passTarget"><i data-lucide="route"></i> Send to *</label>
-                    <select id="passTarget" class="form-control"><option value="analyst">Forensic Analyst (technical examination)</option><option value="legal">Legal Professional (legal examination)</option></select></div>
+                    <select id="passTarget" class="form-control"><option value="analyst">Forensic Analyst (technical examination)</option><option value="legal">Legal Professional (legal examination)</option><option value="court">Court Official (case ready for court)</option></select></div>
                 <div class="form-group"><label for="passAnalyst"><i data-lucide="user-check"></i> <span id="passWhoLabel">Analyst</span> *</label>
                     <select id="passAnalyst" class="form-control" required><option value="">Select...</option></select></div>
                 <div class="form-group" id="passCaseRow" hidden><label style="font-weight:600"><input type="checkbox" id="passCase" checked> <span id="passCaseTxt">Send the whole case file</span></label></div>
@@ -116,6 +116,17 @@
                 <button class="modal-close" type="button" id="legalClose">&times;</button>
             </div>
             <div class="modal-body" id="legalBody"></div>
+        </div>
+    </div>
+
+    <!-- Court orders -->
+    <div id="courtModal" class="modal">
+        <div class="modal-content" style="max-width:680px">
+            <div class="modal-header">
+                <h2><i data-lucide="landmark" style="width:18px;height:18px"></i> Court record</h2>
+                <button class="modal-close" type="button" id="courtClose">&times;</button>
+            </div>
+            <div class="modal-body" id="courtBody"></div>
         </div>
     </div>
 

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cause List | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <link rel="stylesheet" href="auditor-theme.css">
+    <link rel="stylesheet" href="court-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+<body class="mgr-page lg-page au-page ct-page">
+
+    <div class="container">
+        <div class="ct-hero slim" style="border-radius:24px;margin-top:6px">
+            <div class="container" style="max-width:none;padding:0 28px">
+                <div class="ct-copy">
+                    <div class="ct-plate"><i></i> Cause List</div>
+                    <h1>Hearings and Proceedings</h1>
+                    <p>List hearings, run the day's board, and record what happened. Adjourning a matter lists the next date for you.</p>
+                </div>
+                <div class="ct-kpis" style="grid-template-columns:repeat(4,110px);margin:0">
+                    <div class="ct-kpi hot"><div class="k-l"><i data-lucide="calendar-check"></i> Today</div><b id="kToday">-</b></div>
+                    <div class="ct-kpi"><div class="k-l"><i data-lucide="calendar-days"></i> Listed</div><b id="kList">-</b></div>
+                    <div class="ct-kpi"><div class="k-l"><i data-lucide="check-check"></i> Held</div><b id="kHeld">-</b></div>
+                    <div class="ct-kpi"><div class="k-l"><i data-lucide="calendar-clock"></i> Adjourned</div><b id="kAdj">-</b></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="au-grid au-g2b" style="align-items:start">
+            <div class="au-panel" style="padding:14px"><div class="ct-board"><h3><i data-lucide="landmark"></i> Today's cause list</h3><p class="sub" id="boardSub"></p><div id="board"></div></div></div>
+            <div class="au-panel">
+                <h3><i data-lucide="calendar-plus"></i> List a hearing</h3><p class="sub">The Evidence Manager is told the date</p>
+                <div class="form-group"><label for="hCase"><i data-lucide="folder"></i> Case *</label><select id="hCase" class="form-control"></select></div>
+                <div class="form-group"><label for="hTitle"><i data-lucide="type"></i> Purpose *</label><input id="hTitle" class="form-control" placeholder="e.g. Arguments on admissibility of Ex. P-1"></div>
+                <div class="form-row"><div class="form-group"><label for="hAt"><i data-lucide="calendar"></i> Date and time *</label><input id="hAt" type="datetime-local" class="form-control"></div><div class="form-group"><label for="hRoom"><i data-lucide="door-open"></i> Court room</label><input id="hRoom" class="form-control" value="Court 1"></div></div>
+                <div class="form-group"><label for="hNote"><i data-lucide="notebook-pen"></i> Notes</label><textarea id="hNote" class="form-control" rows="2"></textarea></div>
+                <button class="lg-btn" id="hGo" type="button"><i data-lucide="calendar-plus"></i> Add to the cause list</button>
+            </div>
+        </div>
+
+        <div class="au-panel">
+            <div class="ct-calhead"><button class="lg-btn sm alt" id="pm" type="button"><i data-lucide="chevron-left"></i></button><b id="mLabel"></b><button class="lg-btn sm alt" id="nm" type="button"><i data-lucide="chevron-right"></i></button></div>
+            <div class="ct-cal" id="cal"></div>
+        </div>
+
+        <div class="au-panel" style="margin-top:18px">
+            <div class="ph"><div><h3><i data-lucide="list-checks"></i> Proceedings</h3><p class="sub">Upcoming first, then past. Record the outcome once a hearing is over.</p></div><select id="fSt" class="form-control" style="max-width:190px"><option value="">All hearings</option><option value="SCHEDULED">Listed</option><option value="HELD">Held</option><option value="ADJOURNED">Adjourned</option><option value="CONCLUDED">Concluded</option><option value="CANCELLED">Cancelled</option></select></div>
+            <div id="list"></div>
+        </div>
+        <p class="lg-disc"><i data-lucide="info"></i><span id="disc"></span></p>
+    </div>
+
+    <script src="court-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.CourtTheme, $ = function (id) { return document.getElementById(id); }, esc = T.esc, m, view = new Date();
+        $('disc').textContent = T.DISCLAIMER;
+        function board() {
+            var now = Date.now(), today = m.hearings.filter(function (h) { return T.sameDay(h.hearing_at, now); }).sort(function (a, b) { return new Date(a.hearing_at) - new Date(b.hearing_at); });
+            var up = m.hearings.filter(function (h) { return h.status === 'SCHEDULED' && new Date(h.hearing_at) > now; }).sort(function (a, b) { return new Date(a.hearing_at) - new Date(b.hearing_at); });
+            var show = today.length ? today : up.slice(0, 6);
+            $('boardSub').textContent = today.length ? new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'Nothing listed today. Next sittings:';
+            $('board').innerHTML = show.length ? show.map(function (h, k) {
+                var live = Math.abs(new Date(h.hearing_at) - now) < 36e5 && h.status === 'SCHEDULED';
+                return '<div class="ct-brow' + (live ? ' now' : '') + '" style="animation-delay:' + (k * 90) + 'ms"><div class="t">' + (today.length ? T.hhmm(h.hearing_at) : T.day(h.hearing_at).replace(/ \d{4}$/, '')) + '</div><div class="c"><b>' + esc(h.title) + '</b><span>' + esc(T.caseLabel(m, h.case_id)) + '</span></div><div class="r">' + esc(h.court_room || 'Court 1') + (h.status !== 'SCHEDULED' ? ' - ' + h.status : live ? ' - NOW' : '') + '</div></div>';
+            }).join('') : '<div class="none">No hearings listed</div>';
+        }
+        function calendar() {
+            var y = view.getFullYear(), mo = view.getMonth(), first = new Date(y, mo, 1), start = (first.getDay() + 6) % 7, days = new Date(y, mo + 1, 0).getDate();
+            $('mLabel').textContent = first.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+            var h = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(function (d) { return '<div class="dh">' + d + '</div>'; }).join(''), i;
+            for (i = 0; i < start; i++) h += '<div class="ct-day off"></div>';
+            for (i = 1; i <= days; i++) {
+                var dt = new Date(y, mo, i), hs = m.hearings.filter(function (x) { return T.sameDay(x.hearing_at, dt); });
+                h += '<div class="ct-day' + (T.sameDay(dt, Date.now()) ? ' today' : '') + '"><span class="n">' + i + '</span>' + hs.slice(0, 3).map(function (x) { return '<span class="h ' + (x.status === 'ADJOURNED' ? 'adj' : x.status !== 'SCHEDULED' ? 'done' : '') + '" title="' + esc(x.title) + '">' + T.hhmm(x.hearing_at) + ' ' + esc(x.title) + '</span>'; }).join('') + (hs.length > 3 ? '<span class="h done">+' + (hs.length - 3) + ' more</span>' : '') + '</div>';
+            }
+            $('cal').innerHTML = h;
+        }
+        function list() {
+            var st = $('fSt').value, now = Date.now();
+            var rows = m.hearings.filter(function (h) { return !st || h.status === st; }).sort(function (a, b) { var au = a.status === 'SCHEDULED', bu = b.status === 'SCHEDULED'; if (au !== bu) return au ? -1 : 1; return au ? new Date(a.hearing_at) - new Date(b.hearing_at) : new Date(b.hearing_at) - new Date(a.hearing_at); });
+            $('list').innerHTML = rows.length ? '<table class="ct-reg"><thead><tr><th>When</th><th>Purpose</th><th>Case</th><th>Room</th><th>Status</th><th></th></tr></thead><tbody>' + rows.map(function (h) {
+                var late = h.status === 'SCHEDULED' && new Date(h.hearing_at) < now;
+                return '<tr><td class="mono">' + esc(T.day(h.hearing_at)) + '<br>' + T.hhmm(h.hearing_at) + '</td><td><b>' + esc(h.title) + '</b>' + (h.outcome_rec ? '<div style="font-size:.72rem;color:#7a6330">' + esc(h.outcome_rec.text) + '</div>' : '') + '</td><td>' + esc(T.caseLabel(m, h.case_id)) + '</td><td>' + esc(h.court_room || '') + '</td><td>' + T.statusPill(h.status) + (late ? ' <span class="pill pill-danger">Outcome due</span>' : '') + '</td>' +
+                    '<td>' + (h.status === 'SCHEDULED' ? '<button class="lg-btn sm" type="button" data-out="' + h.id + '"><i data-lucide="clipboard-check"></i> Record outcome</button>' : '') + '</td></tr>';
+            }).join('') + '</tbody></table>' : T.empty('calendar', 'No hearings', 'List the first hearing above.');
+            document.querySelectorAll('[data-out]').forEach(function (b) { b.onclick = function () { outcome(+b.dataset.out); }; });
+        }
+        function kpis() {
+            $('kToday').textContent = m.hearings.filter(function (h) { return T.sameDay(h.hearing_at, Date.now()); }).length;
+            ['SCHEDULED:kList', 'HELD:kHeld', 'ADJOURNED:kAdj'].forEach(function (p) { var a = p.split(':'); $(a[1]).textContent = m.hearings.filter(function (h) { return h.status === a[0]; }).length; });
+        }
+        function outcome(id) {
+            var h = m.hearings.filter(function (x) { return x.id === id; })[0];
+            T.drawer('<div class="ct-plate" style="margin:0 0 8px"><i></i> Proceedings</div><h2>Record the outcome</h2><p style="font-size:.82rem;color:#7a6330">' + esc(h.title) + ' &middot; ' + esc(T.caseLabel(m, h.case_id)) + ' &middot; ' + esc(T.when(h.hearing_at)) + '</p>' +
+                '<div class="form-group"><label for="oSt">What happened? *</label><select id="oSt" class="form-control"><option value="HELD">Held. Proceedings took place</option><option value="ADJOURNED">Adjourned to another date</option><option value="CONCLUDED">Concluded. Nothing further to list</option><option value="CANCELLED">Cancelled</option></select></div>' +
+                '<div class="form-group" id="oNextG" hidden><label for="oNext">Next date *</label><input id="oNext" type="datetime-local" class="form-control"></div>' +
+                '<div class="form-group"><label for="oTxt">Record of proceedings *</label><textarea id="oTxt" class="form-control" rows="5" placeholder="Who appeared, what was heard, what was directed."></textarea></div><button class="lg-btn" id="oGo" type="button"><i data-lucide="clipboard-check"></i> Save outcome</button>');
+            $('oSt').onchange = function () { $('oNextG').hidden = $('oSt').value !== 'ADJOURNED'; };
+            $('oGo').onclick = async function () {
+                var st = $('oSt').value, txt = $('oTxt').value.trim(), nx = $('oNext').value;
+                if (!txt) { T.toast('Write the record of proceedings', 'error'); return; }
+                if (st === 'ADJOURNED' && !nx) { T.toast('Pick the next date', 'error'); return; }
+                $('oGo').disabled = true;
+                try {
+                    await T.post({ caseId: h.case_id, type: 'HEARING_OUTCOME', title: 'Outcome: ' + h.title, text: txt, refId: h.id, outcome: st, nextAt: nx ? new Date(nx).toISOString() : undefined });
+                    if (st === 'ADJOURNED') await T.post({ caseId: h.case_id, type: 'HEARING', title: h.title + ' (adjourned from ' + T.day(h.hearing_at) + ')', text: '', hearingAt: new Date(nx).toISOString(), courtRoom: h.court_room || 'Court 1', notifyManager: false });
+                    document.getElementById('ctDrawer').classList.remove('active'); T.toast('Outcome recorded' + (st === 'ADJOURNED' ? ' and the next date listed.' : '.'));
+                } catch (e) { T.toast(esc(e.message || 'Could not save'), 'error'); }
+                await reload();
+            };
+        }
+        function redraw() { kpis(); board(); calendar(); list(); T.icons(); }
+        async function reload() { m = T.model(await T.overview(true)); redraw(); }
+        document.addEventListener('DOMContentLoaded', async function () {
+            if (!T.guard()) return;
+            try { m = T.model(await T.overview(true)); } catch (e) { $('list').innerHTML = T.empty('alert-circle', 'Could not load', esc(e.message || e)); T.icons(); return; }
+            $('hCase').innerHTML = (m.d.cases || []).map(function (c) { return '<option value="' + esc(c.case_number) + '">' + esc(c.case_number + ' - ' + c.title) + '</option>'; }).join('');
+            var q = /case=([^&]+)/.exec(location.search); if (q) $('hCase').value = decodeURIComponent(q[1]);
+            $('pm').onclick = function () { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); calendar(); T.icons(); };
+            $('nm').onclick = function () { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); calendar(); T.icons(); };
+            $('fSt').onchange = list;
+            $('hGo').onclick = async function () {
+                var t = $('hTitle').value.trim(), at = $('hAt').value;
+                if (!t || !at) { T.toast('Add the purpose and the date', 'error'); return; }
+                $('hGo').disabled = true;
+                try { await T.post({ caseId: $('hCase').value, type: 'HEARING', title: t, text: $('hNote').value.trim(), hearingAt: new Date(at).toISOString(), courtRoom: $('hRoom').value.trim() || 'Court 1' }); $('hTitle').value = ''; $('hNote').value = ''; T.toast('Added to the cause list. The Evidence Manager has been told.'); await reload(); }
+                catch (e) { T.toast(esc(e.message || 'Could not list'), 'error'); }
+                $('hGo').disabled = false;
+            };
+            redraw();
+        });
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>
