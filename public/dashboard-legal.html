@@ -1,267 +1,145 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Legal Professional Dashboard | EVID-DGC</title>
     <link rel="icon" href="favicon.png" type="image/png">
     <link rel="shortcut icon" href="favicon.png" type="image/png">
-    <title>Legal | EVID-DGC</title>
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="responsive-improvements.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
     <script src="api-client.js"></script>
     <script src="storage.js"></script>
     <script src="session-manager.js"></script>
     <script src="fixed-navbar.js"></script>
-    <style>
-        .legal-hero {
-            background: linear-gradient(135deg, #dc2626, #ef4444);
-            color: white;
-            padding: 40px 0;
-            text-align: center;
-            margin-bottom: 30px;
-        }
-
-        .legal-tools {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 20px;
-        }
-
-        .tool-card {
-            background: white;
-            border-radius: 12px;
-            padding: 25px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            cursor: pointer;
-            transition: all 0.3s ease;
-        }
-
-        .tool-card:hover {
-            transform: translateY(-2px);
-        }
-    </style>
-
     <script src="device-detector.js"></script>
     <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
 </head>
+<body class="mgr-page lg-page">
 
-<body>
-    <!-- Navbar will be injected by navbar.js -->
-
-    <div class="legal-hero">
+    <div class="lg-hero">
         <div class="container">
-            <h1>⚖️ Legal Professional Dashboard</h1>
-            <p>Legal review, compliance, and case preparation</p>
-            <div
-                style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-top: 30px;">
-                <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 12px;">
-                    <span id="statCasesReview" style="font-size: 2rem; font-weight: bold; display: block;">0</span>
-                    <span>Cases Under Review</span>
+            <div>
+                <div class="inv-eyebrow"><span class="dot"></span> Legal Chambers</div>
+                <h1>Legal Professional Dashboard</h1>
+                <p>Examine case files from the Evidence Manager, research the law, and send your legal report back, all in one place.</p>
+                <div class="lg-stats">
+                    <div class="lg-stat"><span class="stat-ic"><i data-lucide="inbox"></i></span><div><b id="stAwait">-</b><span class="l">Awaiting receipt</span></div></div>
+                    <div class="lg-stat"><span class="stat-ic"><i data-lucide="scale"></i></span><div><b id="stReview">-</b><span class="l">Under examination</span></div></div>
+                    <div class="lg-stat"><span class="stat-ic"><i data-lucide="file-check-2"></i></span><div><b id="stReports">-</b><span class="l">Reports issued</span></div></div>
+                    <div class="lg-stat"><span class="stat-ic"><i data-lucide="lock"></i></span><div><b id="stHold">-</b><span class="l">On legal hold</span></div></div>
                 </div>
-                <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 12px;">
-                    <span id="statLegalHold" style="font-size: 2rem; font-weight: bold; display: block;">0</span>
-                    <span>Evidence Under Legal Hold</span>
-                </div>
-                <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 12px;">
-                    <span id="statEvidenceTotal" style="font-size: 2rem; font-weight: bold; display: block;">0</span>
-                    <span>Evidence Items</span>
-                </div>
+                <form class="lg-quicksearch" id="quickForm">
+                    <i data-lucide="search"></i>
+                    <input type="text" id="quickQ" placeholder="Search the law: section 63, hash, identity theft..." autocomplete="off">
+                    <button type="submit" class="lg-btn sm">Search</button>
+                </form>
             </div>
+            <div data-lg-stage></div>
         </div>
     </div>
 
     <div class="container">
+        <div class="flow-steps">
+            <div class="fs"><span class="fs-n"><i data-lucide="package-check"></i></span><div><b>1. Evidence Manager hands over</b><span>Case file and analyst report arrive</span></div></div>
+            <div class="fs-sep"><i data-lucide="chevron-right"></i></div>
+            <div class="fs now"><span class="fs-n"><i data-lucide="inbox"></i></span><div><b>2. You receive</b><span>Accept custody of the case file</span></div></div>
+            <div class="fs-sep"><i data-lucide="chevron-right"></i></div>
+            <div class="fs"><span class="fs-n"><i data-lucide="scale"></i></span><div><b>3. You examine</b><span>Admissibility, law and conditions</span></div></div>
+            <div class="fs-sep"><i data-lucide="chevron-right"></i></div>
+            <div class="fs"><span class="fs-n"><i data-lucide="send"></i></span><div><b>4. Report goes back</b><span>Legal report to the Evidence Manager</span></div></div>
+        </div>
+
         <div class="card">
             <div class="card-header">
-                <h2>⚖️ Legal Tools</h2>
+                <h2><i data-lucide="briefcase" style="width:17px;height:17px"></i> Legal Toolkit</h2>
+                <p>Everything a legal professional needs on one desk</p>
             </div>
             <div class="card-body">
-                <div class="legal-tools">
-                    <div class="tool-card" onclick="window.location.href='case-management.html'">
-                        <span style="font-size: 2.5rem; color: #dc2626;">📋</span>
-                        <h3>Case Review</h3>
-                        <p>Review evidence admissibility and legal compliance</p>
-                    </div>
-                    <div class="tool-card" onclick="window.location.href='legal-hold-management.html'">
-                        <span style="font-size: 2.5rem; color: #dc2626;">📄</span>
-                        <h3>Legal Opinions</h3>
-                        <p>Create formal legal opinions and recommendations</p>
-                    </div>
-                    <div class="tool-card" onclick="window.location.href='evidence-export.html'">
-                        <span style="font-size: 2.5rem; color: #dc2626;">🏛️</span>
-                        <h3>Court Filings</h3>
-                        <p>Prepare and submit court documents</p>
-                    </div>
-                    <div class="tool-card" onclick="window.location.href='cases-public.html'">
-                        <span style="font-size: 2.5rem; color: #dc2626;">📚</span>
-                        <h3>Legal Research</h3>
-                        <p>Access legal databases and precedents</p>
-                    </div>
+                <div class="lg-tools">
+                    <a class="lg-tool tilt" href="legal-cases.html"><span class="count" id="cntAwait" hidden>0</span><div class="ti"><i data-lucide="folder-open"></i></div><h3>Case Files</h3><p>Receive handovers, open the case file and analyst report, start an examination</p></a>
+                    <a class="lg-tool tilt" href="legal-research.html"><div class="ti"><i data-lucide="search"></i></div><h3>Law Search</h3><p>Sections of BSA, BNSS, BNS, IT Act and DPDP Act with old-law equivalents</p></a>
+                    <a class="lg-tool tilt" href="legal-research.html#cases"><div class="ti"><i data-lucide="landmark"></i></div><h3>Case Law</h3><p>Leading judgments on electronic evidence, privacy and admissibility</p></a>
+                    <a class="lg-tool tilt" href="legal-research.html#offences"><div class="ti"><i data-lucide="git-branch"></i></div><h3>Offence Mapper</h3><p>Pick what happened and see the sections that apply</p></a>
+                    <a class="lg-tool tilt" href="legal-research.html#admissibility"><div class="ti"><i data-lucide="shield-check"></i></div><h3>Admissibility Guide</h3><p>Section 63 BSA step by step, with the rules on certificates and hashes</p></a>
+                    <a class="lg-tool tilt" href="legal-templates.html"><div class="ti"><i data-lucide="file-pen-line"></i></div><h3>Legal Templates</h3><p>Section 63 certificate, preservation notice, custody statement, opinion letter</p></a>
+                    <a class="lg-tool tilt" href="legal-hold-management.html"><div class="ti"><i data-lucide="lock"></i></div><h3>Legal Holds</h3><p>Place and release holds so evidence is preserved</p></a>
+                    <a class="lg-tool tilt" href="evidence-export.html"><div class="ti"><i data-lucide="landmark"></i></div><h3>Court Filing Pack</h3><p>Export the court-ready bundle with hash manifest and custody log</p></a>
                 </div>
             </div>
         </div>
-    <!-- Evidence Review Section -->
-    <div class="container" style="margin-top: 20px;">
-        <div class="card">
-            <div class="card-header">
-                <h2>📁 Evidence Review Inventory</h2>
-                <button class="btn btn-outline btn-sm" onclick="loadDashboardData()">
-                    <i data-lucide="refresh-cw"></i> Refresh
-                </button>
+
+        <div class="lg-grid2">
+            <div class="card">
+                <div class="card-header"><h2><i data-lucide="inbox" style="width:17px;height:17px"></i> Awaiting your receipt</h2><p>Case files the Evidence Manager has sent to you</p></div>
+                <div class="card-body" id="awaitList"><div class="mgr-loading"><div class="spinner"></div><p>Loading...</p></div></div>
             </div>
-            <div class="card-body">
-                <div id="legalEvidenceList">
-                    <div style="text-align: center; padding: 40px; color: #64748b;">
-                        <div class="spinner"></div>
-                        <p style="margin-top: 16px;">Loading legal queue...</p>
-                    </div>
-                </div>
+            <div class="card">
+                <div class="card-header"><h2><i data-lucide="file-check-2" style="width:17px;height:17px"></i> Legal reports issued</h2><p>Your latest reports, sent back to the Evidence Manager</p></div>
+                <div class="card-body" id="reportList"><div class="mgr-loading"><div class="spinner"></div><p>Loading...</p></div></div>
             </div>
         </div>
+        <p class="lg-disc" style="margin-top:18px"><i data-lucide="info"></i><span id="discText"></span></p>
     </div>
 
-    <style>
-        .spinner {
-            border: 3px solid #f3f4f6;
-            border-top: 3px solid #dc2626;
-            border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            animation: spin 1s linear infinite;
-            margin: 0 auto;
-        }
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-    </style>
-
+    <script src="legal-library.js"></script>
+    <script src="legal-theme.js"></script>
     <script>
-        let currentUser = null;
-
-        document.addEventListener('DOMContentLoaded', async function () {
-            lucide.createIcons();
-            const userAccount = localStorage.getItem('currentUser');
-            if (!userAccount) {
-                window.location.href = 'index.html';
-                return;
-            }
-
-            currentUser = JSON.parse(localStorage.getItem('evidUser_' + userAccount) || '{}');
-            updateUserInterface();
-            await loadDashboardData();
+    (function () {
+        var T = window.LegalTheme, $ = function (id) { return document.getElementById(id); }, esc = T.esc;
+        function empty(icon, t, s) { return '<div class="mgr-empty"><div class="me-ic"><i data-lucide="' + icon + '"></i></div><b>' + t + '</b><span>' + s + '</span></div>'; }
+        $('discText').textContent = window.LegalLibrary.DISCLAIMER;
+        $('quickForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            window.location.href = 'legal-research.html?q=' + encodeURIComponent($('quickQ').value.trim());
         });
+        document.addEventListener('DOMContentLoaded', async function () {
+            if (!localStorage.getItem('currentUser') || !localStorage.getItem('authToken')) { window.location.href = 'index.html'; return; }
+            var results = await Promise.all([
+                T.loadWorkload().catch(function (e) { return { err: e }; }),
+                window.apiClient.get('/legal/opinions', T.OPTS).catch(function () { return null; }),
+                window.apiClient.get('/evidence/manager-stats').catch(function () { return null; })
+            ]);
+            var w = results[0], ops = results[1], ms = results[2];
+            var byId = {};
+            if (!w.err) w.evidence.forEach(function (e) { byId[String(e.id)] = e; });
+            var title = function (id) { var e = byId[String(id)]; return e ? (e.title || e.file_name || 'Untitled') : 'Evidence #' + id; };
 
-        function updateUserInterface() {
-            const userName = currentUser.fullName || 'Legal Professional';
-            if (document.getElementById('userRole')) {
-                document.getElementById('userRole').textContent = `⚖️ ${userName}`;
+            if (w.err) {
+                $('awaitList').innerHTML = empty('alert-circle', 'Could not load', esc(w.err.message || w.err));
+            } else {
+                var pending = w.incoming.filter(function (t) { return t.status === 'pending'; });
+                $('stAwait').textContent = pending.length;
+                $('stReview').textContent = w.mine.length;
+                if (pending.length) { $('cntAwait').textContent = pending.length; $('cntAwait').hidden = false; }
+                $('awaitList').innerHTML = pending.length ? pending.slice(0, 5).map(function (t) {
+                    var e = byId[String(t.evidence_id)] || {};
+                    return '<div class="lg-row"><div class="top"><b>' + esc(title(t.evidence_id)) + '</b><span class="pill pill-wait">Awaiting you</span></div>' +
+                        '<div class="meta">From ' + esc(t.from_name || 'Evidence Manager') + ' &middot; ' + esc(T.when(t.created_at)) + (e.case_id ? ' &middot; Case ' + esc(e.case_id) : '') + '</div>' +
+                        '<div class="body">' + esc(t.reason || '') + '</div>' +
+                        '<div class="acts"><a class="lg-btn sm" href="legal-cases.html"><i data-lucide="folder-open"></i> Open case files</a></div></div>';
+                }).join('') : empty('inbox', 'Nothing waiting', 'Case files from the Evidence Manager show up here');
             }
-
-            if (currentUser.walletAddress && document.getElementById('userWallet')) {
-                document.getElementById('userWallet').textContent =
-                    currentUser.walletAddress.slice(0, 6) + '...' + currentUser.walletAddress.slice(-4);
-            }
-        }
-
-        async function loadDashboardData() {
-            try {
-                // Real stats from backend
-                const [casesStats, managerStats] = await Promise.all([
-                    window.apiClient.get('/cases/statistics'),
-                    window.apiClient.get('/evidence/manager-stats')
-                ]);
-
-                if (casesStats.success) {
-                    const byStatus = (casesStats.statistics && casesStats.statistics.by_status) || [];
-                    const review = byStatus.find(s => /review/i.test(s.status_code || s.status_name)) || { count: 0 };
-                    if (document.getElementById('statCasesReview')) document.getElementById('statCasesReview').textContent = review.count || 0;
-                }
-                if (managerStats.success) {
-                    const ms = managerStats.data || {};
-                    if (document.getElementById('statLegalHold')) document.getElementById('statLegalHold').textContent = ms.legal_hold || 0;
-                    if (document.getElementById('statEvidenceTotal')) document.getElementById('statEvidenceTotal').textContent = ms.total || 0;
-                }
-
-                // Use storage.js which is already refactored to use apiClient
-                const evidence = await window.storage.getAllEvidence();
-                renderEvidence(evidence);
-            } catch (error) {
-                console.error('Error loading legal data:', error);
-                document.getElementById('legalEvidenceList').innerHTML = '<p style="color:red">Failed to load data from server.</p>';
-            }
-        }
-
-        function renderEvidence(evidence) {
-            const container = document.getElementById('legalEvidenceList');
-            if (!evidence || evidence.length === 0) {
-                container.innerHTML = '<p>No evidence items awaiting review.</p>';
-                return;
-            }
-
-            container.innerHTML = `
-                <table style="width: 100%; border-collapse: collapse;">
-                    <thead>
-                        <tr style="background: #f8fafc; border-bottom: 1px solid #e2e8f0;">
-                            <th style="padding: 12px; text-align: left;">ID</th>
-                            <th style="padding: 12px; text-align: left;">Title</th>
-                            <th style="padding: 12px; text-align: left;">Type</th>
-                            <th style="padding: 12px; text-align: left;">Status</th>
-                            <th style="padding: 12px; text-align: left;">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${evidence.map(item => `
-                            <tr style="border-bottom: 1px solid #e2e8f0;">
-                                <td style="padding: 12px;">${item.id || item.evidence_id || ''}</td>
-                                <td style="padding: 12px;">${item.title || item.name || item.file_name || 'Untitled'}</td>
-                                <td style="padding: 12px;">${item.type || item.file_type || 'document'}</td>
-                                <td style="padding: 12px;">
-                                    <span style="background: #fee2e2; color: #991b1b; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem;">
-                                        ${item.status || 'PENDING_REVIEW'}
-                                    </span>
-                                </td>
-                                <td style="padding: 12px;">
-                                    <button class="btn btn-sm btn-primary" onclick="issueLegalOpinion('${item.id || item.evidence_id}')">Issue Opinion</button>
-                                </td>
-                            </tr>
-                        `).join('')}
-                    </tbody>
-                </table>
-            `;
-        }
-
-        async function issueLegalOpinion(evidenceId) {
-            const opinion = prompt('Enter legal opinion / admissibility notes:');
-            if (!opinion) return;
-
-            try {
-                const result = await window.apiClient.post('/legal/opinion', { 
-                    evidenceId, 
-                    opinion,
-                    action: 'VERIFIED'
-                });
-
-                if (result.success) {
-                    alert('✅ Legal opinion recorded and signed on blockchain.');
-                    await loadDashboardData();
-                }
-            } catch (error) {
-                alert('Failed to issue opinion: ' + error.message);
-            }
-        }
-
-        function logout() {
-            if (confirm('Are you sure you want to logout?')) {
-                localStorage.clear();
-                window.location.href = 'index.html';
-            }
-        }
+            if (ops && ops.opinions) {
+                $('stReports').textContent = ops.opinions.length;
+                $('reportList').innerHTML = ops.opinions.length ? ops.opinions.slice(0, 5).map(function (o) {
+                    var v = T.VERDICTS[o.action] || T.VERDICTS.VERIFIED;
+                    var first = String(o.opinion || '').split('\n').filter(Boolean)[0] || '';
+                    return '<div class="lg-row"><div class="top"><b>' + esc(title(o.evidence_id)) + '</b><span class="pill ' + v.pill + '">' + esc(v.label) + '</span></div>' +
+                        '<div class="meta">Case ' + esc(o.case_id || 'N/A') + ' &middot; ' + esc(T.when(o.created_at)) + '</div>' +
+                        '<div class="body">' + esc(first.slice(0, 140)) + '</div></div>';
+                }).join('') : empty('file-check-2', 'No reports yet', 'Open a case file and issue your first legal report');
+            } else { $('stReports').textContent = '0'; $('reportList').innerHTML = empty('file-check-2', 'No reports yet', 'Open a case file and issue your first legal report'); }
+            var hold = ms && ms.success ? ((ms.data || {}).legal_hold || 0) : 0;
+            $('stHold').textContent = hold;
+            T.icons(); T.initTilt();
+        });
+    })();
     </script>
     <script src="footer.js"></script>
 </body>
-
 </html>

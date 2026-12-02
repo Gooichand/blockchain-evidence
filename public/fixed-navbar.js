@@ -386,8 +386,10 @@ class FixedNavbarManager {
             ],
             'legal_professional': [
                 { label: 'Dashboard', icon: 'home', href: 'dashboard-legal.html' },
-                { label: 'Cases', icon: 'briefcase', href: 'cases.html' },
-                { label: 'Documents', icon: 'file-plus', href: 'cases-public.html' }
+                { label: 'Case Files', icon: 'folder-open', href: 'legal-cases.html' },
+                { label: 'Law Search', icon: 'search', href: 'legal-research.html' },
+                { label: 'Templates', icon: 'file-pen-line', href: 'legal-templates.html' },
+                { label: 'Holds', icon: 'lock', href: 'legal-hold-management.html' }
             ],
             'court_official': [
                 { label: 'Dashboard', icon: 'home', href: 'dashboard-court.html' },

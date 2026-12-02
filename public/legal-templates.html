@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Legal Templates | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+<body class="mgr-page lg-page">
+
+    <div class="container">
+        <div class="lg-hero slim" style="border-radius:24px;margin-top:6px">
+            <div class="container" style="max-width:none;padding:0 28px">
+                <div>
+                    <div class="inv-eyebrow"><span class="dot"></span> Legal Drafting</div>
+                    <h1>Legal Templates</h1>
+                    <p>Pick a template, fill in the case details and print or copy. Evidence details and hashes come from the case file.</p>
+                </div>
+                <div class="lg-chips"><div class="lg-stat"><span class="stat-ic"><i data-lucide="file-pen-line"></i></span><div><b>4</b><span class="l">Templates</span></div></div></div>
+            </div>
+        </div>
+        <div class="lg-disc"><i data-lucide="alert-triangle"></i><span>Drafting aids only. Check the wording of every document against the current statute, the notified Schedule and the court's practice directions before signing or filing.</span></div>
+
+        <div class="lg-docwrap">
+            <div class="card">
+                <div class="card-header"><h2><i data-lucide="sliders-horizontal" style="width:17px;height:17px"></i> Details</h2></div>
+                <div class="card-body">
+                    <div class="lg-chiprow" id="tplChips"></div>
+                    <div class="form-group"><label for="fEv"><i data-lucide="package"></i> Evidence item</label><select id="fEv" class="form-control"><option value="">Select evidence...</option></select></div>
+                    <div class="form-group"><label for="fCourt"><i data-lucide="landmark"></i> Court or authority</label><input id="fCourt" class="form-control" placeholder="e.g. Court of the Chief Judicial Magistrate"></div>
+                    <div class="form-group"><label for="fCaseNo"><i data-lucide="hash"></i> Case or FIR number</label><input id="fCaseNo" class="form-control"></div>
+                    <div class="form-group"><label for="fDevice"><i data-lucide="hard-drive"></i> Device or system</label><input id="fDevice" class="form-control" placeholder="Make, model, serial number or system name"></div>
+                    <div class="form-row">
+                        <div class="form-group"><label for="fAlgo"><i data-lucide="fingerprint"></i> Hash algorithm</label><select id="fAlgo" class="form-control"><option>SHA-256</option><option>SHA-512</option><option>SHA-1</option><option>MD5</option></select></div>
+                        <div class="form-group"><label for="fDate"><i data-lucide="calendar"></i> Date</label><input id="fDate" type="date" class="form-control"></div>
+                    </div>
+                    <div class="form-group"><label for="fName"><i data-lucide="user"></i> Name and designation (signatory)</label><input id="fName" class="form-control"></div>
+                    <div class="form-group" id="gExpert"><label for="fExpert"><i data-lucide="microscope"></i> Expert name and designation</label><input id="fExpert" class="form-control"></div>
+                    <div class="form-group" id="gTo"><label for="fTo"><i data-lucide="mail"></i> Addressed to</label><input id="fTo" class="form-control" placeholder="Name and address of recipient"></div>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
+                        <button class="lg-btn" type="button" id="btnPrint"><i data-lucide="printer"></i> Print or save PDF</button>
+                        <button class="lg-btn alt" type="button" id="btnCopy"><i data-lucide="copy"></i> Copy text</button>
+                    </div>
+                </div>
+            </div>
+            <div class="lg-paper" id="paper"></div>
+        </div>
+    </div>
+
+    <script src="legal-library.js"></script>
+    <script src="legal-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.LegalTheme, $ = function (id) { return document.getElementById(id); }, esc = T.esc, api = function () { return window.apiClient; };
+        var tpl = 'cert', list = [], trail = [];
+        var TPLS = [['cert', 'Section 63 certificate', 'shield-check'], ['preserve', 'Preservation notice', 'lock'], ['custody', 'Custody statement', 'link'], ['opinion', 'Opinion letter', 'mail']];
+        function ph(v, f) { return v ? esc(v) : '<span class="ph">[' + esc(f) + ']</span>'; }
+        function ev() { return list.filter(function (e) { return String(e.id) === $('fEv').value; })[0] || null; }
+        function dateStr() { var d = $('fDate').value; return d ? new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; }
+
+        function render() {
+            var e = ev(), v = { court: $('fCourt').value.trim(), caseNo: $('fCaseNo').value.trim(), device: $('fDevice').value.trim(), algo: $('fAlgo').value, name: $('fName').value.trim(), expert: $('fExpert').value.trim(), to: $('fTo').value.trim(), date: dateStr() };
+            var title = e ? (e.title || e.file_name || 'Evidence #' + e.id) : '', hash = e && e.hash ? e.hash : '';
+            var head = '<div class="c">' + (v.court ? esc(v.court) : '<span class="ph">[Court or authority]</span>') + '<br>Case / FIR No. ' + ph(v.caseNo, 'number') + '</div>';
+            var html = '';
+            $('gExpert').style.display = tpl === 'cert' ? '' : 'none';
+            $('gTo').style.display = tpl === 'preserve' || tpl === 'opinion' ? '' : 'none';
+            if (tpl === 'cert') {
+                html = head + '<h2 style="margin-top:18px">Certificate under Section 63 of the Bharatiya Sakshya Adhiniyam, 2023</h2><div class="c" style="font-size:.8rem">Part A (to be filled by the party) and Part B (to be filled by the expert)</div>' +
+                    '<h3>Part A</h3><p>I, ' + ph(v.name, 'name and designation') + ', do hereby certify that:</p><ol>' +
+                    '<li>I am in lawful control of / responsible for the operation of the device or system: ' + ph(v.device, 'device or system') + '.</li>' +
+                    '<li>The electronic record described below was produced by the device or system during the period when it was used regularly to store or process information for the purposes of the activities concerned.</li>' +
+                    '<li>The electronic record: <b>' + ph(title, 'evidence title') + '</b> (Evidence ID ' + (e ? esc(e.id) : '<span class="ph">[id]</span>') + ') is a true reproduction of the information held on the device or system.</li>' +
+                    '<li>The device or system was operating properly during the relevant period, or, if not, any failure did not affect the electronic record or the accuracy of its contents.</li>' +
+                    '<li>The hash value of the electronic record, computed using ' + esc(v.algo) + ', is: <br><span class="mono" style="word-break:break-all">' + ph(hash, 'hash value') + '</span></li></ol>' +
+                    '<div class="sig"><div>Signature<br>' + ph(v.name, 'name') + '</div><div>Date: ' + ph(v.date, 'date') + '</div></div>' +
+                    '<h3 style="margin-top:26px">Part B</h3><p>I, ' + ph(v.expert, 'expert name and designation') + ', having examined the electronic record identified above, certify that its hash value, recomputed using ' + esc(v.algo) + ', matches the value stated in Part A, and that the statements in Part A are, to the best of my knowledge and belief, correct.</p>' +
+                    '<div class="sig"><div>Signature of expert<br>' + ph(v.expert, 'name') + '</div><div>Date: ' + ph(v.date, 'date') + '</div></div>' +
+                    '<p style="font-size:.74rem;color:#555;margin-top:24px">Check this layout against the Schedule to the Act as notified and any practice direction of the court.</p>';
+            } else if (tpl === 'preserve') {
+                html = '<div>' + ph(v.date, 'date') + '</div><p>To,<br>' + ph(v.to, 'recipient name and address') + '</p>' +
+                    '<h2 style="text-align:left;text-transform:none;font-size:1rem">Subject: Notice to preserve electronic records' + (v.caseNo ? ' (Case / FIR No. ' + esc(v.caseNo) + ')' : '') + '</h2>' +
+                    '<p>Sir or Madam,</p><p>Proceedings ' + (v.court ? 'before ' + esc(v.court) : '') + ' are pending or reasonably anticipated in the matter referred to above. Electronic records in your control are relevant to those proceedings, including: <b>' + ph(title, 'description of records') + '</b>' + (v.device ? ' held on ' + esc(v.device) : '') + '.</p>' +
+                    '<p>You are requested to preserve these records in their present form, to suspend routine deletion, overwriting and rotation of logs and backups that may contain them, and not to alter, move or destroy them until you are informed in writing that this notice is withdrawn. Where a hash value has been recorded' + (hash ? ' (' + esc(v.algo) + ': <span class="mono" style="word-break:break-all">' + esc(hash) + '</span>)' : '') + ', the records should remain verifiable against it.</p>' +
+                    '<p>Please confirm in writing within seven days that these steps have been taken and name the person responsible for the records.</p>' +
+                    '<p>Yours faithfully,</p><div class="sig"><div>' + ph(v.name, 'name and designation') + '</div></div>';
+            } else if (tpl === 'custody') {
+                var rows = trail.map(function (x) { return '<li>' + esc(T.when(x.created_at)) + ': ' + esc(String(x.action || '').replace(/_/g, ' ')) + ' by ' + esc(x.actor_name || x.actor || 'unknown') + (x.actor_role ? ' (' + esc(String(x.actor_role).replace(/_/g, ' ')) + ')' : '') + '</li>'; }).join('');
+                html = head + '<h2 style="margin-top:18px">Chain of Custody Statement</h2><p>Evidence: <b>' + ph(title, 'evidence title') + '</b> (ID ' + (e ? esc(e.id) : '<span class="ph">[id]</span>') + ')<br>' + esc(v.algo) + ': <span class="mono" style="word-break:break-all">' + ph(hash, 'hash value') + '</span></p>' +
+                    '<h3>Recorded events</h3>' + (rows ? '<ol>' + rows + '</ol>' : '<p>' + (e ? 'No custody events were found for this item.' : '<span class="ph">[Select an evidence item to load its custody events]</span>') + '</p>') +
+                    '<p>I state that the events above are taken from the hash-chained custody log of the EVID-DGC system and that, to my knowledge, the item has been in the custody of the persons listed throughout.</p>' +
+                    '<div class="sig"><div>Signature<br>' + ph(v.name, 'name and designation') + '</div><div>Date: ' + ph(v.date, 'date') + '</div></div>';
+            } else {
+                html = '<div>' + ph(v.date, 'date') + '</div><p>To,<br>' + ph(v.to, 'recipient name and address') + '</p>' +
+                    '<h2 style="text-align:left;text-transform:none;font-size:1rem">Subject: Legal opinion on evidence' + (v.caseNo ? ', Case / FIR No. ' + esc(v.caseNo) : '') + '</h2>' +
+                    '<p>I have examined the following evidence item: <b>' + ph(title, 'evidence title') + '</b>' + (hash ? ' (' + esc(v.algo) + ' <span class="mono" style="word-break:break-all">' + esc(hash) + '</span>)' : '') + '.</p>' +
+                    '<h3>Opinion</h3><p><span class="ph">[Your opinion on admissibility, authenticity and weight]</span></p>' +
+                    '<h3>Conditions before filing</h3><p><span class="ph">[Certificate, handover records, redactions, disclosure steps]</span></p>' +
+                    '<p>This opinion is based on the material listed above and may change if further material is produced.</p><p>Yours faithfully,</p><div class="sig"><div>' + ph(v.name, 'name and designation') + '</div></div>';
+            }
+            $('paper').innerHTML = html;
+        }
+        function renderChips() {
+            $('tplChips').innerHTML = TPLS.map(function (t) { return '<button type="button" class="lg-chip' + (t[0] === tpl ? ' on' : '') + '" data-t="' + t[0] + '"><i data-lucide="' + t[2] + '"></i> ' + t[1] + '</button>'; }).join('');
+            document.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { tpl = b.dataset.t; renderChips(); render(); }; });
+            T.icons();
+        }
+        async function loadTrail() {
+            trail = []; var e = ev();
+            if (e && tpl !== 'cert') { try { var r = await api().get('/custody/evidence/' + encodeURIComponent(e.id), T.OPTS); trail = (r.entries || []).slice().sort(function (a, b) { return new Date(a.created_at) - new Date(b.created_at); }); } catch (x) {} }
+            else if (e) { try { var r2 = await api().get('/custody/evidence/' + encodeURIComponent(e.id), T.OPTS); trail = (r2.entries || []).slice().sort(function (a, b) { return new Date(a.created_at) - new Date(b.created_at); }); } catch (x) {} }
+            render();
+        }
+        document.addEventListener('DOMContentLoaded', async function () {
+            if (!localStorage.getItem('currentUser') || !localStorage.getItem('authToken')) { window.location.href = 'index.html'; return; }
+            try { var u = JSON.parse(localStorage.getItem('evidUser_' + localStorage.getItem('currentUser')) || '{}'); $('fName').value = (u.fullName || u.full_name || '') ; } catch (e) {}
+            $('fDate').value = new Date().toISOString().slice(0, 10);
+            try { var r = await api().get('/evidence'); list = r.data || r.evidence || []; } catch (e) { list = []; }
+            $('fEv').innerHTML = '<option value="">Select evidence...</option>' + list.map(function (e) { return '<option value="' + esc(e.id) + '">#' + esc(e.id) + ' - ' + esc(e.title || e.file_name || 'Untitled') + ' (' + esc(e.case_id || 'no case') + ')</option>'; }).join('');
+            var id = new URLSearchParams(location.search).get('id'); if (id) { $('fEv').value = id; var e0 = ev(); if (e0 && e0.case_id) $('fCaseNo').value = e0.case_id; }
+            ['fCourt', 'fCaseNo', 'fDevice', 'fAlgo', 'fDate', 'fName', 'fExpert', 'fTo'].forEach(function (k) { $(k).addEventListener('input', render); $(k).addEventListener('change', render); });
+            $('fEv').addEventListener('change', function () { var e = ev(); if (e && e.case_id && !$('fCaseNo').value) $('fCaseNo').value = e.case_id; loadTrail(); });
+            $('btnPrint').onclick = function () { window.print(); };
+            $('btnCopy').onclick = function () { navigator.clipboard.writeText($('paper').innerText).then(function () { T.toast('Text copied'); }); };
+            renderChips(); loadTrail(); T.icons();
+        });
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>

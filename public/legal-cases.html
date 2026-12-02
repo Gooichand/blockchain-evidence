@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Legal Case Files | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+<body class="mgr-page lg-page">
+
+    <div class="container">
+        <div class="lg-hero slim" style="border-radius:24px;margin-top:6px">
+            <div class="container" style="max-width:none;padding:0 28px">
+                <div>
+                    <div class="inv-eyebrow"><span class="dot"></span> Legal Chambers</div>
+                    <h1>Case Files</h1>
+                    <p>Receive case files from the Evidence Manager, examine them and send your legal report back</p>
+                </div>
+                <div class="lg-chips">
+                    <div class="lg-stat"><span class="stat-ic"><i data-lucide="inbox"></i></span><div><b id="heroAwait">-</b><span class="l">To receive</span></div></div>
+                    <div class="lg-stat"><span class="stat-ic"><i data-lucide="scale"></i></span><div><b id="heroCustody">-</b><span class="l">In custody</span></div></div>
+                    <div class="lg-stat"><span class="stat-ic"><i data-lucide="send"></i></span><div><b id="heroReturned">-</b><span class="l">Returned</span></div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flow-steps">
+            <div class="fs"><span class="fs-n"><i data-lucide="package-check"></i></span><div><b>1. Manager hands over</b><span>Case file plus analyst report</span></div></div>
+            <div class="fs-sep"><i data-lucide="chevron-right"></i></div>
+            <div class="fs now"><span class="fs-n"><i data-lucide="inbox"></i></span><div><b>2. You receive</b><span>Check the hash, accept custody</span></div></div>
+            <div class="fs-sep"><i data-lucide="chevron-right"></i></div>
+            <div class="fs"><span class="fs-n"><i data-lucide="scale"></i></span><div><b>3. Examine</b><span>Checklist, law and findings</span></div></div>
+            <div class="fs-sep"><i data-lucide="chevron-right"></i></div>
+            <div class="fs"><span class="fs-n"><i data-lucide="send"></i></span><div><b>4. Report back</b><span>Sent to the Evidence Manager</span></div></div>
+        </div>
+
+        <div class="lg-grid2">
+            <div class="mgr-stack">
+                <div class="card">
+                    <div class="card-header"><h2><i data-lucide="inbox" style="width:17px;height:17px"></i> Incoming from the Evidence Manager</h2><p>Accept to take custody. Nothing changes hands until you accept.</p></div>
+                    <div class="card-body" id="incomingList"><div class="mgr-loading"><div class="spinner"></div><p>Loading...</p></div></div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h2><i data-lucide="send" style="width:17px;height:17px"></i> Returned to the Evidence Manager</h2><p>Items you sent back with a legal report</p></div>
+                    <div class="card-body" id="returnedList"><div class="mgr-loading"><div class="spinner"></div><p>Loading...</p></div></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header">
+                    <h2><i data-lucide="scale" style="width:17px;height:17px"></i> In your custody</h2>
+                    <div class="card-actions">
+                        <input type="text" id="searchBox" class="search-input" placeholder="Search by title, case or hash...">
+                        <button class="lg-btn sm alt" id="refreshBtn" type="button"><i data-lucide="refresh-cw"></i> Refresh</button>
+                    </div>
+                </div>
+                <div class="card-body"><div id="custodyList"><div class="mgr-loading"><div class="spinner"></div><p>Loading...</p></div></div></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="legal-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.LegalTheme, $ = function (id) { return document.getElementById(id); }, esc = T.esc, api = function () { return window.apiClient; };
+        var evidence = [], incoming = [], outgoing = [], mine = [], opinions = [], search = '';
+        function empty(icon, t, s) { return '<div class="mgr-empty"><div class="me-ic"><i data-lucide="' + icon + '"></i></div><b>' + t + '</b><span>' + s + '</span></div>'; }
+        function byId(id) { return evidence.find(function (e) { return String(e.id) === String(id); }); }
+        function titleOf(id) { var e = byId(id); return e ? (e.title || e.file_name || 'Untitled') : 'Evidence #' + id; }
+
+        function render() {
+            var pending = incoming.filter(function (t) { return t.status === 'pending'; });
+            var returned = outgoing.filter(function (t) { return t.status === 'pending' || t.status === 'accepted'; });
+            $('heroAwait').textContent = pending.length;
+            $('heroCustody').textContent = mine.length;
+            $('heroReturned').textContent = outgoing.filter(function (t) { return t.status === 'accepted'; }).length;
+
+            $('incomingList').innerHTML = pending.length ? pending.map(function (t) {
+                var e = byId(t.evidence_id) || {};
+                return '<div class="lg-row"><div class="top"><b>' + esc(titleOf(t.evidence_id)) + '</b><span class="pill pill-wait">Awaiting you</span></div>' +
+                    '<div class="meta">From ' + esc(t.from_name || 'Evidence Manager') + ' &middot; ' + esc(T.when(t.created_at)) + (e.case_id ? ' &middot; Case ' + esc(e.case_id) : '') + (e.hash ? ' &middot; <span class="mono">' + esc(String(e.hash).slice(0, 14)) + '...</span>' : '') + '</div>' +
+                    '<div class="body">' + esc(t.reason || '') + '</div>' +
+                    '<div class="acts"><button class="lg-btn sm alt" type="button" data-verify="' + esc(t.evidence_id) + '"><i data-lucide="search"></i> Verify hash</button>' +
+                    '<button class="lg-btn sm" type="button" data-accept="' + esc(t.id) + '"><i data-lucide="check"></i> Accept custody</button>' +
+                    '<button class="lg-btn sm alt" type="button" data-decline="' + esc(t.id) + '"><i data-lucide="x"></i> Decline</button></div></div>';
+            }).join('') : empty('inbox', 'Nothing waiting', 'Handovers from the Evidence Manager show up here');
+
+            $('returnedList').innerHTML = returned.length ? returned.slice(0, 10).map(function (t) {
+                var cls = { pending: 'pill-wait', accepted: 'pill-ok' }[t.status] || 'pill-mute';
+                var txt = { pending: 'Awaiting Manager', accepted: 'Received by Manager' }[t.status] || t.status;
+                return '<div class="lg-row"><div class="top"><b>' + esc(titleOf(t.evidence_id)) + '</b><span class="pill ' + cls + '">' + esc(txt) + '</span></div>' +
+                    '<div class="meta">To ' + esc(t.to_name || 'Evidence Manager') + ' &middot; ' + esc(T.when(t.created_at)) + '</div><div class="body">' + esc(t.reason || '') + '</div></div>';
+            }).join('') : empty('send', 'Nothing returned yet', 'Items you send back with a legal report are tracked here');
+
+            var f = search;
+            var items = mine.map(byId).filter(Boolean).filter(function (e) {
+                return !f || [e.title, e.file_name, e.case_id, e.hash, e.id].some(function (v) { return v && String(v).toLowerCase().indexOf(f) > -1; });
+            });
+            var groups = {};
+            items.forEach(function (e) { var k = e.case_id != null && e.case_id !== '' ? String(e.case_id) : 'none'; (groups[k] = groups[k] || []).push(e); });
+            var keys = Object.keys(groups);
+            $('custodyList').innerHTML = keys.length ? keys.map(function (k) {
+                return '<div class="lg-caseGroup"><div class="gh"><span class="gi"><i data-lucide="briefcase"></i></span><div><b>' + (k === 'none' ? 'No case linked' : 'Case ' + esc(k)) + '</b><br><span>' + groups[k].length + ' item' + (groups[k].length > 1 ? 's' : '') + ' in your custody</span></div></div>' +
+                    groups[k].map(function (e) {
+                        var ops = opinions.filter(function (o) { return String(o.evidence_id) === String(e.id); });
+                        var last = ops[0];
+                        var v = last ? (T.VERDICTS[last.action] || T.VERDICTS.VERIFIED) : null;
+                        return '<div class="lg-row"><div class="top"><b>' + esc(e.title || e.file_name || 'Untitled') + '</b>' +
+                            (v ? '<span class="pill ' + v.pill + '">' + esc(v.label) + '</span>' : '<span class="pill pill-info">To examine</span>') + '</div>' +
+                            '<div class="meta">#' + esc(e.id) + ' &middot; ' + esc(e.type || e.file_type || 'Unknown') + (e.hash ? ' &middot; <span class="mono">' + esc(String(e.hash).slice(0, 16)) + '...</span>' : '') + '</div>' +
+                            '<div class="acts"><button class="lg-btn sm alt" type="button" data-verify="' + esc(e.id) + '"><i data-lucide="search"></i> Verify hash</button>' +
+                            '<a class="lg-btn sm" href="legal-review.html?id=' + encodeURIComponent(e.id) + '"><i data-lucide="scale"></i> ' + (last ? 'Open review' : 'Examine and report') + '</a></div></div>';
+                    }).join('') + '</div>';
+            }).join('') : empty('scale', mine.length ? 'No matches' : 'No case files in your custody', mine.length ? 'Try a different search' : 'Accept a handover from the Evidence Manager and it appears here');
+            bind(); T.icons(); T.initTilt();
+        }
+
+        function bind() {
+            document.querySelectorAll('[data-accept]').forEach(function (b) { b.onclick = function () { respond(b.dataset.accept, 'accept'); }; });
+            document.querySelectorAll('[data-decline]').forEach(function (b) { b.onclick = function () { respond(b.dataset.decline, 'decline'); }; });
+            document.querySelectorAll('[data-verify]').forEach(function (b) { b.onclick = function () { verify(b.dataset.verify); }; });
+        }
+        async function respond(id, action) {
+            try {
+                await api().post('/transfers/' + encodeURIComponent(id) + '/' + action, {}, T.OPTS);
+                T.toast(action === 'accept' ? 'Custody accepted. The case file is now with you.' : 'Handover declined.');
+                await load();
+            } catch (e) { T.toast('Could not ' + action + ': ' + esc(e.message || e), 'error'); }
+        }
+        async function verify(id) {
+            try {
+                var r = await api().get('/evidence/' + encodeURIComponent(id) + '/verify', T.OPTS);
+                var d = r.data || r;
+                var ok = d.valid === true || d.blockchainVerified === true || d.verified === true || d.status === 'verified';
+                T.toast(ok ? 'Hash verified on blockchain' : 'Hash check inconclusive: ' + esc(d.message || d.error || 'record not found on-chain'), ok ? 'ok' : 'error');
+            } catch (e) { T.toast('Verification failed: ' + esc(e.message || e), 'error'); }
+        }
+        async function load() {
+            try {
+                var w = await T.loadWorkload();
+                evidence = w.evidence; incoming = w.incoming; outgoing = w.outgoing; mine = w.mine;
+                var o = await api().get('/legal/opinions', T.OPTS).catch(function () { return { opinions: [] }; });
+                opinions = o.opinions || [];
+            } catch (e) { $('custodyList').innerHTML = empty('alert-circle', 'Could not load', esc(e.message || e)); return; }
+            render();
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+            if (!localStorage.getItem('currentUser') || !localStorage.getItem('authToken')) { window.location.href = 'index.html'; return; }
+            $('searchBox').addEventListener('input', function (e) { search = e.target.value.trim().toLowerCase(); render(); });
+            $('refreshBtn').addEventListener('click', load);
+            load();
+        });
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>

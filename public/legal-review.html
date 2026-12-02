@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Legal Examination | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+<body class="mgr-page lg-page">
+
+    <div class="container">
+        <div class="lg-hero slim" style="border-radius:24px;margin-top:6px">
+            <div class="container" style="max-width:none;padding:0 28px">
+                <div>
+                    <div class="inv-eyebrow"><span class="dot"></span> Legal Examination</div>
+                    <h1 id="rvTitle">Loading case file...</h1>
+                    <p id="rvSub">&nbsp;</p>
+                </div>
+                <div class="lg-chips">
+                    <div class="lg-stat"><span class="stat-ic"><i data-lucide="hash"></i></span><div><b id="rvId">-</b><span class="l">Evidence</span></div></div>
+                    <div class="lg-stat"><span class="stat-ic"><i data-lucide="briefcase"></i></span><div><b id="rvCase">-</b><span class="l">Case</span></div></div>
+                    <div class="lg-stat"><span class="stat-ic"><i data-lucide="gauge"></i></span><div><b id="rvScore">0%</b><span class="l">Checklist</span></div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="lg-tabs" id="rvTabs">
+            <button class="lg-tab active" data-tab="file" type="button"><i data-lucide="folder-open"></i> Case file</button>
+            <button class="lg-tab" data-tab="check" type="button"><i data-lucide="shield-check"></i> Admissibility</button>
+            <button class="lg-tab" data-tab="report" type="button"><i data-lucide="file-pen-line"></i> Legal report</button>
+            <a class="lg-tab" href="legal-cases.html" style="margin-left:auto;text-decoration:none"><i data-lucide="arrow-left"></i> Back to case files</a>
+        </div>
+
+        <!-- CASE FILE -->
+        <div class="lg-pane" id="pane-file">
+            <div class="lg-grid2">
+                <div class="mgr-stack">
+                    <div class="card"><div class="card-header"><h2><i data-lucide="package" style="width:17px;height:17px"></i> Evidence record</h2></div>
+                        <div class="card-body"><dl class="lg-kv" id="evKv"></dl>
+                            <div class="acts" style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+                                <button class="lg-btn sm alt" type="button" id="btnVerifyHash"><i data-lucide="search"></i> Verify hash on blockchain</button>
+                            </div>
+                            <div id="hashVerdict" class="cu-verdict" hidden style="margin-top:12px"></div></div></div>
+                    <div class="card"><div class="card-header"><h2><i data-lucide="briefcase" style="width:17px;height:17px"></i> Case</h2></div>
+                        <div class="card-body"><dl class="lg-kv" id="caseKv"></dl></div></div>
+                </div>
+                <div class="mgr-stack">
+                    <div class="card"><div class="card-header"><h2><i data-lucide="microscope" style="width:17px;height:17px"></i> Analyst report</h2><p>Submitted by the forensic analyst</p></div>
+                        <div class="card-body" id="analystBox"></div></div>
+                    <div class="card"><div class="card-header"><h2><i data-lucide="link" style="width:17px;height:17px"></i> Chain of custody</h2>
+                        <div class="card-actions"><button class="lg-btn sm alt" type="button" id="btnVerifyChain"><i data-lucide="shield-check"></i> Verify chain</button></div></div>
+                        <div class="card-body"><div id="chainVerdict" class="cu-verdict" hidden></div><div id="trailBox"><div class="mgr-loading"><div class="spinner"></div><p>Loading trail...</p></div></div></div></div>
+                    <div class="card"><div class="card-header"><h2><i data-lucide="file-check-2" style="width:17px;height:17px"></i> Earlier legal reports</h2></div>
+                        <div class="card-body" id="prevBox"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ADMISSIBILITY -->
+        <div class="lg-pane" id="pane-check" hidden>
+            <div class="lg-grid2">
+                <div class="card"><div class="card-header"><h2><i data-lucide="shield-check" style="width:17px;height:17px"></i> Admissibility checklist</h2><p>Tap a box to mark Pass, tap again for Fail, again to clear. Items marked auto are filled from live checks.</p></div>
+                    <div class="card-body"><div class="lg-score"><div class="ring" id="ring"><i id="ringTxt">0%</i></div><div><b id="scoreTitle">Not started</b><span id="scoreSub">Work through each point below</span></div></div>
+                        <div id="checkList"></div></div></div>
+                <div class="mgr-stack">
+                    <div class="card"><div class="card-header"><h2><i data-lucide="book-open" style="width:17px;height:17px"></i> Electronic evidence in brief</h2></div>
+                        <div class="card-body" id="briefBox"></div></div>
+                    <div class="card"><div class="card-header"><h2><i data-lucide="file-pen-line" style="width:17px;height:17px"></i> Section 63 certificate</h2></div>
+                        <div class="card-body"><p style="font-size:.84rem;margin:0 0 12px">Prepare the certificate for this item. The hash and evidence details are filled in for you.</p>
+                            <a class="lg-btn" id="certLink" href="legal-templates.html"><i data-lucide="file-pen-line"></i> Open certificate template</a></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- REPORT -->
+        <div class="lg-pane" id="pane-report" hidden>
+            <div class="lg-grid2">
+                <div class="mgr-stack">
+                    <div class="card"><div class="card-header"><h2><i data-lucide="gavel" style="width:17px;height:17px"></i> Your finding</h2></div>
+                        <div class="card-body">
+                            <div class="lg-verdicts" id="verdicts">
+                                <button type="button" class="lg-verdict v-ok" data-v="ADMISSIBLE"><b><i data-lucide="check-circle-2"></i> Admissible</b><span>Meets the legal requirements as it stands</span></button>
+                                <button type="button" class="lg-verdict v-cond" data-v="ADMISSIBLE_WITH_CONDITIONS"><b><i data-lucide="alert-triangle"></i> With conditions</b><span>Admissible once the listed steps are done</span></button>
+                                <button type="button" class="lg-verdict v-no" data-v="NOT_ADMISSIBLE"><b><i data-lucide="x-circle"></i> Not admissible</b><span>Serious defect that cannot be cured</span></button>
+                                <button type="button" class="lg-verdict v-more" data-v="NEEDS_MORE_INFORMATION"><b><i data-lucide="help-circle"></i> Needs information</b><span>Cannot decide without more material</span></button>
+                            </div>
+                            <div class="form-group"><label for="fFindings"><i data-lucide="scale"></i> Issues and findings *</label>
+                                <textarea id="fFindings" class="form-control" rows="6" placeholder="State the issues, what you examined, and your reasoning on admissibility, authenticity and weight."></textarea></div>
+                            <div class="form-group"><label for="fConditions"><i data-lucide="list-checks"></i> Conditions and recommendations</label>
+                                <textarea id="fConditions" class="form-control" rows="4" placeholder="Steps needed before filing, for example: obtain section 63 certificate, record missing handover, redact personal data."></textarea></div>
+                        </div></div>
+                    <div class="card"><div class="card-header"><h2><i data-lucide="book-open" style="width:17px;height:17px"></i> Applicable law and authorities</h2><p>Search and add provisions and judgments to cite in your report</p></div>
+                        <div class="card-body"><div class="lg-searchbar"><i data-lucide="search"></i><input type="text" id="lawQ" placeholder="Search sections and cases: 63, certificate, privacy..." autocomplete="off"></div>
+                            <div id="lawHits" style="margin-top:10px;max-height:240px;overflow:auto"></div>
+                            <div class="lg-sec" style="margin-top:12px">Cited <span id="citeN">0</span></div><div class="lg-picked" id="picked"></div></div></div>
+                </div>
+                <div class="mgr-stack">
+                    <div class="card"><div class="card-header"><h2><i data-lucide="file-text" style="width:17px;height:17px"></i> Report preview</h2><p>This is exactly what the Evidence Manager will receive</p></div>
+                        <div class="card-body"><div class="lg-reportbox" id="preview"></div>
+                            <div class="form-group" style="margin-top:14px" id="mgrPick"><label for="fMgr"><i data-lucide="user-check"></i> Return to Evidence Manager</label><select id="fMgr" class="form-control"></select></div>
+                            <div class="pass-note"><i data-lucide="info"></i><span>Issuing records the report on the case file and the audit trail. Returning also hands custody back to the Evidence Manager, who must accept it.</span></div>
+                            <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+                                <button class="lg-btn alt" type="button" id="btnIssue"><i data-lucide="file-check-2"></i> Issue report only</button>
+                                <button class="lg-btn" type="button" id="btnReturn"><i data-lucide="send"></i> Issue and return to Manager</button>
+                            </div></div></div>
+                    <div class="card"><div class="card-header"><h2><i data-lucide="printer" style="width:17px;height:17px"></i> Copy or print</h2></div>
+                        <div class="card-body" style="display:flex;gap:10px"><button class="lg-btn sm alt" type="button" id="btnCopy"><i data-lucide="copy"></i> Copy report text</button></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="legal-library.js"></script>
+    <script src="legal-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.LegalTheme, L = window.LegalLibrary, $ = function (id) { return document.getElementById(id); }, esc = T.esc, api = function () { return window.apiClient; };
+        var evId = new URLSearchParams(location.search).get('id');
+        var st = { ev: null, cs: null, reports: [], ops: [], trail: [], chain: null, hash: null, verdict: '', cites: [], marks: {}, mgrs: [], inCustody: null };
+        var KEY = 'legalReviewDraft_' + evId;
+
+        function kv(pairs) { return pairs.map(function (p) { return '<dt>' + esc(p[0]) + '</dt><dd>' + (p[2] ? p[1] : esc(p[1] == null || p[1] === '' ? 'N/A' : p[1])) + '</dd>'; }).join(''); }
+        function label(a) { var s = String(a || '').replace(/_/g, ' '); return s.charAt(0).toUpperCase() + s.slice(1); }
+        function empty(icon, t, s) { return '<div class="mgr-empty"><div class="me-ic"><i data-lucide="' + icon + '"></i></div><b>' + t + '</b><span>' + s + '</span></div>'; }
+
+        function saveDraft() { try { localStorage.setItem(KEY, JSON.stringify({ verdict: st.verdict, cites: st.cites, marks: st.marks, f: $('fFindings').value, c: $('fConditions').value })); } catch (e) {} }
+        function loadDraft() {
+            try { var d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!d) return;
+                st.verdict = d.verdict || ''; st.cites = d.cites || []; st.marks = d.marks || {}; $('fFindings').value = d.f || ''; $('fConditions').value = d.c || ''; } catch (e) {}
+        }
+
+        function renderFile() {
+            var e = st.ev, c = st.cs;
+            $('rvTitle').textContent = e.title || e.file_name || 'Untitled evidence';
+            $('rvSub').textContent = 'Examine the case file, test admissibility, then issue your legal report to the Evidence Manager';
+            $('rvId').textContent = '#' + e.id;
+            $('rvCase').textContent = e.case_id || 'None';
+            $('evKv').innerHTML = kv([['Title', e.title || e.name], ['File', e.file_name], ['Type', e.type || e.file_type], ['Description', e.description],
+                ['SHA-256', e.hash ? '<span class="mono" style="word-break:break-all">' + esc(e.hash) + '</span>' : '', true],
+                ['On-chain', e.blockchain_verified || e.blockchain_tx_hash ? 'Anchored' + (e.blockchain_tx_hash ? ' (tx ' + String(e.blockchain_tx_hash).slice(0, 18) + '...)' : '') : 'Not anchored yet'],
+                ['Submitted', T.when(e.timestamp || e.created_at)]]);
+            $('caseKv').innerHTML = c ? kv([['Case', c.title || c.name || ('Case ' + c.id)], ['Case ID', c.id], ['Status', c.status], ['Description', c.description], ['Opened', T.when(c.created_at)]]) : kv([['Case', e.case_id ? 'Case ' + e.case_id : 'No case linked']]);
+            var r = st.reports[0];
+            $('analystBox').innerHTML = r ? '<dl class="lg-kv">' + kv([['Status', label(r.status)], ['Submitted', T.when(r.submitted_at || r.updated_at)], ['Summary', r.result_summary], ['Report hash', r.report_hash ? '<span class="mono" style="word-break:break-all">' + esc(r.report_hash) + '</span>' : '', true]]) + '</dl>' +
+                '<div class="lg-sec" style="margin-top:14px">Findings</div><div class="lg-reportbox">' + esc(r.findings || 'No findings text recorded') + '</div>' :
+                empty('microscope', 'No analyst report yet', 'The forensic analyst has not submitted a report for this item. You can still record a conditional legal finding.');
+            $('prevBox').innerHTML = st.ops.length ? st.ops.map(function (o) { var v = T.VERDICTS[o.action] || T.VERDICTS.VERIFIED;
+                return '<div class="lg-row"><div class="top"><b>' + esc(v.label) + '</b><span class="meta">' + esc(T.when(o.created_at)) + '</span></div><div class="body" style="white-space:pre-wrap">' + esc(String(o.opinion || '').slice(0, 600)) + '</div></div>'; }).join('') :
+                empty('file-check-2', 'None yet', 'Your report on this item will appear here once issued');
+            $('certLink').href = 'legal-templates.html?id=' + encodeURIComponent(e.id);
+        }
+
+        function renderTrail() {
+            $('trailBox').innerHTML = st.trail.length ? '<div class="inv-timeline">' + st.trail.map(function (x, i) {
+                return '<div class="tl-item' + (i === 0 ? ' latest' : '') + '"><div class="tl-dot"><i data-lucide="link"></i></div><div class="tl-card" style="display:flex;justify-content:space-between;gap:12px"><div><div class="tl-action">' + esc(label(x.action)) + '</div>' +
+                    '<div class="tl-meta">' + esc(x.actor_name || x.actor || 'Unknown') + (x.actor_role ? ' &middot; ' + esc(String(x.actor_role).replace(/_/g, ' ')) : '') + '</div></div><div class="tl-time">' + esc(T.when(x.created_at)) + '</div></div></div>';
+            }).join('') + '</div>' : empty('link', 'No custody events', 'Events appear as soon as this item is handled');
+        }
+
+        function verdictBox(el, ok, a, b) {
+            el.hidden = false; el.className = 'cu-verdict ' + (ok ? 'ok' : 'bad');
+            el.innerHTML = '<i data-lucide="' + (ok ? 'shield-check' : 'shield-alert') + '"></i><div><b>' + a + '</b><span>' + b + '</span></div>';
+        }
+        async function verifyChain() {
+            try {
+                var r = await api().get('/custody/evidence/' + encodeURIComponent(evId) + '/verify-chain', T.OPTS);
+                st.chain = !!r.chain_valid;
+                verdictBox($('chainVerdict'), st.chain, st.chain ? 'Chain intact' : 'Chain broken', st.chain ? esc(r.entries) + ' entries recomputed, every hash matches.' : 'Mismatch at entry #' + esc(r.broken_at_entry) + '. Treat this item as tampered until reviewed.');
+                if (st.chain) st.marks.chain = 'pass'; else st.marks.chain = 'fail';
+            } catch (e) { T.toast('Chain check failed: ' + esc(e.message || e), 'error'); }
+            T.icons(); renderChecks();
+        }
+        async function verifyHash() {
+            try {
+                var r = await api().get('/evidence/' + encodeURIComponent(evId) + '/verify', T.OPTS);
+                var d = r.data || r;
+                var ok = d.valid === true || d.blockchainVerified === true || d.verified === true || d.status === 'verified';
+                st.hash = ok;
+                verdictBox($('hashVerdict'), ok, ok ? 'Hash verified' : 'Hash not confirmed', ok ? 'The stored file hash matches the blockchain record.' : esc(d.message || d.error || 'No matching on-chain record found.'));
+                st.marks.authentic = ok ? 'pass' : 'fail';
+            } catch (e) { T.toast('Verification failed: ' + esc(e.message || e), 'error'); }
+            T.icons(); renderChecks();
+        }
+
+        function renderChecks() {
+            var list = L.ADMISSIBILITY, pass = 0, fail = 0;
+            if (st.reports.length && !st.marks.expert) st.marks.expert = 'pass';
+            $('checkList').innerHTML = list.map(function (c) {
+                var m = st.marks[c.key] || ''; if (m === 'pass') pass++; if (m === 'fail') fail++;
+                var auto = (c.key === 'authentic' && st.hash !== null) || (c.key === 'chain' && st.chain !== null) || (c.key === 'expert' && st.reports.length);
+                return '<div class="lg-check ' + m + '"><div class="ck" data-k="' + c.key + '"><i data-lucide="' + (m === 'fail' ? 'x' : 'check') + '"></i></div><div><b>' + esc(c.label) + (auto ? '<span class="auto">auto</span>' : '') + '</b><span class="h">' + esc(c.hint) + '</span></div><span class="ref">' + esc(c.ref) + '</span></div>';
+            }).join('');
+            document.querySelectorAll('.ck').forEach(function (b) { b.onclick = function () { var k = b.dataset.k, m = st.marks[k] || ''; st.marks[k] = m === '' ? 'pass' : m === 'pass' ? 'fail' : ''; renderChecks(); saveDraft(); renderPreview(); }; });
+            var pct = Math.round(pass / list.length * 100);
+            $('ring').style.setProperty('--p', pct + '%'); $('ringTxt').textContent = pct + '%'; $('rvScore').textContent = pct + '%';
+            $('scoreTitle').textContent = fail ? fail + ' point' + (fail > 1 ? 's' : '') + ' failed' : pass === list.length ? 'All points satisfied' : pass ? pass + ' of ' + list.length + ' satisfied' : 'Not started';
+            $('scoreSub').textContent = fail ? 'Record the defect in your report and say whether it can be cured' : 'Work through each point below';
+            T.icons();
+        }
+
+        function renderBrief() {
+            var picks = ['BSA:63', 'BSA:61', 'BSA:57', 'IEA:65B'].map(L.bySec).filter(Boolean);
+            $('briefBox').innerHTML = picks.map(function (s) { return '<div class="lg-row"><div class="top"><b>' + esc(L.ACTS[s.act].short) + ' s.' + esc(s.sec) + '</b></div><div class="body"><b>' + esc(s.title) + '.</b> ' + esc(s.summary) + '</div></div>'; }).join('') +
+                '<a class="lg-btn sm alt" href="legal-research.html#admissibility"><i data-lucide="book-open"></i> Full admissibility guide</a>';
+        }
+
+        /* ---- report ---- */
+        function itemFor(k) { var p = k.split('|'); return p[0] === 'S' ? L.bySec(p[1]) : L.CASES[parseInt(p[1], 10)]; }
+        function renderCites() {
+            $('citeN').textContent = st.cites.length;
+            $('picked').innerHTML = st.cites.map(function (k, i) { var it = itemFor(k); if (!it) return '';
+                var t = k.charAt(0) === 'S' ? L.ACTS[it.act].short + ' s.' + it.sec : it.name.split(' v. ')[0] + ' ' + it.cite;
+                return '<span>' + esc(t) + '<button type="button" data-rm="' + i + '">&times;</button></span>'; }).join('') || '<span style="background:#f4f4f6;color:#6b7280;padding:3px 10px">Nothing cited yet</span>';
+            document.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { st.cites.splice(parseInt(b.dataset.rm, 10), 1); renderCites(); saveDraft(); renderPreview(); }; });
+        }
+        function renderHits() {
+            var q = $('lawQ').value.trim();
+            if (!q) { $('lawHits').innerHTML = '<div class="meta" style="font-size:.78rem;color:#6b7280">Type to search the law library</div>'; return; }
+            var secs = L.searchSections(q).slice(0, 6), cs = L.searchCases(q).slice(0, 4);
+            $('lawHits').innerHTML = secs.map(function (s) { return '<div class="lg-row" style="padding:8px 12px;margin-bottom:6px"><div class="top"><div><b>' + esc(L.ACTS[s.act].short) + ' s.' + esc(s.sec) + '</b> <span style="font-size:.8rem">' + esc(s.title) + '</span></div><button class="lg-btn sm" type="button" data-addS="' + esc(L.key(s)) + '"><i data-lucide="plus"></i> Cite</button></div></div>'; }).join('') +
+                cs.map(function (c) { var i = L.CASES.indexOf(c); return '<div class="lg-row" style="padding:8px 12px;margin-bottom:6px"><div class="top"><div><b>' + esc(c.name) + '</b> <span style="font-size:.76rem;color:#6b7280">' + esc(c.cite) + '</span></div><button class="lg-btn sm" type="button" data-addC="' + i + '"><i data-lucide="plus"></i> Cite</button></div></div>'; }).join('') || '<div class="meta">No matches</div>';
+            document.querySelectorAll('[data-addS]').forEach(function (b) { b.onclick = function () { add('S|' + b.dataset.adds); }; });
+            document.querySelectorAll('[data-addC]').forEach(function (b) { b.onclick = function () { add('C|' + b.dataset.addc); }; });
+            T.icons();
+        }
+        function add(k) { if (st.cites.indexOf(k) === -1) st.cites.push(k); renderCites(); saveDraft(); renderPreview(); }
+
+        function who() { try { var u = JSON.parse(localStorage.getItem('evidUser_' + localStorage.getItem('currentUser')) || '{}'); return u.fullName || u.full_name || u.name || 'Legal Professional'; } catch (e) { return 'Legal Professional'; } }
+        function reportText() {
+            var e = st.ev, v = T.VERDICTS[st.verdict], lines = [];
+            lines.push('LEGAL REPORT');
+            lines.push('Evidence: #' + e.id + ' ' + (e.title || e.file_name || 'Untitled'));
+            lines.push('Case: ' + (e.case_id || 'N/A'));
+            if (e.hash) lines.push('SHA-256: ' + e.hash);
+            lines.push('Finding: ' + (v ? v.label : '(not selected)'));
+            lines.push('');
+            lines.push('ADMISSIBILITY CHECKLIST');
+            L.ADMISSIBILITY.forEach(function (c) { var m = st.marks[c.key]; lines.push('[' + (m === 'pass' ? 'PASS' : m === 'fail' ? 'FAIL' : 'OPEN') + '] ' + c.label + ' (' + c.ref + ')'); });
+            lines.push('');
+            lines.push('ISSUES AND FINDINGS');
+            lines.push($('fFindings').value.trim() || '(none entered)');
+            if ($('fConditions').value.trim()) { lines.push(''); lines.push('CONDITIONS AND RECOMMENDATIONS'); lines.push($('fConditions').value.trim()); }
+            if (st.cites.length) {
+                lines.push(''); lines.push('AUTHORITIES CITED');
+                st.cites.forEach(function (k) { var it = itemFor(k); if (!it) return; lines.push(k.charAt(0) === 'S' ? '- ' + L.citation(it) : '- ' + it.name + ', ' + it.cite + ' (' + it.court + ')'); });
+            }
+            lines.push(''); lines.push('Issued by ' + who() + ' on ' + new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }));
+            return lines.join('\n');
+        }
+        function renderPreview() { $('preview').textContent = reportText(); }
+
+        function validate() {
+            if (!st.verdict) { T.toast('Select your finding first', 'error'); return false; }
+            if (!$('fFindings').value.trim()) { T.toast('Write your issues and findings', 'error'); return false; }
+            return true;
+        }
+        async function issue(thenReturn) {
+            if (!validate()) return;
+            var b1 = $('btnIssue'), b2 = $('btnReturn'); b1.disabled = b2.disabled = true;
+            var issued = false;
+            try {
+                await api().post('/legal/opinion', { evidenceId: parseInt(evId, 10), opinion: reportText(), action: st.verdict });
+                issued = true;
+                if (thenReturn) {
+                    var to = $('fMgr').value;
+                    if (!to) throw new Error('Choose the Evidence Manager to return to');
+                    await api().post('/evidence/' + encodeURIComponent(evId) + '/transfer', { to_user: to, reason: 'Legal report issued: ' + T.VERDICTS[st.verdict].label + '. Case file returned after legal examination.' }, T.OPTS);
+                    T.toast('Report issued and case file returned to the Evidence Manager. Waiting for them to accept.');
+                } else T.toast('Legal report issued.');
+                try { localStorage.removeItem(KEY); } catch (e) {}
+                setTimeout(function () { window.location.href = 'legal-cases.html'; }, 1800);
+            } catch (e) {
+                T.toast((issued ? 'Report saved, but not returned: ' : 'Could not issue: ') + esc(e.message || e), 'error');
+                b1.disabled = b2.disabled = false;
+            }
+        }
+
+        async function init() {
+            if (!localStorage.getItem('currentUser') || !localStorage.getItem('authToken')) { window.location.href = 'index.html'; return; }
+            if (!evId) { window.location.href = 'legal-cases.html'; return; }
+            document.querySelectorAll('#rvTabs [data-tab]').forEach(function (b) { b.onclick = function () {
+                document.querySelectorAll('#rvTabs [data-tab]').forEach(function (x) { x.classList.toggle('active', x === b); });
+                ['file', 'check', 'report'].forEach(function (p) { $('pane-' + p).hidden = p !== b.dataset.tab; });
+                if (b.dataset.tab === 'report') renderPreview(); }; });
+            document.querySelectorAll('#verdicts .lg-verdict').forEach(function (b) { b.onclick = function () { st.verdict = b.dataset.v; syncVerdict(); saveDraft(); renderPreview(); }; });
+            ['fFindings', 'fConditions'].forEach(function (id) { $(id).addEventListener('input', function () { saveDraft(); renderPreview(); }); });
+            $('lawQ').addEventListener('input', renderHits);
+            $('btnVerifyChain').onclick = verifyChain; $('btnVerifyHash').onclick = verifyHash;
+            $('btnIssue').onclick = function () { issue(false); }; $('btnReturn').onclick = function () { issue(true); };
+            $('btnCopy').onclick = function () { navigator.clipboard.writeText(reportText()).then(function () { T.toast('Report copied'); }); };
+            try {
+                var res = await Promise.all([
+                    api().get('/legal/casefile/' + encodeURIComponent(evId), T.OPTS),
+                    api().get('/custody/evidence/' + encodeURIComponent(evId), T.OPTS).catch(function () { return { entries: [] }; }),
+                    api().get('/transfers/recipients', T.OPTS).catch(function () { return { recipients: [] }; })
+                ]);
+                var cf = res[0];
+                st.ev = cf.evidence; st.cs = cf.case; st.reports = cf.analysis_reports || []; st.ops = cf.opinions || [];
+                st.trail = (res[1].entries || []).slice().sort(function (a, b) { return new Date(b.created_at) - new Date(a.created_at); });
+                st.mgrs = (res[2].recipients || []).filter(function (u) { return u.role === 'evidence_manager'; });
+            } catch (e) {
+                $('rvTitle').textContent = 'Could not load case file';
+                $('rvSub').textContent = e.message || String(e);
+                return;
+            }
+            $('fMgr').innerHTML = st.mgrs.length ? st.mgrs.map(function (m) { return '<option value="' + esc(m.user) + '">' + esc(m.name || 'Evidence Manager') + '</option>'; }).join('') : '<option value="">No Evidence Manager found</option>';
+            loadDraft(); syncVerdict(); renderFile(); renderTrail(); renderChecks(); renderBrief(); renderCites(); renderHits(); renderPreview();
+            T.icons(); T.initTilt();
+        }
+        function syncVerdict() { document.querySelectorAll('#verdicts .lg-verdict').forEach(function (b) { b.classList.toggle('on', b.dataset.v === st.verdict); }); }
+        document.addEventListener('DOMContentLoaded', init);
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Legal Research | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+<body class="mgr-page lg-page">
+
+    <div class="container">
+        <div class="lg-hero slim" style="border-radius:24px;margin-top:6px">
+            <div class="container" style="max-width:none;padding:0 28px">
+                <div>
+                    <div class="inv-eyebrow"><span class="dot"></span> Legal Research</div>
+                    <h1>Law Library</h1>
+                    <p>Search sections, case law and offences relevant to digital evidence. Works offline from the built-in library.</p>
+                </div>
+                <div class="lg-chips">
+                    <div class="lg-stat"><span class="stat-ic"><i data-lucide="scroll-text"></i></span><div><b id="nSec">-</b><span class="l">Sections</span></div></div>
+                    <div class="lg-stat"><span class="stat-ic"><i data-lucide="landmark"></i></span><div><b id="nCase">-</b><span class="l">Judgments</span></div></div>
+                    <div class="lg-stat"><span class="stat-ic"><i data-lucide="bookmark"></i></span><div><b id="nNote">0</b><span class="l">Saved</span></div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="lg-disc"><i data-lucide="alert-triangle"></i><span id="disc"></span></div>
+
+        <div class="lg-tabs" id="tabs">
+            <button class="lg-tab active" data-tab="statutes" type="button"><i data-lucide="scroll-text"></i> Statutes</button>
+            <button class="lg-tab" data-tab="cases" type="button"><i data-lucide="landmark"></i> Case law</button>
+            <button class="lg-tab" data-tab="offences" type="button"><i data-lucide="git-branch"></i> Offence mapper</button>
+            <button class="lg-tab" data-tab="admissibility" type="button"><i data-lucide="shield-check"></i> Admissibility guide</button>
+            <button class="lg-tab" data-tab="glossary" type="button"><i data-lucide="book-a"></i> Glossary</button>
+            <button class="lg-tab" data-tab="notebook" type="button"><i data-lucide="bookmark"></i> My notebook</button>
+        </div>
+
+        <div class="lg-pane" id="pane-statutes">
+            <div class="lg-searchbar"><i data-lucide="search"></i><input type="text" id="qS" placeholder="Search by section number, topic or keyword: 63, certificate, phishing, privacy..." autocomplete="off"></div>
+            <div class="lg-chiprow" id="actChips"></div>
+            <div id="statList"></div>
+        </div>
+        <div class="lg-pane" id="pane-cases" hidden>
+            <div class="lg-searchbar"><i data-lucide="search"></i><input type="text" id="qC" placeholder="Search judgments by name, citation or principle: 65B, privacy, CCTV..." autocomplete="off"></div>
+            <div id="caseList" style="margin-top:14px"></div>
+        </div>
+        <div class="lg-pane" id="pane-offences" hidden>
+            <div class="lg-sec">What happened? <span>pick one</span></div>
+            <div class="lg-offgrid" id="offGrid"></div>
+            <div id="offOut"></div>
+        </div>
+        <div class="lg-pane" id="pane-admissibility" hidden>
+            <div class="lg-grid2">
+                <div class="card"><div class="card-header"><h2><i data-lucide="list-ordered" style="width:17px;height:17px"></i> Proving an electronic record, step by step</h2></div>
+                    <div class="card-body" id="guideSteps"></div></div>
+                <div class="mgr-stack">
+                    <div class="card"><div class="card-header"><h2><i data-lucide="scroll-text" style="width:17px;height:17px"></i> Provisions to know</h2></div><div class="card-body" id="guideSecs"></div></div>
+                    <div class="card"><div class="card-header"><h2><i data-lucide="landmark" style="width:17px;height:17px"></i> Authorities</h2></div><div class="card-body" id="guideCases"></div></div>
+                </div>
+            </div>
+        </div>
+        <div class="lg-pane" id="pane-glossary" hidden><div class="lg-grid2" id="gloss"></div></div>
+        <div class="lg-pane" id="pane-notebook" hidden>
+            <div class="card"><div class="card-header"><h2><i data-lucide="bookmark" style="width:17px;height:17px"></i> My notebook</h2><p>Bookmarked sections and judgments, saved in this browser. Add a note to any item.</p></div>
+                <div class="card-body" id="noteList"></div></div>
+        </div>
+    </div>
+
+    <script src="legal-library.js"></script>
+    <script src="legal-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.LegalTheme, L = window.LegalLibrary, $ = function (id) { return document.getElementById(id); }, esc = T.esc;
+        var NKEY = 'legalNotebook', act = 'ALL', off = null;
+        function notes() { try { return JSON.parse(localStorage.getItem(NKEY) || '{}'); } catch (e) { return {}; } }
+        function setNotes(n) { try { localStorage.setItem(NKEY, JSON.stringify(n)); } catch (e) {} $('nNote').textContent = Object.keys(n).length; }
+        function empty(icon, t, s) { return '<div class="mgr-empty"><div class="me-ic"><i data-lucide="' + icon + '"></i></div><b>' + t + '</b><span>' + s + '</span></div>'; }
+
+        function secCard(s) {
+            var k = 'S|' + L.key(s), saved = k in notes();
+            return '<div class="lg-res tilt"><div class="secno"><div><small>' + esc(L.ACTS[s.act].short.split(' ')[0]) + '</small><b>s.' + esc(s.sec) + '</b></div></div>' +
+                '<div><div class="act">' + esc(L.ACTS[s.act].name) + '</div><h4>' + esc(s.title) + '</h4><p>' + esc(s.summary) + '</p>' +
+                (s.replaces ? '<div class="repl">Old law: ' + esc(s.replaces) + '</div>' : '') +
+                '<div class="lg-tagrow">' + s.tags.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div></div>' +
+                '<div class="side"><button class="lg-btn sm' + (saved ? '' : ' alt') + '" type="button" data-save="' + esc(k) + '"><i data-lucide="bookmark"></i> ' + (saved ? 'Saved' : 'Save') + '</button>' +
+                '<button class="lg-btn sm alt" type="button" data-copy="' + esc(L.citation(s)) + '"><i data-lucide="copy"></i> Copy cite</button></div></div>';
+        }
+        function caseCard(c, i) {
+            var k = 'C|' + i, saved = k in notes();
+            return '<div class="lg-res case tilt"><div class="secno"><div><small>' + esc(c.year) + '</small><b>' + esc(c.court.indexOf('Supreme') > -1 ? 'SC' : 'Court') + '</b></div></div>' +
+                '<div><div class="act">' + esc(c.cite) + ' &middot; ' + esc(c.court) + '</div><h4>' + esc(c.name) + '</h4><p>' + esc(c.point) + '</p>' +
+                '<div class="repl"><b>Use:</b> ' + esc(c.use) + '</div><div class="lg-tagrow">' + c.tags.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div></div>' +
+                '<div class="side"><button class="lg-btn sm' + (saved ? '' : ' alt') + '" type="button" data-save="' + esc(k) + '"><i data-lucide="bookmark"></i> ' + (saved ? 'Saved' : 'Save') + '</button>' +
+                '<button class="lg-btn sm alt" type="button" data-copy="' + esc(c.name + ', ' + c.cite) + '"><i data-lucide="copy"></i> Copy cite</button></div></div>';
+        }
+        function bindActions(root) {
+            (root || document).querySelectorAll('[data-save]').forEach(function (b) { b.onclick = function () { var n = notes(), k = b.dataset.save; if (k in n) delete n[k]; else n[k] = ''; setNotes(n); renderAll(); }; });
+            (root || document).querySelectorAll('[data-copy]').forEach(function (b) { b.onclick = function () { navigator.clipboard.writeText(b.dataset.copy).then(function () { T.toast('Citation copied'); }); }; });
+        }
+
+        function renderStat() {
+            var r = L.searchSections($('qS').value, act);
+            $('statList').innerHTML = r.length ? r.map(secCard).join('') : empty('search-x', 'No sections match', 'Try a different word or clear the act filter');
+            bindActions($('statList')); T.icons(); T.initTilt($('statList'));
+        }
+        function renderChips() {
+            var keys = ['ALL'].concat(Object.keys(L.ACTS));
+            $('actChips').innerHTML = keys.map(function (k) { return '<button type="button" class="lg-chip' + (k === act ? ' on' : '') + '" data-act="' + k + '">' + (k === 'ALL' ? 'All acts' : esc(L.ACTS[k].short)) + '</button>'; }).join('') +
+                '<span style="font-size:.74rem;color:#6b7280;align-self:center;margin-left:6px" id="actNote"></span>';
+            document.querySelectorAll('[data-act]').forEach(function (b) { b.onclick = function () { act = b.dataset.act; renderChips(); renderStat(); }; });
+            $('actNote').textContent = act === 'ALL' ? '' : L.ACTS[act].name + '. ' + L.ACTS[act].note;
+        }
+        function renderCases() {
+            var r = L.searchCases($('qC').value);
+            $('caseList').innerHTML = r.length ? r.map(function (c) { return caseCard(c, L.CASES.indexOf(c)); }).join('') : empty('search-x', 'No judgments match', 'Try a different word');
+            bindActions($('caseList')); T.icons(); T.initTilt($('caseList'));
+        }
+        function renderOff() {
+            $('offGrid').innerHTML = L.OFFENCES.map(function (o) { return '<button type="button" class="lg-off tilt' + (off === o.key ? ' on' : '') + '" data-off="' + o.key + '"><div class="oi"><i data-lucide="' + o.icon + '"></i></div><b>' + esc(o.label) + '</b><span>' + esc(o.desc) + '</span></button>'; }).join('');
+            document.querySelectorAll('[data-off]').forEach(function (b) { b.onclick = function () { off = b.dataset.off; renderOff(); }; });
+            var o = L.OFFENCES.filter(function (x) { return x.key === off; })[0];
+            $('offOut').innerHTML = o ? '<div class="lg-sec">Sections that may apply: ' + esc(o.label) + ' <span>' + o.refs.length + '</span></div>' + o.refs.map(function (r) { var s = L.bySec(r); return s ? secCard(s) : ''; }).join('') +
+                '<p class="lg-disc"><i data-lucide="info"></i><span>Which section is right depends on the facts and the stage of the case. This list is a starting point for your analysis, not a charge recommendation.</span></p>' : '';
+            bindActions($('offOut')); T.icons(); T.initTilt();
+        }
+        function renderGuide() {
+            var steps = [
+                ['Preserve and hash', 'Compute SHA-256 of the original at seizure and record the value, the tool and the time. Work only on verified copies.'],
+                ['Record lawful collection', 'Note the warrant, consent or power used. Search and seizure should be recorded on video where BNSS section 105 applies.'],
+                ['Keep the chain unbroken', 'Every handover is recorded and accepted. Gaps invite an argument that the item was altered.'],
+                ['Get the expert examination', 'The analyst states method, tools, findings and limits, and signs. Keep the report hash with the report.'],
+                ['Prepare the section 63 certificate', 'Part A by the person in charge of the device or system, Part B by the expert. Include the hash value and the algorithm.'],
+                ['File the certificate with the exhibit', 'Raise it at the time the record is tendered. Late objections about a missing certificate can be lost or cured depending on the stage (see Sonu, Arjun Panditrao).'],
+                ['Plan disclosure', 'Supply copies, hash manifest and reports to the other side as the procedure requires (BNSS section 230).']
+            ];
+            $('guideSteps').innerHTML = steps.map(function (s, i) { return '<div class="lg-check pass" style="grid-template-columns:34px 1fr"><div class="ck" style="background:linear-gradient(145deg,#f25b57,#a41f1f);box-shadow:0 3px 0 #7d1212;color:#fff;font-weight:800;cursor:default">' + (i + 1) + '</div><div><b>' + esc(s[0]) + '</b><span class="h">' + esc(s[1]) + '</span></div></div>'; }).join('') +
+                '<a class="lg-btn" href="legal-templates.html" style="margin-top:8px"><i data-lucide="file-pen-line"></i> Open the certificate template</a>';
+            $('guideSecs').innerHTML = ['BSA:63', 'BSA:61', 'BSA:62', 'BSA:57', 'BSA:39', 'ITA:79A', 'IEA:65B'].map(L.bySec).filter(Boolean).map(function (s) { return '<div class="lg-row"><div class="top"><b>' + esc(L.ACTS[s.act].short) + ' s.' + esc(s.sec) + '</b></div><div class="body"><b>' + esc(s.title) + '.</b> ' + esc(s.summary) + '</div></div>'; }).join('');
+            $('guideCases').innerHTML = L.searchCases('65B').map(function (c) { return '<div class="lg-row"><div class="top"><b>' + esc(c.name) + '</b></div><div class="meta">' + esc(c.cite) + '</div><div class="body">' + esc(c.point) + '</div></div>'; }).join('');
+        }
+        function renderGloss() { $('gloss').innerHTML = L.GLOSSARY.map(function (g) { return '<div class="card"><div class="card-body"><b>' + esc(g.term) + '</b><p style="margin:6px 0 0;font-size:.84rem">' + esc(g.def) + '</p></div></div>'; }).join(''); }
+        function renderNotes() {
+            var n = notes(), keys = Object.keys(n);
+            $('noteList').innerHTML = keys.length ? keys.map(function (k) {
+                var p = k.split('|'), it = p[0] === 'S' ? L.bySec(p[1]) : L.CASES[parseInt(p[1], 10)]; if (!it) return '';
+                return (p[0] === 'S' ? secCard(it) : caseCard(it, parseInt(p[1], 10))) + '<div class="form-group" style="margin:-4px 0 14px 78px"><textarea class="form-control" rows="2" data-note="' + esc(k) + '" placeholder="Your note on this item...">' + esc(n[k]) + '</textarea></div>';
+            }).join('') : empty('bookmark', 'Nothing saved yet', 'Save a section or judgment and add your own note');
+            document.querySelectorAll('[data-note]').forEach(function (t) { t.addEventListener('input', function () { var m = notes(); m[t.dataset.note] = t.value; setNotes(m); }); });
+            bindActions($('noteList')); T.icons();
+        }
+        function renderAll() { renderStat(); renderCases(); renderOff(); renderNotes(); $('nNote').textContent = Object.keys(notes()).length; }
+
+        function show(tab) {
+            document.querySelectorAll('#tabs [data-tab]').forEach(function (x) { x.classList.toggle('active', x.dataset.tab === tab); });
+            ['statutes', 'cases', 'offences', 'admissibility', 'glossary', 'notebook'].forEach(function (p) { $('pane-' + p).hidden = p !== tab; });
+            if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + (tab === 'statutes' ? '' : '#' + tab));
+            T.icons();
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+            if (!localStorage.getItem('currentUser') || !localStorage.getItem('authToken')) { window.location.href = 'index.html'; return; }
+            $('disc').textContent = L.DISCLAIMER; $('nSec').textContent = L.SECTIONS.length; $('nCase').textContent = L.CASES.length;
+            document.querySelectorAll('#tabs [data-tab]').forEach(function (b) { b.onclick = function () { show(b.dataset.tab); }; });
+            $('qS').addEventListener('input', renderStat); $('qC').addEventListener('input', renderCases);
+            var q = new URLSearchParams(location.search).get('q'); if (q) $('qS').value = q;
+            renderChips(); renderGuide(); renderGloss(); renderAll();
+            var h = location.hash.replace('#', ''); if (['cases', 'offences', 'admissibility', 'glossary', 'notebook'].indexOf(h) > -1) show(h);
+            T.icons();
+        });
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>
