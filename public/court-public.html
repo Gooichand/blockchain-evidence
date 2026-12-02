@@ -18,7 +18,7 @@
     <div style="background:#2b0d0d;border-bottom:2px solid #b88a2a;padding:10px 0">
         <div class="container" style="display:flex;justify-content:space-between;align-items:center;gap:12px">
             <b style="font-family:Georgia,serif;letter-spacing:.14em;text-transform:uppercase;color:#f6dd9a;font-size:.9rem">EVID-DGC &middot; Public Court Record Window</b>
-            <span style="display:flex;gap:16px;font-size:.8rem"><a href="court-public.html" style="color:#f6dd9a">Registry</a><a href="cases-public.html" style="color:#f6dd9a">Transparency portal</a><a href="index.html" style="color:#f6dd9a">Sign in</a></span>
+            <span style="display:flex;gap:16px;font-size:.8rem"><a href="court-public.html" style="color:#f6dd9a">Registry</a><a href="cases-public.html" style="color:#f6dd9a">Transparency portal</a><a href="index.html" style="color:#f6dd9a">Sign in</a><a href="dashboard-court.html" id="courtLink" style="color:#f6dd9a;display:none">Back to Court</a></span>
         </div>
     </div>
     <div class="container">
@@ -80,6 +80,7 @@
             });
         }
         document.addEventListener('DOMContentLoaded', async function () {
+            try { var u = JSON.parse(localStorage.getItem('currentUser') || 'null'); if (u && (u.role === 'court_official')) $('courtLink').style.display = ''; } catch (_) { /* not signed in */ }
             var q = /[?&]case=([^&]+)/.exec(location.search);
             try { if (q) await detail(decodeURIComponent(q[1])); else await registry(); }
             catch (e) { $('pane').innerHTML = '<p><a class="lg-btn sm alt" href="court-public.html"><i data-lucide="arrow-left"></i> All released cases</a></p>' + T.empty('lock', 'Not available', esc(e.message || e)); T.icons(); }
