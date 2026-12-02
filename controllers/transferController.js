@@ -83,6 +83,12 @@ const initiateTransfer = async (req, res) => {
     const recipient = await resolveUser(to_user);
     if (!recipient) return res.status(404).json({ error: 'Recipient user not found' });
     if (recipient.sid === fromSid) return res.status(400).json({ error: 'Cannot transfer evidence to yourself' });
+    // Evidence workflow: Investigator -> Evidence Manager -> Analyst -> back to Evidence Manager only.
+    const FLOW = { investigator: 'evidence_manager', evidence_manager: 'forensic_analyst', forensic_analyst: 'evidence_manager' };
+    if (FLOW[req.user.role] && recipient.role !== FLOW[req.user.role]) {
+      const label = { evidence_manager: 'the Evidence Manager', forensic_analyst: 'an Analyst' }[FLOW[req.user.role]];
+      return res.status(400).json({ error: `Evidence can only be handed to ${label} from your role` });
+    }
     if (recipient.role && !RECIPIENT_ROLES.includes(recipient.role)) {
       return res.status(400).json({ error: 'That user cannot receive evidence' });
     }
@@ -164,6 +170,24 @@ async function respond(req, res, decision) {
       details: { transfer_id: tid, from_user: transfer.from_user, from_name: transfer.from_name, reason: transfer.reason },
       req,
     });
+    if (decision === 'accepted') {
+      try {
+        const ev = await loadEvidence(transfer.evidence_id);
+        const owner = ev && ev.submitted_by;
+        const label = `#${transfer.evidence_id} (${(ev && (ev.title || ev.name)) || 'untitled'})`;
+        if (owner && owner !== sid && owner !== transfer.from_user) {
+          if (req.user.role === 'forensic_analyst') {
+            await notify(owner, 'Your evidence was handed over for examination',
+              `Your evidence ${label} has been handed over to ${nameOf(req.user) || 'an analyst'} for examination.`,
+              { transfer_id: tid, evidence_id: transfer.evidence_id, stage: 'with_analyst' });
+          } else if (req.user.role === 'evidence_manager' && transfer.from_user !== owner) {
+            await notify(owner, 'Examination complete',
+              `Examination of your evidence ${label} is complete. It is back with the Evidence Manager.`,
+              { transfer_id: tid, evidence_id: transfer.evidence_id, stage: 'returned_to_manager' });
+          }
+        }
+      } catch (e) { console.error('investigator notification failed:', e); }
+    }
     await notify(transfer.from_user, `Evidence transfer ${decision}`,
       `${nameOf(req.user) || sid} ${decision} the transfer of evidence #${transfer.evidence_id}.`,
       { transfer_id: tid, evidence_id: transfer.evidence_id });

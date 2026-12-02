@@ -161,13 +161,7 @@ const uploadEvidence = async (req, res) => {
 
     // SECURITY FIX: Verify the uploader has permissions in DB
     if (
-      ![
-        'admin',
-        'investigator',
-        'legal_professional',
-        'court_official',
-        'forensic_analyst',
-      ].includes(authUser.role)
+      !['investigator'].includes(authUser.role)
     ) {
       return res
         .status(403)
