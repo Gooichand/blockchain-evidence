@@ -698,37 +698,6 @@ INSERT INTO users (
     'ADMIN-001', 'real', 'both', 'system_setup', true, true
 ) ON CONFLICT (wallet_address) DO NOTHING;
 
--- Insert email admin user for gc67766@gmail.com
-INSERT INTO users (
-    email,
-    password_hash,
-    full_name,
-    role,
-    department,
-    jurisdiction,
-    badge_number,
-    account_type,
-    auth_type,
-    created_by,
-    is_active
-) VALUES (
-    'gc67766@gmail.com',
-    -- Insert admin via the app registration flow
-    'PLACEHOLDER_HASH_REPLACE_VIA_APP',
-    'System Administrator',
-    'admin',
-    'Administration',
-    'System',
-    'ADMIN-002',
-    'real',
-    'email',
-    'system_setup',
-    true
-) ON CONFLICT (email) DO UPDATE SET
-    full_name = EXCLUDED.full_name,
-    role = EXCLUDED.role,
-    is_active = EXCLUDED.is_active;
-
 -- Sample email users for testing
 INSERT INTO users (
     email, password_hash, full_name, role, department, jurisdiction,
