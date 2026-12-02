@@ -1,18 +1,29 @@
 /**
  * Evidence Manager Display Module
- * Displays evidence inventory and cases for evidence managers
+ * Displays evidence inventory and cases for evidence managers (premium red & white theme).
  */
 
 class ManagerEvidenceDisplay {
     constructor() {
         this.evidence = [];
         this.cases = [];
+        this.filter = '';
         this.init();
     }
 
     async init() {
+        this.bind();
         await this.loadData();
         this.render();
+    }
+
+    bind() {
+        if (this._bound) return;
+        this._bound = true;
+        const search = document.getElementById('mgrInvSearch');
+        if (search) search.addEventListener('input', () => { this.filter = search.value.trim().toLowerCase(); this.renderEvidence(); });
+        const refresh = document.getElementById('mgrInvRefresh');
+        if (refresh) refresh.addEventListener('click', async () => { await this.loadData(); this.render(); });
     }
 
     async loadData() {
@@ -27,99 +38,101 @@ class ManagerEvidenceDisplay {
     }
 
     render() {
+        this.renderHealth();
         this.renderEvidence();
         this.renderCases();
+        if (window.ManagerTheme) window.ManagerTheme.refreshIcons();
+    }
+
+    renderHealth() {
+        const list = this.evidence || [];
+        const verified = list.filter(e => e.blockchain_verified || e.blockchain_tx_hash).length;
+        const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+        set('mgr-hv-verified', verified + ' of ' + list.length);
+        set('mgr-hv-unverified', list.length - verified);
+        const latest = list.map(e => new Date(e.timestamp || e.created_at || 0).getTime()).filter(Boolean).sort((a, b) => b - a)[0];
+        set('mgr-hv-latest', latest ? this.formatDate(latest) : 'None yet');
+    }
+
+    emptyState(icon, title, text) {
+        return `<div class="mgr-empty"><div class="me-ic"><i data-lucide="${icon}"></i></div><b>${title}</b><span>${text}</span></div>`;
     }
 
     renderEvidence() {
         const container = document.getElementById('managerEvidenceList');
         if (!container) return;
+        const count = document.getElementById('mgrInvCount');
 
-        if (!this.evidence || this.evidence.length === 0) {
-            container.innerHTML = `
-                <div style="text-align: center; padding: 40px; color: #64748b;">
-                    <p style="font-size: 1.2rem;">📦 No evidence in inventory</p>
-                    <p style="margin-top: 8px;">Evidence will appear here once uploaded</p>
-                </div>
-            `;
+        const all = this.evidence || [];
+        if (all.length === 0) {
+            if (count) count.textContent = 'No items yet';
+            container.innerHTML = this.emptyState('package', 'No evidence in inventory', 'Evidence will appear here once uploaded');
+            return;
+        }
+
+        const f = this.filter;
+        const rows = f ? all.filter(i => [i.id, i.title, i.file_name, i.case_id, i.type, i.hash]
+            .some(v => v && String(v).toLowerCase().includes(f))) : all;
+        if (count) count.textContent = f ? `${rows.length} of ${all.length} items` : `${all.length} items in inventory`;
+
+        if (rows.length === 0) {
+            container.innerHTML = this.emptyState('search-x', 'No matches', 'Try a different title, case or ID');
             return;
         }
 
         container.innerHTML = `
-            <table style="width: 100%; border-collapse: collapse; background: white;">
+            <table class="mgr-table">
                 <thead>
-                    <tr style="background: #f1f5f9; border-bottom: 2px solid #e2e8f0;">
-                        <th style="padding: 12px; text-align: left;">ID</th>
-                        <th style="padding: 12px; text-align: left;">Title</th>
-                        <th style="padding: 12px; text-align: left;">Case ID</th>
-                        <th style="padding: 12px; text-align: left;">Type</th>
-                        <th style="padding: 12px; text-align: left;">Date</th>
-                        <th style="padding: 12px; text-align: left;">Actions</th>
+                    <tr>
+                        <th>ID</th><th>Title</th><th>Case</th><th>Type</th><th>Status</th><th>Date</th><th></th>
                     </tr>
                 </thead>
                 <tbody>
-                    ${this.evidence.map(item => `
-                        <tr style="border-bottom: 1px solid #e2e8f0;">
-                            <td style="padding: 12px;">${item.id || 'N/A'}</td>
-                            <td style="padding: 12px;">${this.escapeHtml(item.title || item.file_name || 'Untitled')}</td>
-                            <td style="padding: 12px;">${item.case_id || 'N/A'}</td>
-                            <td style="padding: 12px;">${item.type || 'Unknown'}</td>
-                            <td style="padding: 12px;">${this.formatDate(item.timestamp || item.created_at)}</td>
-                            <td style="padding: 12px;">
-                                <a href="evidence-verification.html?id=${item.id}" 
-                                   style="background: #3b82f6; color: white; padding: 6px 12px; border-radius: 6px; text-decoration: none; font-size: 0.875rem;">
-                                    View
-                                </a>
-                            </td>
-                        </tr>
-                    `).join('')}
+                    ${rows.map(item => {
+                        const ok = item.blockchain_verified || item.blockchain_tx_hash;
+                        return `
+                        <tr>
+                            <td class="mono">${this.escapeHtml(item.id || 'N/A')}</td>
+                            <td><div class="t-title">${this.escapeHtml(item.title || item.file_name || 'Untitled')}</div>
+                                ${item.hash ? `<div class="t-sub mono">${this.escapeHtml(String(item.hash).substring(0, 18))}...</div>` : ''}</td>
+                            <td>${this.escapeHtml(item.case_id || 'N/A')}</td>
+                            <td><span class="pill pill-type">${this.escapeHtml(item.type || 'Unknown')}</span></td>
+                            <td><span class="pill ${ok ? 'pill-ok' : 'pill-wait'}">${ok ? 'Anchored' : 'Pending'}</span></td>
+                            <td>${this.formatDate(item.timestamp || item.created_at)}</td>
+                            <td><a class="mgr-act" href="evidence-verification.html?id=${encodeURIComponent(item.id)}"><i data-lucide="eye"></i> View</a></td>
+                        </tr>`;
+                    }).join('')}
                 </tbody>
             </table>
         `;
+        if (window.ManagerTheme) window.ManagerTheme.refreshIcons();
     }
 
     renderCases() {
         const container = document.getElementById('managerCaseList');
         if (!container) return;
+        const count = document.getElementById('mgrCaseCount');
 
         if (!this.cases || this.cases.length === 0) {
-            container.innerHTML = `
-                <div style="text-align: center; padding: 40px; color: #64748b;">
-                    <p style="font-size: 1.2rem;">📋 No cases available</p>
-                    <p style="margin-top: 8px;">Cases will appear here once created</p>
-                </div>
-            `;
+            if (count) count.textContent = 'No cases yet';
+            container.innerHTML = this.emptyState('folder-open', 'No cases available', 'Cases will appear here once created');
             return;
         }
+        if (count) count.textContent = `${this.cases.length} cases`;
 
         container.innerHTML = `
-            <table style="width: 100%; border-collapse: collapse; background: white;">
+            <table class="mgr-table">
                 <thead>
-                    <tr style="background: #f1f5f9; border-bottom: 2px solid #e2e8f0;">
-                        <th style="padding: 12px; text-align: left;">Case ID</th>
-                        <th style="padding: 12px; text-align: left;">Title</th>
-                        <th style="padding: 12px; text-align: left;">Status</th>
-                        <th style="padding: 12px; text-align: left;">Created</th>
-                        <th style="padding: 12px; text-align: left;">Actions</th>
-                    </tr>
+                    <tr><th>Case ID</th><th>Title</th><th>Status</th><th>Created</th><th></th></tr>
                 </thead>
                 <tbody>
                     ${this.cases.map(caseItem => `
-                        <tr style="border-bottom: 1px solid #e2e8f0;">
-                            <td style="padding: 12px;">${caseItem.case_id || caseItem.id || 'N/A'}</td>
-                            <td style="padding: 12px;">${this.escapeHtml(caseItem.title || caseItem.case_title || 'Untitled')}</td>
-                            <td style="padding: 12px;">
-                                <span style="background: ${this.getStatusColor(caseItem.status)}; color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem;">
-                                    ${caseItem.status || 'Unknown'}
-                                </span>
-                            </td>
-                            <td style="padding: 12px;">${this.formatDate(caseItem.created_at)}</td>
-                            <td style="padding: 12px;">
-                                <a href="case-timeline.html?id=${caseItem.case_id || caseItem.id}" 
-                                   style="background: #10b981; color: white; padding: 6px 12px; border-radius: 6px; text-decoration: none; font-size: 0.875rem;">
-                                    View Evidence
-                                </a>
-                            </td>
+                        <tr>
+                            <td class="mono">${this.escapeHtml(caseItem.case_id || caseItem.id || 'N/A')}</td>
+                            <td class="t-title">${this.escapeHtml(caseItem.title || caseItem.case_title || 'Untitled')}</td>
+                            <td><span class="pill ${this.getStatusClass(caseItem.status)}">${this.escapeHtml(caseItem.status || 'Unknown')}</span></td>
+                            <td>${this.formatDate(caseItem.created_at)}</td>
+                            <td><a class="mgr-act alt" href="case-timeline.html?id=${encodeURIComponent(caseItem.case_id || caseItem.id)}"><i data-lucide="clock"></i> Timeline</a></td>
                         </tr>
                     `).join('')}
                 </tbody>
@@ -140,20 +153,14 @@ class ManagerEvidenceDisplay {
         }
     }
 
-    getStatusColor(status) {
-        const colors = {
-            'open': '#3b82f6',
-            'active': '#10b981',
-            'pending': '#f59e0b',
-            'closed': '#6b7280',
-            'archived': '#9ca3af'
-        };
-        return colors[status?.toLowerCase()] || '#6b7280';
+    getStatusClass(status) {
+        const map = { open: 'pill-info', active: 'pill-ok', pending: 'pill-wait', closed: 'pill-mute', archived: 'pill-mute' };
+        return map[String(status || '').toLowerCase()] || 'pill-mute';
     }
 
     escapeHtml(text) {
         const div = document.createElement('div');
-        div.textContent = text;
+        div.textContent = text == null ? '' : String(text);
         return div.innerHTML;
     }
 }

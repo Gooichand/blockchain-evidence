@@ -4,12 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Upload | EVID-DGC</title>
+    <title>Evidence Intake | EVID-DGC</title>
     <link rel="icon" href="favicon.png" type="image/png">
     <link rel="shortcut icon" href="favicon.png" type="image/png">
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="responsive-improvements.css">
     <link rel="stylesheet" href="enhanced-upload-styles.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
@@ -19,38 +21,63 @@
     <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
 </head>
 
-<body>
+<body class="mgr-page">
     <script src="fixed-navbar.js"></script>
 
     <div class="container">
+    <div class="hero-section inv-hero" style="text-align:left">
+        <div class="mgr-hero-row">
+            <div>
+                <div class="inv-eyebrow"><span class="dot"></span> Custody Desk</div>
+                <h1>Evidence Intake &amp; Inventory</h1>
+                <p>Upload, hash and anchor evidence, then track every item in the inventory</p>
+            </div>
+            <div class="hero-chipset">
+                <div class="hero-chip"><span class="stat-ic"><i data-lucide="package"></i></span><div><b id="heroTotal">-</b><span>Items</span></div></div>
+                <div class="hero-chip"><span class="stat-ic"><i data-lucide="shield-check"></i></span><div><b id="heroAnchored">-</b><span>Anchored</span></div></div>
+                <div class="hero-chip"><span class="stat-ic"><i data-lucide="clock"></i></span><div><b id="heroPending">-</b><span>Pending</span></div></div>
+            </div>
+        </div>
+        <svg class="fp-deco" viewBox="0 0 200 200" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="100" cy="100" r="20" stroke-dasharray="40 26"/>
+            <circle cx="100" cy="100" r="32" stroke-dasharray="54 36" transform="rotate(27 100 100)"/>
+            <circle cx="100" cy="100" r="44" stroke-dasharray="68 46" transform="rotate(54 100 100)"/>
+            <circle cx="100" cy="100" r="56" stroke-dasharray="82 56" transform="rotate(81 100 100)"/>
+            <circle cx="100" cy="100" r="68" stroke-dasharray="96 66" transform="rotate(108 100 100)"/>
+        </svg>
+    </div>
+    </div>
+
+    <div class="container mgr-grid">
+      <div class="mgr-stack">
         <!-- Evidence Upload Section -->
         <div class="card">
             <div class="card-header">
-                <h2>📤 Upload Evidence</h2>
+                <h2><i data-lucide="upload-cloud" style="width:17px;height:17px"></i> Upload Evidence</h2>
                 <p>Securely upload and hash evidence to blockchain</p>
             </div>
             <div class="card-body">
                 <form id="evidenceForm">
                     <div class="form-row">
                         <div class="form-group">
-                            <label for="caseId">🏷️ Case ID *</label>
+                            <label for="caseId"><i data-lucide="tag"></i> Case ID *</label>
                             <input type="text" id="caseId" class="form-control" placeholder="CASE-2024-001" required>
                         </div>
                         <div class="form-group">
-                            <label for="evidenceType">📋 Evidence Type *</label>
+                            <label for="evidenceType"><i data-lucide="clipboard-list"></i> Evidence Type *</label>
                             <select id="evidenceType" class="form-control" required>
                                 <option value="">Select Type</option>
-                                <option value="document">📄 Document</option>
-                                <option value="image">🖼️ Image/Photo</option>
-                                <option value="video">🎥 Video</option>
-                                <option value="audio">🎵 Audio</option>
-                                <option value="digital">💾 Digital File</option>
-                                <option value="physical">📦 Physical Item</option>
+                                <option value="document">Document</option>
+                                <option value="image">Image/Photo</option>
+                                <option value="video">Video</option>
+                                <option value="audio">Audio</option>
+                                <option value="digital">Digital File</option>
+                                <option value="physical">Physical Item</option>
                             </select>
                         </div>
                     </div>
                     <div class="form-group">
-                        <label for="evidenceFile">📁 Evidence File *</label>
+                        <label for="evidenceFile"><i data-lucide="folder"></i> Evidence File *</label>
                         <input type="file" id="evidenceFile" class="form-control" required>
                         <div class="file-format-info">
                             <strong>Supported formats:</strong> PDF, JPG, PNG, GIF, MP4, AVI, MOV, MP3, WAV, M4A, DOC,
@@ -59,37 +86,54 @@
                         </div>
                     </div>
                     <div class="form-group">
-                        <label for="description">📝 Description *</label>
+                        <label for="description"><i data-lucide="file-text"></i> Description *</label>
                         <textarea id="description" class="form-control" rows="3"
                             placeholder="Detailed description of evidence" required></textarea>
                     </div>
                     <div class="form-row">
                         <div class="form-group">
-                            <label for="location">📍 Collection Location</label>
+                            <label for="location"><i data-lucide="map-pin"></i> Collection Location</label>
                             <input type="text" id="location" class="form-control"
                                 placeholder="Where evidence was collected">
                         </div>
                         <div class="form-group">
-                            <label for="collectionDate">📅 Collection Date</label>
+                            <label for="collectionDate"><i data-lucide="calendar"></i> Collection Date</label>
                             <input type="datetime-local" id="collectionDate" class="form-control">
                         </div>
                     </div>
                     <div class="form-actions">
                         <button type="submit" class="btn btn-success">
-                            ⛓️ Upload & Hash to Blockchain
+                            <i data-lucide="link"></i> Upload &amp; Hash to Blockchain
                         </button>
                     </div>
                 </form>
             </div>
         </div>
 
+        <!-- Blockchain Status -->
+        <div class="card">
+            <div class="card-header">
+                <h2><i data-lucide="activity" style="width:17px;height:17px"></i> Blockchain Status</h2>
+            </div>
+            <div class="card-body">
+                <div class="blockchain-status">
+                    <div class="status-item"><span class="status-label">Network</span><span id="networkStatus" class="status-value">Checking...</span></div>
+                    <div class="status-item"><span class="status-label">Block Height</span><span id="blockHeight" class="status-value">Loading...</span></div>
+                    <div class="status-item"><span class="status-label">Gas Price</span><span id="gasPrice" class="status-value">Loading...</span></div>
+                    <div class="status-item"><span class="status-label">Contract</span><span id="contractStatus" class="status-value">Checking...</span></div>
+                </div>
+            </div>
+        </div>
+      </div>
+
+      <div class="mgr-stack" id="inventory">
         <!-- Evidence List -->
         <div class="card">
             <div class="card-header">
-                <h2>📋 Evidence Inventory</h2>
+                <h2><i data-lucide="package" style="width:17px;height:17px"></i> Evidence Inventory</h2>
                 <div class="card-actions">
                     <input type="text" id="searchEvidence" class="search-input" placeholder="Search evidence...">
-                    <button class="btn btn-outline btn-sm" onclick="refreshEvidence()">🔄 Refresh</button>
+                    <button class="btn btn-secondary btn-sm" onclick="refreshEvidence()"><i data-lucide="refresh-cw"></i> Refresh</button>
                 </div>
             </div>
             <div class="card-body">
@@ -102,31 +146,6 @@
             </div>
         </div>
 
-        <!-- Blockchain Status -->
-        <div class="card">
-            <div class="card-header">
-                <h2>⛓️ Blockchain Status</h2>
-            </div>
-            <div class="card-body">
-                <div class="blockchain-status">
-                    <div class="status-item">
-                        <span class="status-label">Network:</span>
-                        <span id="networkStatus" class="status-value">Checking...</span>
-                    </div>
-                    <div class="status-item">
-                        <span class="status-label">Block Height:</span>
-                        <span id="blockHeight" class="status-value">Loading...</span>
-                    </div>
-                    <div class="status-item">
-                        <span class="status-label">Gas Price:</span>
-                        <span id="gasPrice" class="status-value">Loading...</span>
-                    </div>
-                    <div class="status-item">
-                        <span class="status-label">Contract:</span>
-                        <span id="contractStatus" class="status-value">Checking...</span>
-                    </div>
-                </div>
-            </div>
         </div>
     </div>
 
@@ -153,6 +172,11 @@
 
         document.addEventListener('DOMContentLoaded', async function () {
             lucide.createIcons();
+            if (window.evidenceUploader) {
+                evidenceUploader.getFileIcon = () => '';
+                const _ok = evidenceUploader.showSuccess.bind(evidenceUploader);
+                evidenceUploader.showSuccess = (m) => _ok(String(m).replace(/[\u2190-\u2BFF\uFE0F]|[\uD800-\uDBFF][\uDC00-\uDFFF]/g, '').replace(/^ +| +(?=\n)|(?<=\n) +/g, ''));
+            }
             await initializeEvidenceManager();
         });
 
@@ -254,9 +278,24 @@
                 const evidence = await window.storage.getAllEvidence();
                 evidenceList = evidence || [];
                 renderEvidence(evidenceList);
+                updateHeroChips(evidenceList);
             } catch (error) {
                 document.getElementById('evidenceList').innerHTML = '<p class="text-center text-muted">Error loading evidence</p>';
             }
+        }
+
+        function updateHeroChips(list) {
+            const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            const anchored = list.filter(e => e.blockchain_verified || e.blockchain_tx_hash).length;
+            set('heroTotal', list.length);
+            set('heroAnchored', anchored);
+            set('heroPending', list.length - anchored);
+        }
+
+        function refreshIcons() {
+            if (!(window.lucide && window.lucide.createIcons)) return;
+            window.lucide.createIcons();
+            document.querySelectorAll('svg[data-lucide]').forEach(svg => svg.removeAttribute('data-lucide'));
         }
 
         function normalizeEvidence(item) {
@@ -272,7 +311,7 @@
             const container = document.getElementById('evidenceList');
 
             if (evidence.length === 0) {
-                container.innerHTML = '<p class="text-center text-muted">No evidence uploaded yet</p>';
+                container.innerHTML = '<div class="mgr-empty"><div class="me-ic"><i data-lucide="package"></i></div><b>No evidence uploaded yet</b><span>Use the intake form to add the first item</span></div>'; refreshIcons();
                 return;
             }
 
@@ -282,8 +321,8 @@
                 <div class="evidence-card" onclick="viewEvidence('${item.id}')">
                     <div class="evidence-header">
                         <h3>${item.name}</h3>
-                        <span class="badge badge-${item.blockchain_verified ? 'success' : 'warning'}">
-                            ${item.blockchain_verified ? '✅ Verified' : '⏳ Pending'}
+                        <span class="pill ${item.blockchain_verified ? 'pill-ok' : 'pill-wait'}">
+                            ${item.blockchain_verified ? 'Anchored' : 'Pending'}
                         </span>
                     </div>
                     <div class="evidence-meta">
@@ -295,11 +334,11 @@
                     </div>
                     <div class="evidence-actions">
                         <button class="btn btn-sm btn-outline" onclick="event.stopPropagation(); verifyHash('${item.id}')">
-                            🔍 Verify Hash
+                            <i data-lucide="search"></i> Verify Hash
                         </button>
                         ${item.blockchain_tx_hash ? `
                         <button class="btn btn-sm btn-outline" onclick="event.stopPropagation(); window.open('${item.explorerUrl}', '_blank')">
-                            ⛓️ View TX
+                            <i data-lucide="external-link"></i> View TX
                         </button>
                         ` : ''}
                     </div>
@@ -308,6 +347,7 @@
             }).join('');
 
             container.innerHTML = evidenceHtml;
+            refreshIcons();
         }
 
         function filterEvidence() {
@@ -349,7 +389,7 @@
             document.getElementById('evidenceModalContent').innerHTML = `
                 <div class="evidence-details">
                     <div class="detail-section">
-                        <h3>📋 Basic Information</h3>
+                        <h3><i data-lucide="clipboard-list"></i> Basic Information</h3>
                         <p><strong>Evidence ID:</strong> ${evidence.id}</p>
                         <p><strong>Case ID:</strong> ${evidence.case_id || 'N/A'}</p>
                         <p><strong>File Name:</strong> ${evidence.name}</p>
@@ -359,34 +399,35 @@
                         <p><strong>Collection Date:</strong> ${evidence.collection_date ? new Date(evidence.collection_date).toLocaleString() : 'Not specified'}</p>
                     </div>
                     <div class="detail-section">
-                        <h3>🔐 Cryptographic Hash</h3>
+                        <h3><i data-lucide="lock"></i> Cryptographic Hash</h3>
                         <p><strong>SHA-256:</strong> <code>${evidence.hash}</code></p>
                         <p><strong>File Size:</strong> ${formatFileSize(evidence.file_size || 0)}</p>
                         ${evidence.ipfs_cid ? `<p><strong>IPFS CID:</strong> <code>${evidence.ipfs_cid}</code></p>` : ''}
-                        ${evidence.ipfsUrl ? `<p><a href="${evidence.ipfsUrl}" target="_blank" class="btn btn-sm btn-outline">📦 View on IPFS</a></p>` : ''}
+                        ${evidence.ipfsUrl ? `<p><a href="${evidence.ipfsUrl}" target="_blank" class="btn btn-sm btn-outline">View on IPFS</a></p>` : ''}
                     </div>
                     <div class="detail-section">
-                        <h3>⛓️ Blockchain Verification</h3>
-                        <p><strong>Status:</strong> <span class="badge badge-${evidence.blockchain_verified ? 'success' : 'warning'}">
-                            ${evidence.blockchain_verified ? '✅ Verified on Blockchain' : '⏳ Pending'}
+                        <h3><i data-lucide="link"></i> Blockchain Verification</h3>
+                        <p><strong>Status:</strong> <span class="pill ${evidence.blockchain_verified ? 'pill-ok' : 'pill-wait'}">
+                            ${evidence.blockchain_verified ? 'Verified on Blockchain' : 'Pending'}
                         </span></p>
                         ${evidence.blockchain_tx_hash ? `
                             <p><strong>Transaction Hash:</strong> <code>${evidence.blockchain_tx_hash}</code></p>
                             <p><strong>Block Number:</strong> ${evidence.blockchain_block_number || 'N/A'}</p>
                             <p><strong>Gas Used:</strong> ${evidence.gas_used || 'N/A'}</p>
-                            <p><a href="${evidence.explorerUrl}" target="_blank" class="btn btn-sm btn-primary">🔗 View on Block Explorer</a></p>
+                            <p><a href="${evidence.explorerUrl}" target="_blank" class="btn btn-sm btn-primary"><i data-lucide="external-link"></i> View on Block Explorer</a></p>
                         ` : ''}
                         <p><strong>Blockchain Timestamp:</strong> ${evidence.blockchain_timestamp ? new Date(evidence.blockchain_timestamp).toLocaleString() : 'N/A'}</p>
                     </div>
                     <div class="detail-section">
-                        <h3>👤 Chain of Custody</h3>
+                        <h3><i data-lucide="users"></i> Chain of Custody</h3>
                         <p><strong>Submitted By:</strong> ${evidence.submitted_by || 'Unknown'}</p>
                         <p><strong>Upload Date:</strong> ${evidence.timestamp ? new Date(evidence.timestamp).toLocaleString() : 'N/A'}</p>
-                        <button class="btn btn-sm btn-outline" onclick="viewChainOfCustody('${evidence.id}')">🔗 View Full Chain of Custody</button>
+                        <button class="btn btn-sm btn-outline" onclick="viewChainOfCustody('${evidence.id}')"><i data-lucide="link"></i> View Full Chain of Custody</button>
                     </div>
                 </div>
             `;
             document.getElementById('evidenceModal').classList.add('active');
+            refreshIcons();
         }
 
         async function verifyHash(evidenceId) {
@@ -396,9 +437,9 @@
                 const verified = data.valid === true || data.blockchainVerified === true || data.verified === true || data.status === 'verified';
                 if (verified) {
                     const explorerLink = data.explorerUrl ? `<br><a href="${data.explorerUrl}" target="_blank" rel="noopener">View on blockchain explorer</a>` : '';
-                    showAlert(`✅ Hash verified on blockchain${explorerLink}`, 'success');
+                    showAlert(`Hash verified on blockchain${explorerLink}`, 'success');
                 } else {
-                    showAlert('⚠️ Hash verification inconclusive: ' + (data.message || data.error || (data.errors && data.errors.join(', ')) || 'record not found on-chain'), 'error');
+                    showAlert('Hash verification inconclusive: ' + (data.message || data.error || (data.errors && data.errors.join(', ')) || 'record not found on-chain'), 'error');
                 }
             } catch (error) {
                 showAlert('Verification failed: ' + (error.message || error), 'error');
@@ -414,7 +455,7 @@
                 const network = data.blockchain_network || 'Polygon';
                 const createdAt = data.chain_of_custody?.created || 'N/A';
                 const verifiedAt = data.integrity_check?.verified_at || 'N/A';
-                showAlert(`⛓️ Chain of Custody — Status: ${status} | Method: ${method} | Network: ${network} | Created: ${new Date(createdAt).toLocaleString()} | Verified: ${verifiedAt ? new Date(verifiedAt).toLocaleString() : 'N/A'}`, 'info');
+                showAlert(`Chain of custody. Status: ${status} | Method: ${method} | Network: ${network} | Created: ${new Date(createdAt).toLocaleString()} | Verified: ${verifiedAt ? new Date(verifiedAt).toLocaleString() : 'N/A'}`, 'info');
             } catch (error) {
                 showAlert('Chain of custody unavailable: ' + (error.message || error), 'error');
             }
@@ -467,10 +508,10 @@
             const submitBtn = form.querySelector('button[type="submit"]');
             if (show) {
                 submitBtn.disabled = true;
-                submitBtn.textContent = '⏳ Processing...';
+                submitBtn.textContent = 'Processing...';
             } else {
                 submitBtn.disabled = false;
-                submitBtn.textContent = '⛓️ Upload & Hash to Blockchain';
+                submitBtn.innerHTML = '<i data-lucide="link"></i> Upload &amp; Hash to Blockchain'; if (window.lucide) lucide.createIcons();
             }
         }
 
@@ -480,8 +521,9 @@
             alert.innerHTML = message;
             alert.style.cssText = `
                 position: fixed; top: 20px; right: 20px; z-index: 1000;
-                padding: 12px 20px; border-radius: 8px; color: white; font-weight: 500;
-                max-width: 400px; background: ${type === 'success' ? '#28a745' : type === 'error' ? '#dc3545' : '#17a2b8'};
+                padding: 12px 20px; border-radius: 14px; color: white; font-weight: 600; font-size: 0.86rem;
+                max-width: 420px; box-shadow: 0 12px 32px rgba(35,38,45,0.25);
+                background: ${type === 'success' ? 'linear-gradient(135deg,#1f9d55,#157a41)' : type === 'error' ? 'linear-gradient(135deg,#e53935,#a41f1f)' : 'linear-gradient(135deg,#4b5563,#23262d)'};
             `;
             document.body.appendChild(alert);
             setTimeout(() => alert.remove(), 5000);
@@ -493,83 +535,6 @@
         }
     </script>
 
-    <style>
-        .evidence-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-            gap: 20px;
-        }
-
-        .evidence-card {
-            background: white;
-            border: 1px solid #ddd;
-            border-radius: 8px;
-            padding: 20px;
-            cursor: pointer;
-            transition: all 0.3s;
-        }
-
-        .evidence-card:hover {
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-            transform: translateY(-2px);
-        }
-
-        .evidence-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 15px;
-        }
-
-        .evidence-meta p {
-            margin: 5px 0;
-            font-size: 0.9rem;
-        }
-
-        .evidence-actions {
-            margin-top: 15px;
-            display: flex;
-            gap: 10px;
-        }
-
-        .blockchain-status {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 15px;
-        }
-
-        .status-item {
-            display: flex;
-            justify-content: space-between;
-            padding: 10px;
-            background: #f8f9fa;
-            border-radius: 4px;
-        }
-
-        .search-input {
-            padding: 8px 12px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            margin-right: 10px;
-        }
-
-        .detail-section {
-            margin-bottom: 30px;
-        }
-
-        .detail-section h3 {
-            color: var(--primary-color);
-            margin-bottom: 15px;
-        }
-
-        .detail-section code {
-            background: #f8f9fa;
-            padding: 4px 8px;
-            border-radius: 4px;
-            font-family: monospace;
-            word-break: break-all;
-        }
-    </style>
     <script src="footer.js"></script>
 </body>
 

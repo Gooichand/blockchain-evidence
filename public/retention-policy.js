@@ -4,7 +4,8 @@ let retentionPolicies = [];
 
 // Initialize
 document.addEventListener('DOMContentLoaded', async () => {
-    currentUser = JSON.parse(localStorage.getItem('currentUser'));
+    const rawUser = localStorage.getItem('currentUser');
+    try { currentUser = rawUser ? JSON.parse(rawUser) : null; } catch (e) { currentUser = rawUser; }
     if (!currentUser) {
         window.location.href = 'index.html';
         return;
@@ -34,6 +35,8 @@ async function loadRetentionPolicies() {
 // Display policies
 function displayPolicies() {
     const container = document.getElementById('policiesList');
+    const pc = document.getElementById('retPolicyCount');
+    if (pc) pc.textContent = retentionPolicies.length;
     container.innerHTML = retentionPolicies.map(policy => `
         <div class="policy-card">
             <h4>${policy.name}</h4>
@@ -70,7 +73,8 @@ function displayEvidenceExpiry(evidence) {
     const container = document.getElementById('evidenceExpiryList');
     
     if (!evidence.length) {
-        container.innerHTML = '<p>No evidence found for selected filter.</p>';
+        container.innerHTML = '<div class="mgr-empty"><div class="me-ic"><i data-lucide="hourglass"></i></div><b>No evidence found</b><span>Nothing matches the selected filter</span></div>';
+        if (window.ManagerTheme) window.ManagerTheme.refreshIcons();
         return;
     }
     

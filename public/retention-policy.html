@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="responsive-improvements.css">
     <style>
         .retention-container {
-            max-width: 1200px;
+            max-width: 1400px;
             margin: 0 auto;
             padding: 20px;
         }
@@ -72,24 +72,45 @@
         }
     </style>
 
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
     <script src="device-detector.js"></script>
     <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
 </head>
 
-<body>
-    <div class="retention-container">
-        <h1>📅 Evidence Retention Policy Management</h1>
-
+<body class="mgr-page">
+    <div class="container">
+    <div class="hero-section inv-hero" style="text-align:left">
+        <div class="mgr-hero-row">
+            <div>
+                <div class="inv-eyebrow"><span class="dot"></span> Custody Desk</div>
+                <h1>Retention &amp; Disposal</h1>
+                <p>Retention policies, legal holds and defensible evidence disposal</p>
+            </div>
+            <div class="hero-chipset">
+                <div class="hero-chip"><span class="stat-ic"><i data-lucide="calendar-clock"></i></span><div><b id="retPolicyCount">-</b><span>Policies</span></div></div>
+            </div>
+        </div>
+        <svg class="scales-deco" viewBox="0 0 200 200" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M100 30v140M60 170h80M40 70h120M40 70l-22 50a22 22 0 0 0 44 0zM160 70l-22 50a22 22 0 0 0 44 0z"/>
+        </svg>
+    </div>
+    </div>
+    <div class="container retention-container">
         <!-- Policy Management Section -->
         <div class="policy-card">
-            <h2>Retention Policies</h2>
+            <h2><i data-lucide="scroll-text"></i> Retention Policies</h2>
             <button onclick="showCreatePolicyModal()" class="btn btn-primary">Create New Policy</button>
             <div id="policiesList"></div>
         </div>
 
         <!-- Evidence Expiry Monitoring -->
         <div class="policy-card">
-            <h2>Evidence Expiry Monitoring</h2>
+            <h2><i data-lucide="hourglass"></i> Evidence Expiry Monitoring</h2>
             <div class="filter-controls">
                 <select id="expiryFilter">
                     <option value="all">All Evidence</option>
@@ -105,7 +126,7 @@
 
         <!-- Bulk Operations -->
         <div class="policy-card">
-            <h2>Bulk Operations</h2>
+            <h2><i data-lucide="layers"></i> Bulk Operations</h2>
             <div class="bulk-controls">
                 <button onclick="showBulkPolicyModal()" class="btn btn-primary">Apply Policy to Multiple
                     Evidence</button>
@@ -158,6 +179,7 @@
         </div>
     </div>
 
+    <script src="manager-theme.js"></script>
     <script src="retention-policy.js"></script>
     <script src="footer.js"></script>
 </body>

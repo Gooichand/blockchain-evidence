@@ -6,25 +6,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="favicon.png" type="image/png">
     <link rel="shortcut icon" href="favicon.png" type="image/png">
-    <title>Manager | EVID-DGC</title>
+    <title>Evidence Manager | EVID-DGC</title>
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
     <script src="api-client.js"></script>
     <script src="storage.js"></script>
     <script src="session-manager.js"></script>
     <script src="fixed-navbar.js"></script>
-    <style>
-        .manager-hero {
-            background: linear-gradient(135deg, #0f766e, #14b8a6);
-            color: white;
-            padding: 40px 0;
-            text-align: center;
-            margin-bottom: 30px;
-        }
-    </style>
-
     <script src="device-detector.js"></script>
     <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
 </head>
@@ -32,143 +24,152 @@
 <body>
     <!-- Navbar will be injected by navbar.js -->
 
-    <div class="manager-hero">
+    <div class="investigator-hero manager-hero">
         <div class="container">
-            <h1>📋 Evidence Manager Dashboard</h1>
-            <p>Evidence lifecycle and inventory management</p>
-            <div
-                style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-top: 30px;">
-                <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 12px;">
-                    <span id="statEvidenceItems" style="font-size: 2rem; font-weight: bold; display: block;">0</span>
-                    <span>Evidence Items</span>
+            <div class="hero-content">
+                <div class="hero-title-row">
+                    <svg class="hero-badge" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+                        <defs><linearGradient id="mgrShieldGrad" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0" stop-color="#ff6b6b"/><stop offset="1" stop-color="#a41212"/></linearGradient></defs>
+                        <circle cx="60" cy="60" r="54" stroke="rgba(255,150,150,.4)" stroke-width="1.5" stroke-dasharray="3 7"/>
+                        <path d="M60 16 L96 29 V62 C96 88 80 101 60 108 C40 101 24 88 24 62 V29 Z" fill="url(#mgrShieldGrad)" stroke="rgba(255,255,255,.85)" stroke-width="2.5"/>
+                        <path d="M42 50 L60 41 L78 50 V71 L60 80 L42 71 Z" fill="#fff"/>
+                        <path d="M42 50 L60 59 L78 50 M60 59 V80" stroke="#c62b2b" stroke-width="3" stroke-linejoin="round" fill="none"/>
+                    </svg>
+                    <div>
+                        <div class="inv-eyebrow"><span class="dot"></span> Custody Desk</div>
+                        <h1>Evidence Manager Dashboard</h1>
+                        <p>Evidence lifecycle, inventory and chain of custody in one place</p>
+                    </div>
                 </div>
-                <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 12px;">
-                    <span id="statPendingIntake" style="font-size: 2rem; font-weight: bold; display: block;">0</span>
-                    <span>Pending Intake</span>
+                <div class="hero-stats">
+                    <div class="stat-card">
+                        <span class="stat-ic"><i data-lucide="package"></i></span>
+                        <span class="stat-txt"><span class="stat-number" id="statEvidenceItems">-</span><span>Evidence Items</span></span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-ic"><i data-lucide="inbox"></i></span>
+                        <span class="stat-txt"><span class="stat-number" id="statPendingIntake">-</span><span>Pending Intake</span></span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-ic"><i data-lucide="archive"></i></span>
+                        <span class="stat-txt"><span class="stat-number" id="statReadyDisposal">-</span><span>Ready for Disposal</span></span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-ic"><i data-lucide="lock"></i></span>
+                        <span class="stat-txt"><span class="stat-number" id="statLegalHold">-</span><span>On Legal Hold</span></span>
+                    </div>
                 </div>
-                <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 12px;">
-                    <span id="statReadyDisposal" style="font-size: 2rem; font-weight: bold; display: block;">0</span>
-                    <span>Ready for Disposal</span>
+            </div>
+            <div class="hero-visual">
+                <div class="hv-panel">
+                    <div class="hv-title"><span class="hv-live-dot"></span> Inventory Health</div>
+                    <div class="hv-row"><span>Anchored on blockchain</span><b id="mgr-hv-verified">-</b></div>
+                    <div class="hv-row"><span>Waiting for anchoring</span><b id="mgr-hv-unverified">-</b></div>
+                    <div class="hv-row"><span>Expiring in 30 days</span><b id="mgr-hv-expiring">-</b></div>
+                    <div class="hv-row"><span>Latest intake</span><b id="mgr-hv-latest">-</b></div>
+                </div>
+                <div class="hv-panel">
+                    <div class="hv-title">Evidence by type <span id="mgr-type-total" style="margin-left:auto"></span></div>
+                    <div id="mgr-type-bars" class="type-bars"><span class="type-empty">Loading</span></div>
                 </div>
             </div>
         </div>
+        <svg class="fp-deco" viewBox="0 0 200 200" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="100" cy="100" r="20" stroke-dasharray="40 26"/>
+            <circle cx="100" cy="100" r="32" stroke-dasharray="54 36" transform="rotate(27 100 100)"/>
+            <circle cx="100" cy="100" r="44" stroke-dasharray="68 46" transform="rotate(54 100 100)"/>
+            <circle cx="100" cy="100" r="56" stroke-dasharray="82 56" transform="rotate(81 100 100)"/>
+            <circle cx="100" cy="100" r="68" stroke-dasharray="96 66" transform="rotate(108 100 100)"/>
+            <circle cx="100" cy="100" r="80" stroke-dasharray="110 76" transform="rotate(135 100 100)"/>
+        </svg>
     </div>
 
     <div class="container">
         <div class="card">
             <div class="card-header">
-                <h2>📦 Evidence Management Tools</h2>
+                <h2><i data-lucide="layout-grid" style="width:17px;height:17px"></i> Evidence Management Tools</h2>
+                <p>Intake, track, preserve and retire evidence</p>
             </div>
             <div class="card-body">
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
-                    <div style="background: white; border-radius: 12px; padding: 25px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); cursor: pointer;"
-                        onclick="window.location.href='evidence-manager.html'">
-                        <span style="font-size: 2.5rem; color: #14b8a6;">📥</span>
+                <div class="quick-actions">
+                    <div class="action-card" onclick="window.location.href='evidence-manager.html'">
+                        <div class="action-ic"><i data-lucide="download"></i></div>
                         <h3>Evidence Intake</h3>
-                        <p>Process new evidence submissions</p>
+                        <p>Process new evidence submissions with blockchain hashing</p>
                     </div>
-                    <div style="background: white; border-radius: 12px; padding: 25px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); cursor: pointer;"
-                        onclick="window.location.href='evidence-manager.html'">
-                        <span style="font-size: 2.5rem; color: #14b8a6;">🔍</span>
+                    <div class="action-card" onclick="window.location.href='evidence-manager.html#inventory'">
+                        <div class="action-ic"><i data-lucide="search"></i></div>
                         <h3>Inventory Tracking</h3>
-                        <p>Track evidence location and status</p>
+                        <p>Track evidence location, status and verification</p>
                     </div>
-                    <div style="background: white; border-radius: 12px; padding: 25px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); cursor: pointer;"
-                        onclick="window.location.href='evidence-manager.html'">
-                        <span style="font-size: 2.5rem; color: #14b8a6;">🔗</span>
+                    <div class="action-card" onclick="window.location.href='evidence-manager.html#inventory'">
+                        <div class="action-ic"><i data-lucide="link"></i></div>
                         <h3>Chain of Custody</h3>
-                        <p>Maintain evidence chain of custody</p>
+                        <p>Maintain an unbroken, verifiable custody record</p>
                     </div>
-                    <div style="background: white; border-radius: 12px; padding: 25px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); cursor: pointer;"
-                        onclick="window.location.href='retention-policy.html'">
-                        <span style="font-size: 2.5rem; color: #14b8a6;">🗂️</span>
+                    <div class="action-card" onclick="window.location.href='retention-policy.html'">
+                        <div class="action-ic"><i data-lucide="archive"></i></div>
                         <h3>Evidence Disposal</h3>
-                        <p>Manage evidence retention and disposal</p>
+                        <p>Manage retention policies, legal holds and disposal</p>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Evidence Inventory Management -->
-        <section style="background: white; border-radius: 8px; padding: 24px; margin-top: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-            <h2>📦 Evidence Inventory Management</h2>
-            <div id="managerEvidenceList">
-                <div style="text-align: center; padding: 40px;">
-                    <div class="spinner"></div>
-                    <p style="margin-top: 16px; color: #64748b;">Loading evidence inventory...</p>
+        <div class="card">
+            <div class="card-header mgr-head">
+                <div>
+                    <h2><i data-lucide="package" style="width:17px;height:17px"></i> Evidence Inventory</h2>
+                    <p id="mgrInvCount">Loading inventory</p>
+                </div>
+                <div class="mgr-tools">
+                    <div class="mgr-search"><i data-lucide="search"></i><input type="text" id="mgrInvSearch" placeholder="Search title, case or ID"></div>
+                    <button class="btn btn-secondary btn-sm" id="mgrInvRefresh" type="button"><i data-lucide="refresh-cw"></i> Refresh</button>
                 </div>
             </div>
-        </section>
+            <div class="card-body" id="managerEvidenceList">
+                <div class="mgr-loading"><div class="spinner"></div><p>Loading evidence inventory...</p></div>
+            </div>
+        </div>
 
-        <!-- Case Management -->
-        <section style="background: white; border-radius: 8px; padding: 24px; margin-top: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-            <h2>📋 Case Management</h2>
-            <div id="managerCaseList">
-                <div style="text-align: center; padding: 40px;">
-                    <div class="spinner"></div>
-                    <p style="margin-top: 16px; color: #64748b;">Loading cases...</p>
-                </div>
+        <div class="card">
+            <div class="card-header">
+                <h2><i data-lucide="folder-open" style="width:17px;height:17px"></i> Case Management</h2>
+                <p id="mgrCaseCount">Loading cases</p>
             </div>
-        </section>
+            <div class="card-body" id="managerCaseList">
+                <div class="mgr-loading"><div class="spinner"></div><p>Loading cases...</p></div>
+            </div>
+        </div>
     </div>
-
-    <style>
-        .spinner {
-            border: 3px solid #f3f4f6;
-            border-top: 3px solid #14b8a6;
-            border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            animation: spin 1s linear infinite;
-            margin: 0 auto;
-        }
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-    </style>
 
     <script>
         let currentUser = null;
 
         document.addEventListener('DOMContentLoaded', async function () {
-            lucide.createIcons();
             const userAccount = localStorage.getItem('currentUser');
             if (!userAccount) {
                 window.location.href = 'index.html';
                 return;
             }
-
             currentUser = JSON.parse(localStorage.getItem('evidUser_' + userAccount) || '{}');
-            updateUserInterface();
             await loadDashboardData();
         });
 
-        function updateUserInterface() {
-            const userName = currentUser.fullName || 'Evidence Manager';
-            if (document.getElementById('userRole')) {
-                document.getElementById('userRole').textContent = `📋 ${userName}`;
-            }
-
-            if (currentUser.walletAddress && document.getElementById('userWallet')) {
-                document.getElementById('userWallet').textContent =
-                    currentUser.walletAddress.slice(0, 6) + '...' + currentUser.walletAddress.slice(-4);
-            }
-        }
-
         async function loadDashboardData() {
             try {
-                // Statistics loading
                 const stats = await window.apiClient.get('/evidence/manager-stats');
-                if (stats.success) {
+                if (stats && stats.success) {
                     const s = stats.data || {};
-                    if (document.getElementById('statEvidenceItems')) document.getElementById('statEvidenceItems').textContent = s.total || 0;
-                    if (document.getElementById('statPendingIntake')) document.getElementById('statPendingIntake').textContent = s.pending_intake || 0;
-                    if (document.getElementById('statReadyDisposal')) document.getElementById('statReadyDisposal').textContent = s.ready_for_disposal || 0;
+                    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+                    set('statEvidenceItems', s.total || 0);
+                    set('statPendingIntake', s.pending_intake || 0);
+                    set('statReadyDisposal', s.ready_for_disposal || 0);
+                    set('statLegalHold', s.legal_hold || 0);
+                    set('mgr-hv-expiring', s.expiring_30_days || 0);
+                    if (window.ManagerTheme) window.ManagerTheme.renderTypeBars(s.by_type || {});
                 }
-                
-                // Refresh inventory via dashboard-manager-evidence.js if needed
-                if (window.managerEvidence) await window.managerEvidence.init();
             } catch (error) {
                 console.warn('Backend stats load failed', error);
             }
@@ -181,6 +182,7 @@
             }
         }
     </script>
+    <script src="manager-theme.js"></script>
     <script src="dashboard-manager-evidence.js"></script>
     <script src="footer.js"></script>
 </body>
