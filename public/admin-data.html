@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data and Archive | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <link rel="stylesheet" href="auditor-theme.css">
+    <link rel="stylesheet" href="court-theme.css">
+    <link rel="stylesheet" href="admin-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+<body class="mgr-page lg-page au-page ct-page ad-page">
+    <div class="container">
+        <div class="ct-hero slim" style="border-radius:24px;margin-top:6px">
+            <div class="container" style="max-width:none;padding:0 28px">
+                <div class="ct-copy">
+                    <div class="ct-plate"><i></i> Data Management</div>
+                    <a href="admin.html" class="lg-btn sm alt" style="margin:0 0 10px;display:flex;width:max-content"><i data-lucide="arrow-left"></i> Command Center</a>
+                    <h1>Data and Archive</h1>
+                    <p>Storage proof coverage, archive oversight and test-account cleanup. Counts and status only. Case and evidence contents are never opened here.</p>
+                </div>
+                <div class="ct-kpis" style="grid-template-columns:repeat(4,112px);margin:0"><div class="ct-kpi hot"><div class="k-l"><i data-lucide="package"></i> Evidence items</div><b id="kEv">-</b></div><div class="ct-kpi"><div class="k-l"><i data-lucide="hard-drive"></i> Stored</div><b id="kBytes">-</b></div><div class="ct-kpi"><div class="k-l"><i data-lucide="archive"></i> Sealed bundles</div><b id="kArc">-</b></div><div class="ct-kpi"><div class="k-l"><i data-lucide="flask-conical"></i> Test accounts</div><b id="kTest">-</b></div></div>
+            </div>
+        </div>
+
+        <div class="au-grid au-g3">
+            <div class="au-panel"><h3><i data-lucide="cloud"></i> Storage proof</h3><p class="sub">Evidence with IPFS and blockchain proof</p><div id="proof"></div></div>
+            <div class="au-panel"><h3><i data-lucide="database"></i> Biggest cases</h3><p class="sub">Stored size per case</p><div id="storage"></div></div>
+            <div class="au-panel"><h3><i data-lucide="vault"></i> Archive status</h3><p class="sub">Last integrity check per sealed bundle</p><div id="donut"></div></div>
+        </div>
+        <div class="au-panel" style="margin-bottom:18px">
+            <div class="ph"><div><h3><i data-lucide="archive"></i> Archive oversight</h3><p class="sub">Read-only. The Cloud Custodian owns verification and retrieval</p></div><a class="lg-btn sm alt" href="custodian-vault.html">Open the Vault</a></div>
+            <div id="arch"></div>
+        </div>
+        <div class="au-panel">
+            <div class="ph"><div><h3><i data-lucide="flask-conical"></i> Test accounts</h3><p class="sub">Accounts flagged as test or named like one. Administrators and your own account are never listed</p></div><div style="display:flex;gap:8px"><button class="lg-btn sm alt" type="button" id="deact" disabled><i data-lucide="user-x"></i> Deactivate selected</button><button class="lg-btn sm" type="button" id="del" disabled><i data-lucide="trash-2"></i> Delete selected</button></div></div>
+            <div id="msg"></div><div id="test"></div>
+            <div class="lg-sec" style="margin-top:16px">Test-looking cases <span id="tcN">0</span></div><div id="tcases"></div>
+        </div>
+        <p class="lg-disc"><i data-lucide="info"></i><span id="disc"></span></p>
+    </div>
+
+    <script src="auditor-charts.js"></script>
+    <script src="court-theme.js"></script>
+    <script src="admin-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.CourtTheme, A = window.AdTheme, C = window.AuChart, $ = function (id) { return document.getElementById(id); }, esc = T.esc;
+
+        $('disc').textContent = A.DISCLAIMER;
+        var d, sel = {};
+        function bar(label, v, tot, cls) { var p = A.pct(v, tot); return '<div style="margin:6px 0 14px"><div style="display:flex;justify-content:space-between;font-size:.8rem;font-weight:700"><span>' + label + '</span><span>' + p + '% <small style="color:#5a6a80;font-weight:600">(' + v + ' of ' + tot + ')</small></span></div><div class="ad-bar ' + (cls || '') + '"><i style="width:' + p + '%"></i></div></div>'; }
+        function syncBtns() { var n = Object.keys(sel).length; $('deact').disabled = !n; $('del').disabled = !n; $('deact').innerHTML = '<i data-lucide="user-x"></i> Deactivate' + (n ? ' (' + n + ')' : ' selected'); $('del').innerHTML = '<i data-lucide="trash-2"></i> Delete' + (n ? ' (' + n + ')' : ' selected'); T.icons(); }
+        async function clean(mode) {
+            var ids = Object.keys(sel), conf = '';
+            if (mode === 'delete') { conf = window.prompt('This permanently deletes ' + ids.length + ' test account(s). Type DELETE to confirm.'); if (conf !== 'DELETE') return; }
+            else if (!window.confirm('Deactivate ' + ids.length + ' test account(s)? They can be reactivated later.')) return;
+            try {
+                var r = await A.post('/admin-console/data/test-users', { ids: ids, mode: mode, confirm: conf });
+                $('msg').innerHTML = '<div class="ad-note ' + (r.refused.length ? 'warn' : 'ok') + '"><i data-lucide="' + (r.refused.length ? 'triangle-alert' : 'check-circle') + '"></i><span>' + r.done.length + ' account(s) ' + (mode === 'delete' ? 'deleted' : 'deactivated') + '.' + (r.refused.length ? ' ' + r.refused.length + ' skipped: ' + esc(r.refused.map(function (x) { return x.reason; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(' ')) : '') + '</span></div>';
+                sel = {}; await load();
+            } catch (e) { T.toast(esc(e.message || e), 'error'); }
+        }
+        async function load() {
+            try { d = await A.get('/data'); } catch (e) { $('arch').innerHTML = T.empty('alert-circle', 'Could not load data management', esc(e.message || e)); T.icons(); return; }
+            var p = d.proof, ar = d.archive;
+            T.countUp($('kEv'), p.evidence); $('kBytes').textContent = A.bytes(p.bytes); T.countUp($('kArc'), ar.bundles.length); T.countUp($('kTest'), d.test_users.length);
+            $('proof').innerHTML = bar('Stored on IPFS', p.pinned, p.evidence) + bar('Anchored on the blockchain', p.anchored, p.evidence, 'red') + '<div class="ad-mini"><div><b>' + (p.evidence - p.pinned) + '</b><span>Not pinned</span></div><div><b>' + (p.evidence - p.anchored) + '</b><span>Not anchored</span></div><div><b>' + p.orphans + '</b><span>No case</span></div></div>';
+            C.bars($('storage'), d.storage.length ? d.storage.slice(0, 6).map(function (s, i) { return { name: s.case_id, value: Math.max(1, Math.round(s.bytes / 1024)), color: ['#2f80ed', '#d32f2f', '#f0a020', '#8e44ad', '#16a085', '#e84393'][i % 6] }; }) : [{ name: 'No evidence yet', value: 0, color: '#c9d2de' }], { unit: ' KB' });
+            var sk = [['INTACT', '#1f9d55'], ['TAMPERED', '#d32f2f'], ['PARTIAL', '#f0a020'], ['UNCHECKED', '#9aa4b2']].filter(function (x) { return ar.status[x[0]]; });
+            C.donut($('donut'), sk.length ? sk.map(function (x) { return { name: x[0].charAt(0) + x[0].slice(1).toLowerCase(), value: ar.status[x[0]], color: x[1] }; }) : [{ name: 'Nothing sealed', value: 1, color: '#dfe6ef' }], { size: 170, center: { value: String(ar.bundles.length), label: 'bundles' } });
+            $('arch').innerHTML = (ar.status.TAMPERED ? '<div class="ad-note bad"><i data-lucide="shield-alert"></i><span><b>' + ar.status.TAMPERED + ' sealed bundle(s) failed their last check.</b> The Cloud Custodian, Evidence Manager and Auditor were alerted. Do not edit anything. Open the Vault to see which items changed.</span></div>' : '') +
+                '<div class="ad-mini" style="grid-template-columns:repeat(5,1fr);margin-bottom:12px"><div><b>' + ar.bundles.length + '</b><span>Sealed</span></div><div><b>' + ar.items + '</b><span>Items kept</span></div><div><b>' + A.bytes(ar.bytes) + '</b><span>Archive size</span></div><div><b>' + ar.holds + '</b><span>On hold</span></div><div><b>' + ar.pulls + '</b><span>Retrievals</span></div></div>' +
+                (ar.bundles.length ? '<table class="ad-tbl"><thead><tr><th>Case</th><th>Sealed</th><th>Items</th><th>Size</th><th>Last check</th><th>Status</th></tr></thead><tbody>' + ar.bundles.slice(0, 12).map(function (b) { return '<tr class="' + (b.status === 'TAMPERED' ? 'bad' : '') + '"><td><b>' + esc(b.case_id) + '</b></td><td>' + esc(T.day(b.sealed_at)) + '</td><td>' + b.items + '</td><td>' + A.bytes(b.bytes) + '</td><td>' + (b.last_check_at ? esc(T.ago(b.last_check_at)) : '<span class="sub">never</span>') + '</td><td>' + A.st(b.status === 'INTACT' ? 'ok' : b.status === 'TAMPERED' ? 'bad' : b.status === 'PARTIAL' ? 'warn' : 'off', b.status.charAt(0) + b.status.slice(1).toLowerCase()) + (b.hold ? ' ' + A.st('info', 'Hold') : '') + '</td></tr>'; }).join('') + '</tbody></table>' : T.empty('archive', 'Nothing archived yet', 'Cases appear here when the Court closes them')) +
+                (ar.waiting ? '<p class="sub" style="margin-top:8px">' + ar.waiting + ' closed or disposed case(s) are waiting for the Court to seal them.</p>' : '');
+            $('test').innerHTML = d.test_users.length ? '<table class="ad-tbl"><thead><tr><th></th><th>Account</th><th>Role</th><th>Status</th><th>Created</th></tr></thead><tbody>' + d.test_users.map(function (u) { return '<tr><td><input type="checkbox" class="ad-cb" data-id="' + u.id + '"' + (sel[u.id] ? ' checked' : '') + '></td><td><div class="ad-who">' + A.avatar(u.full_name, u.role) + '<div><b>' + esc(u.full_name) + '</b><small>' + esc(u.email || '') + '</small></div></div></td><td>' + A.chip(u.role) + '</td><td>' + (u.is_active ? A.st('ok', 'Active') : A.st('off', 'Deactivated')) + (u.account_type === 'test' ? ' ' + A.st('warn', 'test flag') : '') + '</td><td>' + esc(T.day(u.created_at)) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="ad-allgood" style="margin:0"><i data-lucide="sparkles"></i> No test accounts. The user list is clean.</div>';
+            $('tcN').textContent = d.test_cases.length;
+            $('tcases').innerHTML = d.test_cases.length ? d.test_cases.map(function (c) { return '<div class="ad-evt"><div class="ic warn"><i data-lucide="folder"></i></div><div><b>' + esc(c.case_number) + ': ' + esc(c.title) + '</b><span>Status ' + esc(c.status || 'n/a') + '. Review it with the Investigator who owns it. Cases are not deleted from this page.</span></div></div>'; }).join('') : '<div style="font-size:.8rem;color:#5a6a80">None found.</div>';
+            T.icons(); syncBtns();
+            document.querySelectorAll('.ad-cb').forEach(function (cb) { cb.onchange = function () { if (cb.checked) sel[cb.getAttribute('data-id')] = 1; else delete sel[cb.getAttribute('data-id')]; syncBtns(); }; });
+        }
+        $('deact').onclick = function () { clean('deactivate'); }; $('del').onclick = function () { clean('delete'); };
+        document.addEventListener('DOMContentLoaded', function () { if (!T.guard()) return; load(); });
+
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>

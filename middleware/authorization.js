@@ -67,6 +67,13 @@ const ROLE_DASHBOARD = {
  */
 const PROTECTED_PAGES = {
   'admin.html': ['admin'],
+  'admin-workstation.html': ['admin'],
+  'admin-users.html': ['admin'],
+  'admin-roles.html': ['admin'],
+  'admin-activity.html': ['admin'],
+  'admin-security.html': ['admin'],
+  'admin-data.html': ['admin'],
+  'admin-settings.html': ['admin'],
   'dashboard-public.html': ['public_viewer'],
   'dashboard-investigator.html': ['investigator'],
   'dashboard-analyst.html': ['forensic_analyst'],
