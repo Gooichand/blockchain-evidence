@@ -2,6 +2,13 @@
    Investigator -> (transfer, accepted by manager) -> manager -> (transfer, accepted by analyst). */
 (function () {
     'use strict';
+    window.LegalVerdicts = {
+        ADMISSIBLE: { label: 'Admissible', pill: 'pill-ok' },
+        ADMISSIBLE_WITH_CONDITIONS: { label: 'Admissible with conditions', pill: 'pill-wait' },
+        NOT_ADMISSIBLE: { label: 'Not admissible', pill: 'pill-danger' },
+        NEEDS_MORE_INFORMATION: { label: 'Needs more information', pill: 'pill-info' },
+        VERIFIED: { label: 'Reviewed', pill: 'pill-mute' }
+    };
     const api = () => window.apiClient;
     const opts = { skipWalletAuth: true };
     const $ = (id) => document.getElementById(id);
@@ -11,7 +18,7 @@
 
     let evidence = [];
     let incoming = [], outgoing = [];
-    let analysts = [];
+    let analysts = [], legals = [], opinions = [];
     let search = '';
 
     function toast(msg, type) {
@@ -48,22 +55,22 @@
             const e = byId(t.evidence_id) || {};
             return `<div class="cu-transfer">
                 <div class="cu-tr-top"><b>${esc(titleOf(t.evidence_id))}</b><span class="pill pill-wait">Awaiting you</span></div>
-                <div class="cu-tr-meta">From ${esc(t.from_name || 'Investigator')} &middot; ${esc(when(t.created_at))}${e.case_id ? ' &middot; Case ' + esc(e.case_id) : ''}${e.hash ? ' &middot; <span class="mono">' + esc(String(e.hash).slice(0, 14)) + '...</span>' : ''}</div>
+                <div class="cu-tr-meta">From ${esc(t.from_name || 'sender')} &middot; ${esc(when(t.created_at))}${e.case_id ? ' &middot; Case ' + esc(e.case_id) : ''}${e.hash ? ' &middot; <span class="mono">' + esc(String(e.hash).slice(0, 14)) + '...</span>' : ''}</div>
                 <div class="cu-tr-reason">${esc(t.reason || '')}</div>
                 <div class="cu-tr-actions">
                     <button class="mgr-act alt" type="button" data-verify="${esc(t.evidence_id)}"><i data-lucide="search"></i> Verify hash</button>
                     <button class="mgr-act" type="button" data-accept="${esc(t.id)}"><i data-lucide="check"></i> Accept custody</button>
                     <button class="mgr-act alt" type="button" data-decline="${esc(t.id)}"><i data-lucide="x"></i> Decline</button>
                 </div></div>`;
-        }).join('') : empty('inbox', 'Nothing waiting', 'New handovers from Investigators show up here');
+        }).join('') : empty('inbox', 'Nothing waiting', 'Handovers from Investigators, and returns from Analysts and Legal, show up here');
 
         $('passedList').innerHTML = outgoing.length ? outgoing.slice(0, 10).map(t => {
             const cls = { pending: 'pill-wait', accepted: 'pill-ok', declined: 'pill-danger' }[t.status] || 'pill-mute';
-            const txt = { pending: 'Awaiting analyst', accepted: 'Accepted', declined: 'Declined' }[t.status] || t.status;
+            const txt = { pending: 'Awaiting recipient', accepted: 'Accepted', declined: 'Declined' }[t.status] || t.status;
             return `<div class="cu-transfer"><div class="cu-tr-top"><b>${esc(titleOf(t.evidence_id))}</b><span class="pill ${cls}">${esc(txt)}</span></div>
-                <div class="cu-tr-meta">To ${esc(t.to_name || 'Analyst')} &middot; ${esc(when(t.created_at))}</div>
+                <div class="cu-tr-meta">To ${esc(t.to_name || 'recipient')} &middot; ${esc(when(t.created_at))}</div>
                 <div class="cu-tr-reason">${esc(t.reason || '')}</div></div>`;
-        }).join('') : empty('send', 'Nothing passed on yet', 'Items you hand to Analysts are tracked here');
+        }).join('') : empty('send', 'Nothing passed on yet', 'Items you hand to Analysts and Legal Professionals are tracked here');
 
         const f = search;
         const items = mine.map(byId).filter(Boolean).filter(e => !f || [e.title, e.file_name, e.case_id, e.hash, e.id].some(v => v && String(v).toLowerCase().includes(f)));
@@ -71,9 +78,11 @@
         $('evidenceList').innerHTML = items.length ? items.map(e => {
             const ok = e.blockchain_verified || e.blockchain_tx_hash;
             const busy = openIds.has(String(e.id));
+            const lop = opinions.find(o => String(o.evidence_id) === String(e.id));
+            const lv = lop ? (window.LegalVerdicts[lop.action] || window.LegalVerdicts.VERIFIED) : null;
             return `<div class="evidence-card">
                 <div class="evidence-header"><h3>${esc(e.title || e.file_name || 'Untitled')}</h3>
-                    <span class="pill ${ok ? 'pill-ok' : 'pill-wait'}">${ok ? 'Anchored' : 'Pending'}</span></div>
+                    <span>${lv ? `<span class="pill ${lv.pill}">Legal: ${esc(lv.label)}</span> ` : ''}<span class="pill ${ok ? 'pill-ok' : 'pill-wait'}">${ok ? 'Anchored' : 'Pending'}</span></span></div>
                 <div class="evidence-meta">
                     <p><strong>Case:</strong> ${esc(e.case_id || 'N/A')}</p><p><strong>Type:</strong> ${esc(e.type || e.file_type || 'Unknown')}</p>
                     <p><strong>ID:</strong> ${esc(e.id)}</p><p><strong>Hash:</strong> ${e.hash ? esc(String(e.hash).slice(0, 16)) + '...' : 'N/A'}</p>
@@ -81,7 +90,8 @@
                 <div class="evidence-actions">
                     <button class="btn btn-secondary btn-sm" type="button" data-verify="${esc(e.id)}"><i data-lucide="search"></i> Verify hash</button>
                     <a class="btn btn-secondary btn-sm" href="custody-ledger.html?id=${encodeURIComponent(e.id)}"><i data-lucide="link"></i> Custody trail</a>
-                    <button class="btn btn-primary btn-sm" type="button" data-pass="${esc(e.id)}" ${busy ? 'disabled title="A handover is already pending"' : ''}><i data-lucide="send"></i> ${busy ? 'Handover pending' : 'Pass to Analyst'}</button>
+                    <button class="btn btn-primary btn-sm" type="button" data-pass="${esc(e.id)}" ${busy ? 'disabled title="A handover is already pending"' : ''}><i data-lucide="send"></i> ${busy ? 'Handover pending' : 'Pass on'}</button>
+                    ${lop ? `<button class="btn btn-secondary btn-sm" type="button" data-legal="${esc(e.id)}"><i data-lucide="scale"></i> Legal report</button>` : ''}
                 </div></div>`;
         }).join('') : empty('package-check', mine.length ? 'No matches' : 'No evidence in your custody', mine.length ? 'Try a different search' : 'Accept a handover from an Investigator and it appears here');
         bind();
@@ -93,6 +103,7 @@
         document.querySelectorAll('[data-decline]').forEach(b => b.onclick = () => respond(b.dataset.decline, 'decline'));
         document.querySelectorAll('[data-verify]').forEach(b => b.onclick = () => verify(b.dataset.verify));
         document.querySelectorAll('[data-pass]').forEach(b => b.onclick = () => openPass(b.dataset.pass));
+        document.querySelectorAll('[data-legal]').forEach(b => b.onclick = () => openLegal(b.dataset.legal));
     }
 
     async function respond(id, action) {
@@ -112,13 +123,34 @@
         } catch (e) { toast('Verification failed: ' + esc(e.message || e), 'error'); }
     }
 
+    function recipientsFor(target) { return target === 'legal' ? legals : analysts; }
+    function fillWho() {
+        const target = $('passTarget').value;
+        $('passWhoLabel').textContent = target === 'legal' ? 'Legal Professional' : 'Analyst';
+        $('passAnalyst').innerHTML = '<option value="">Select...</option>' + recipientsFor(target).map(a => `<option value="${esc(a.user)}">${esc(a.name)}</option>`).join('');
+        const e = byId($('passModal').dataset.evidence);
+        const sameCase = e && e.case_id != null && e.case_id !== '' ? caseItems(e.case_id) : [];
+        $('passCaseRow').hidden = !(target === 'legal' && sameCase.length > 1);
+        $('passCaseTxt').textContent = `Send the whole case file (${sameCase.length} items in my custody for case ${e ? e.case_id : ''})`;
+        $('passReason').placeholder = target === 'legal'
+            ? 'What should be examined? Admissibility, certificate, privacy, filing deadline. The analyst report goes with the case file.'
+            : 'What should be examined? Priority, deadline, anything the analyst must know.';
+    }
+    /* Items of one case that are in my custody and not already out with someone. */
+    function caseItems(caseId) {
+        const pendingOut = new Set(outgoing.filter(t => t.status === 'pending').map(t => String(t.evidence_id)));
+        return custodyIds().map(byId).filter(x => x && String(x.case_id) === String(caseId) && !pendingOut.has(String(x.id)));
+    }
+
     function openPass(id) {
         const e = byId(id);
         if (!e) return;
         $('passModal').dataset.evidence = id;
         $('passItem').innerHTML = `<b>${esc(e.title || e.file_name || 'Untitled')}</b><span>#${esc(e.id)} &middot; Case ${esc(e.case_id || 'N/A')}</span>`;
-        $('passAnalyst').innerHTML = '<option value="">Select analyst...</option>' + analysts.map(a => `<option value="${esc(a.user)}">${esc(a.name)}</option>`).join('');
+        $('passTarget').value = 'analyst';
+        $('passCase').checked = true;
         $('passReason').value = '';
+        fillWho();
         $('passModal').classList.add('active');
         icons();
     }
@@ -127,20 +159,47 @@
     async function submitPass(ev) {
         ev.preventDefault();
         const id = $('passModal').dataset.evidence;
+        const target = $('passTarget').value;
+        const e = byId(id);
+        let ids = [id];
+        if (target === 'legal' && !$('passCaseRow').hidden && $('passCase').checked && e) {
+            ids = caseItems(e.case_id).map(x => String(x.id));
+            if (!ids.includes(String(id))) ids.unshift(String(id));
+        }
         const btn = $('passSubmit');
         btn.disabled = true;
+        let done = 0;
         try {
-            await api().post('/evidence/' + encodeURIComponent(id) + '/transfer', { to_user: $('passAnalyst').value, reason: $('passReason').value.trim() }, opts);
+            const reason = (target === 'legal' && ids.length > 1 ? 'Case file for legal examination (' + ids.length + ' items). ' : '') + $('passReason').value.trim();
+            for (const eid of ids) {
+                await api().post('/evidence/' + encodeURIComponent(eid) + '/transfer', { to_user: $('passAnalyst').value, reason }, opts);
+                done++;
+            }
             closePass();
-            toast('Passed to analyst. Waiting for them to accept.');
+            toast((done > 1 ? done + ' items passed' : 'Passed') + (target === 'legal' ? ' to the Legal Professional.' : ' to the analyst.') + ' Waiting for them to accept.');
             await load();
-        } catch (e) { toast(esc(e.message || 'Handover failed'), 'error'); }
+        } catch (err) {
+            toast((done ? done + ' passed, then stopped: ' : '') + esc(err.message || 'Handover failed'), 'error');
+            if (done) await load();
+        }
         btn.disabled = false;
+    }
+
+    function openLegal(id) {
+        const e = byId(id);
+        const list = opinions.filter(o => String(o.evidence_id) === String(id));
+        $('legalBody').innerHTML = `<div class="pass-item"><b>${esc(e ? (e.title || e.file_name || 'Untitled') : 'Evidence #' + id)}</b><span>#${esc(id)} &middot; Case ${esc(e ? e.case_id || 'N/A' : 'N/A')}</span></div>` +
+            (list.length ? list.map(o => { const v = window.LegalVerdicts[o.action] || window.LegalVerdicts.VERIFIED;
+                return `<div class="cu-transfer"><div class="cu-tr-top"><b>${esc(v.label)}</b><span class="pill ${v.pill}">${esc(when(o.created_at))}</span></div>
+                    <div class="cu-tr-reason" style="white-space:pre-wrap">${esc(o.opinion)}</div></div>`; }).join('') : empty('scale', 'No legal report', 'None issued for this item yet'));
+        $('legalModal').classList.add('active');
+        icons();
     }
 
     async function load() {
         try {
-            const [ev, tr] = await Promise.all([api().get('/evidence'), api().get('/transfers/mine', opts)]);
+            const [ev, tr, op] = await Promise.all([api().get('/evidence'), api().get('/transfers/mine', opts), api().get('/legal/opinions', opts).catch(() => ({ opinions: [] }))]);
+            opinions = op.opinions || [];
             evidence = ev.data || ev.evidence || [];
             incoming = tr.incoming || [];
             outgoing = tr.outgoing || [];
@@ -157,12 +216,15 @@
         $('refreshBtn').addEventListener('click', load);
         $('passForm').addEventListener('submit', submitPass);
         $('passClose').addEventListener('click', closePass);
+        $('passTarget').addEventListener('change', fillWho);
+        $('legalClose').addEventListener('click', () => $('legalModal').classList.remove('active'));
         $('passCancel').addEventListener('click', closePass);
         icons();
         try {
             const r = await api().get('/transfers/recipients', opts);
             analysts = (r.recipients || []).filter(u => u.role === 'forensic_analyst');
-        } catch (e) { analysts = []; }
+            legals = (r.recipients || []).filter(u => u.role === 'legal_professional');
+        } catch (e) { analysts = []; legals = []; }
         await load();
     });
 })();

@@ -46,24 +46,24 @@
             <div class="fs-sep"><i data-lucide="chevron-right"></i></div>
             <div class="fs now"><span class="fs-n"><i data-lucide="inbox"></i></span><div><b>2. You receive</b><span>Check the hash, then accept custody</span></div></div>
             <div class="fs-sep"><i data-lucide="chevron-right"></i></div>
-            <div class="fs"><span class="fs-n"><i data-lucide="send"></i></span><div><b>3. Pass to Analyst</b><span>Hand it over with instructions</span></div></div>
+            <div class="fs"><span class="fs-n"><i data-lucide="send"></i></span><div><b>3. Pass on</b><span>To an Analyst or a Legal Professional</span></div></div>
             <div class="fs-sep"><i data-lucide="chevron-right"></i></div>
-            <div class="fs"><span class="fs-n"><i data-lucide="microscope"></i></span><div><b>4. Analyst examines</b><span>Investigator is notified at each step</span></div></div>
+            <div class="fs"><span class="fs-n"><i data-lucide="microscope"></i></span><div><b>4. Examined and returned</b><span>Analyst report or legal report comes back to you</span></div></div>
         </div>
 
         <div class="mgr-grid" id="inventory">
             <div class="mgr-stack">
                 <div class="card">
                     <div class="card-header">
-                        <h2><i data-lucide="inbox" style="width:17px;height:17px"></i> Incoming: from Investigators and returned by Analysts</h2>
-                        <p>Accept to take custody. Analysts return examined evidence here only.</p>
+                        <h2><i data-lucide="inbox" style="width:17px;height:17px"></i> Incoming: from Investigators, Analysts and Legal</h2>
+                        <p>Accept to take custody. Analysts and Legal Professionals return examined evidence here.</p>
                     </div>
                     <div class="card-body" id="incomingList"><div class="mgr-loading"><div class="spinner"></div><p>Loading...</p></div></div>
                 </div>
                 <div class="card">
                     <div class="card-header">
-                        <h2><i data-lucide="send" style="width:17px;height:17px"></i> Passed to Analysts</h2>
-                        <p>Handovers you started and their status</p>
+                        <h2><i data-lucide="send" style="width:17px;height:17px"></i> Passed on</h2>
+                        <p>Handovers to Analysts and Legal Professionals, and their status</p>
                     </div>
                     <div class="card-body" id="passedList"><div class="mgr-loading"><div class="spinner"></div><p>Loading...</p></div></div>
                 </div>
@@ -87,21 +87,35 @@
     <div id="passModal" class="modal">
         <div class="modal-content">
             <div class="modal-header">
-                <h2><i data-lucide="send" style="width:18px;height:18px"></i> Pass to Analyst</h2>
+                <h2><i data-lucide="send" style="width:18px;height:18px"></i> Pass on</h2>
                 <button class="modal-close" type="button" id="passClose">&times;</button>
             </div>
             <form id="passForm" class="modal-body">
                 <div class="pass-item" id="passItem"></div>
-                <div class="form-group"><label for="passAnalyst"><i data-lucide="microscope"></i> Analyst *</label>
-                    <select id="passAnalyst" class="form-control" required><option value="">Select analyst...</option></select></div>
-                <div class="form-group"><label for="passReason"><i data-lucide="file-text"></i> Examination instructions *</label>
+                <div class="form-group"><label for="passTarget"><i data-lucide="route"></i> Send to *</label>
+                    <select id="passTarget" class="form-control"><option value="analyst">Forensic Analyst (technical examination)</option><option value="legal">Legal Professional (legal examination)</option></select></div>
+                <div class="form-group"><label for="passAnalyst"><i data-lucide="user-check"></i> <span id="passWhoLabel">Analyst</span> *</label>
+                    <select id="passAnalyst" class="form-control" required><option value="">Select...</option></select></div>
+                <div class="form-group" id="passCaseRow" hidden><label style="font-weight:600"><input type="checkbox" id="passCase" checked> <span id="passCaseTxt">Send the whole case file</span></label></div>
+                <div class="form-group"><label for="passReason"><i data-lucide="file-text"></i> Instructions *</label>
                     <textarea id="passReason" class="form-control" rows="3" placeholder="What should be examined? Priority, deadline, anything the analyst must know." required></textarea></div>
-                <div class="pass-note"><i data-lucide="info"></i><span>The analyst must accept before custody changes. The handover is written to the custody chain.</span></div>
+                <div class="pass-note"><i data-lucide="info"></i><span>The recipient must accept before custody changes. The handover is written to the custody chain.</span></div>
                 <div class="form-actions" style="display:flex;gap:10px;justify-content:flex-end">
                     <button type="button" class="btn btn-secondary btn-sm" id="passCancel">Cancel</button>
-                    <button type="submit" class="btn btn-success" id="passSubmit"><i data-lucide="send"></i> Pass to Analyst</button>
+                    <button type="submit" class="btn btn-success" id="passSubmit"><i data-lucide="send"></i> Pass on</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Legal report -->
+    <div id="legalModal" class="modal">
+        <div class="modal-content" style="max-width:640px">
+            <div class="modal-header">
+                <h2><i data-lucide="scale" style="width:18px;height:18px"></i> Legal report</h2>
+                <button class="modal-close" type="button" id="legalClose">&times;</button>
+            </div>
+            <div class="modal-body" id="legalBody"></div>
         </div>
     </div>
 
