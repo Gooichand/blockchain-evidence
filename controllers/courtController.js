@@ -27,9 +27,17 @@ const TYPES = {
   HEARING: { kind: 'hearing', label: 'Hearing', action: 'court_hearing_scheduled', notify: true },
   HEARING_OUTCOME: { kind: 'outcome', label: 'Hearing outcome', action: 'court_hearing_outcome', notify: true },
   EXHIBIT: { kind: 'exhibit', label: 'Exhibit marked', action: 'court_exhibit_marked', notify: true },
+  JUDGMENT: { kind: 'order', label: 'Judgment', action: 'court_order_issued', notify: true },
+  BAIL_ORDER: { kind: 'order', label: 'Bail / bond order', action: 'court_order_issued', notify: true },
+  SERVICE_RETURN: { kind: 'service', label: 'Service return', action: 'court_service_recorded', notify: false },
+  REGISTER_ENTRY: { kind: 'register', label: 'Register entry', action: 'court_register_entry', notify: false },
+  COMPLIANCE: { kind: 'compliance', label: 'Compliance report', action: 'court_order_complied', notify: false, reserved: true },
   CERTIFIED_COPY: { kind: 'copy', label: 'Certified copy', action: 'court_copy_certified', notify: false },
 };
 const OUTCOMES = ['HELD', 'ADJOURNED', 'CONCLUDED', 'CANCELLED'];
+const SERVICE_STATES = ['SERVED', 'NOT_SERVED', 'REFUSED', 'EVADING', 'APPEARED'];
+const COMPLIANCE_STATES = ['COMPLIED', 'PARTIAL', 'UNABLE'];
+const REGISTERS = ['BAIL', 'MISC'];
 
 const pad = (n, w) => String(n).padStart(w, '0');
 const yearOf = (d) => new Date(d || Date.now()).getFullYear();
@@ -65,6 +73,8 @@ function parseRecord(row) {
     exhibit_no: c.exhibitNo || null,
     copy_of: c.copyOf != null ? c.copyOf : null,
     digest: c.digest || null,
+    party: c.party || null,
+    amount: c.amount || null,
   });
 }
 
@@ -151,6 +161,16 @@ const issueCourtRecord = async (req, res) => {
       if (!OUTCOMES.includes(String(b.outcome || '').toUpperCase())) return res.status(400).json({ success: false, error: 'Unknown hearing outcome' });
       if (b.nextAt && isNaN(new Date(b.nextAt).getTime())) return res.status(400).json({ success: false, error: 'Invalid next hearing date' });
     }
+    if (meta.reserved) return res.status(400).json({ success: false, error: 'This record type is written through its own endpoint' });
+    if (meta.kind === 'service') {
+      if (b.refId == null || b.refId === '') return res.status(400).json({ success: false, error: 'refId (the summons) is required' });
+      if (!SERVICE_STATES.includes(String(b.outcome || '').toUpperCase())) return res.status(400).json({ success: false, error: 'Unknown service status' });
+    }
+    if (meta.kind === 'register') {
+      if (!REGISTERS.includes(String(b.outcome || '').toUpperCase())) return res.status(400).json({ success: false, error: 'Unknown register' });
+      if (!title) return res.status(400).json({ success: false, error: 'A party or subject is required' });
+      if (b.nextAt && isNaN(new Date(b.nextAt).getTime())) return res.status(400).json({ success: false, error: 'Invalid due date' });
+    }
     if (meta.kind === 'exhibit' && !String(b.exhibitNo || '').trim()) return res.status(400).json({ success: false, error: 'An exhibit number is required' });
 
     const identity = resolveIdentity(req);
@@ -175,6 +195,8 @@ const issueCourtRecord = async (req, res) => {
     if (b.exhibitNo) content.exhibitNo = String(b.exhibitNo).slice(0, 40);
     if (b.copyOf != null && b.copyOf !== '') content.copyOf = b.copyOf;
     if (b.digest) content.digest = String(b.digest).slice(0, 128);
+    if (b.party) content.party = String(b.party).slice(0, 120);
+    if (b.amount) content.amount = String(b.amount).slice(0, 40);
 
     const { data: row, error } = (await supabase
       .from('court_orders')
@@ -324,4 +346,39 @@ const listRecords = async (req, res) => {
   }
 };
 
-module.exports = { issueCourtOrder, issueCourtRecord, getOverview, getCaseFile, listRecords, parseRecord, withDocketNumbers, TYPES, OUTCOMES, COURT_ROLES };
+/**
+ * POST /api/court/comply { refId, status, text }
+ * The Evidence Manager reports on an order addressed to them: complied, partly, unable.
+ */
+const complyOrder = async (req, res) => {
+  try {
+    const b = req.body || {};
+    const status = String(b.status || '').toUpperCase();
+    const text = String(b.text || '').trim();
+    if (b.refId == null || b.refId === '') return res.status(400).json({ success: false, error: 'refId (the order) is required' });
+    if (!COMPLIANCE_STATES.includes(status)) return res.status(400).json({ success: false, error: 'Unknown compliance status' });
+    if (!text) return res.status(400).json({ success: false, error: 'Say what was done' });
+    if (text.length > 5000) return res.status(400).json({ success: false, error: 'text is too long (max 5000 characters)' });
+    const identity = resolveIdentity(req);
+    if (!identity) return res.status(401).json({ success: false, error: 'Authentication required' });
+    const { data: orderRow } = (await supabase.from('court_orders').select('*').eq('id', b.refId).maybeSingle()) || {};
+    if (!orderRow || parseRecord(orderRow).kind !== 'order') return res.status(404).json({ success: false, error: 'Order not found' });
+    const content = { v: 1, title: 'Compliance: ' + (parseRecord(orderRow).title), text, refId: orderRow.id, outcome: status };
+    const { data: row, error } = (await supabase.from('court_orders').insert({
+      case_id: orderRow.case_id, order_type: 'COMPLIANCE', order_content: JSON.stringify(content), created_by: identity.display,
+    }).select().single()) || {};
+    if (error) throw error;
+    await supabase.from('activity_logs').insert({
+      user_id: identity.display, action: 'court_order_complied',
+      details: JSON.stringify({ case_id: orderRow.case_id, record_id: row.id, order_id: orderRow.id, status }),
+      timestamp: new Date().toISOString(),
+    });
+    res.json({ success: true, record: parseRecord(row) });
+  } catch (e) {
+    console.error('court comply error:', e);
+    res.status(500).json({ success: false, error: 'Could not record compliance' });
+  }
+};
+
+module.exports = {
+  complyOrder, issueCourtOrder, issueCourtRecord, getOverview, getCaseFile, listRecords, parseRecord, withDocketNumbers, TYPES, OUTCOMES, COURT_ROLES };

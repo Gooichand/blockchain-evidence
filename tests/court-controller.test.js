@@ -28,7 +28,7 @@ jest.mock('../config', () => {
 });
 
 const { __tables } = require('../config');
-const { issueCourtRecord, getOverview, listRecords, parseRecord, withDocketNumbers } = require('../controllers/courtController');
+const { issueCourtRecord, complyOrder, getOverview, listRecords, parseRecord, withDocketNumbers } = require('../controllers/courtController');
 
 const call = (fn, req) => new Promise((resolve) => {
   const res = { json: (b) => resolve({ code: 200, body: b }), status(c) { return { json: (b) => resolve({ code: c, body: b }) }; } };
@@ -99,5 +99,44 @@ describe('court records', () => {
     const r = await call(listRecords, { query: { case_id: 'CASE-1' } });
     expect(r.body.records).toHaveLength(1);
     expect((await call(listRecords, { query: { case_id: 'OTHER' } })).body.records).toHaveLength(0);
+  });
+
+  test('service returns need a summons and a known status', async () => {
+    const sm = await call(issueCourtRecord, { body: { caseId: 1, type: 'SUMMONS', text: 'Appear.' } });
+    const id = sm.body.record.id;
+    expect((await call(issueCourtRecord, { body: { caseId: 1, type: 'SERVICE_RETURN', text: 'x', outcome: 'SERVED' } })).code).toBe(400);
+    expect((await call(issueCourtRecord, { body: { caseId: 1, type: 'SERVICE_RETURN', text: 'x', refId: id, outcome: 'LOST' } })).code).toBe(400);
+    const ok = await call(issueCourtRecord, { body: { caseId: 1, type: 'SERVICE_RETURN', text: 'Served in person', refId: id, outcome: 'SERVED', notifyManager: false } });
+    expect(ok.body.record.kind).toBe('service');
+    expect(ok.body.record.outcome).toBe('SERVED');
+    expect(__tables.activity_logs.some((l) => l.action === 'court_service_recorded')).toBe(true);
+  });
+
+  test('register entries need a known register and a subject', async () => {
+    expect((await call(issueCourtRecord, { body: { caseId: 1, type: 'REGISTER_ENTRY', title: 'x', text: 'y', outcome: 'NOPE' } })).code).toBe(400);
+    expect((await call(issueCourtRecord, { body: { caseId: 1, type: 'REGISTER_ENTRY', text: 'y', outcome: 'BAIL' } })).code).toBe(400);
+    const ok = await call(issueCourtRecord, { body: { caseId: 1, type: 'REGISTER_ENTRY', title: 'Fake Accused', text: 'Bond', outcome: 'BAIL', amount: 'Rs. 50,000', nextAt: new Date(Date.now() + 864e5).toISOString() } });
+    expect(ok.body.record.kind).toBe('register');
+    expect(ok.body.record.amount).toBe('Rs. 50,000');
+  });
+
+  test('compliance is written only through the comply endpoint', async () => {
+    expect((await call(issueCourtRecord, { body: { caseId: 1, type: 'COMPLIANCE', text: 'x' } })).code).toBe(400);
+    const o = await call(issueCourtRecord, { body: { caseId: 1, type: 'PRODUCTION_ORDER', text: 'Produce.' } });
+    const mgr = { user: { id: 9, role: 'evidence_manager', email: 'mgr@example.test' } };
+    expect((await call(complyOrder, Object.assign({ body: { refId: o.body.record.id, status: 'BAD', text: 'x' } }, mgr))).code).toBe(400);
+    expect((await call(complyOrder, Object.assign({ body: { refId: o.body.record.id, status: 'COMPLIED', text: '' } }, mgr))).code).toBe(400);
+    expect((await call(complyOrder, Object.assign({ body: { refId: 999, status: 'COMPLIED', text: 'done' } }, mgr))).code).toBe(404);
+    const ok = await call(complyOrder, Object.assign({ body: { refId: o.body.record.id, status: 'COMPLIED', text: 'Produced sealed.' } }, mgr));
+    expect(ok.body.record.kind).toBe('compliance');
+    expect(ok.body.record.ref_id).toBe(o.body.record.id);
+    expect(__tables.activity_logs.some((l) => l.action === 'court_order_complied')).toBe(true);
+  });
+
+  test('judgment and bail order are order records with order numbers', async () => {
+    const j = await call(issueCourtRecord, { body: { caseId: 1, type: 'JUDGMENT', text: 'Judgment text.' } });
+    const b = await call(issueCourtRecord, { body: { caseId: 1, type: 'BAIL_ORDER', text: 'Bail on bond.' } });
+    expect(j.body.record.ref_no).toMatch(/^ORD\//);
+    expect(b.body.record.kind).toBe('order');
   });
 });

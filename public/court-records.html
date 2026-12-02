@@ -86,6 +86,33 @@
             var ex = (m.byCase[k] || []).filter(function (r) { return r.kind === 'exhibit'; });
             return ex.length ? '<table class="ct-reg"><thead><tr><th>Exhibit</th><th>Item</th><th>SHA-256</th><th>Marked</th></tr></thead><tbody>' + ex.map(function (r) { var e = m.evById[String(r.evidence_id)] || {}; return '<tr><td><span class="pill pill-wait">' + esc(r.exhibit_no) + '</span></td><td><b>' + esc(T.evTitle(e)) + '</b></td><td class="mono">' + esc(String(e.hash || 'N/A').slice(0, 24)) + '...</td><td>' + esc(T.day(r.created_at)) + '</td></tr>'; }).join('') + '</tbody></table>' : T.empty('tag', 'No exhibits marked', 'An order admitting evidence can mark an item as an exhibit.');
         }
+        function exItems(k) {
+            var c = m.caseById[k] || {}, seen = {};
+            return m.filings.filter(function (f) { return f.status === 'accepted' && (String(f.case_key) === String(c.id) || String(f.case_key) === k) && !seen[f.evidence_id] && (seen[f.evidence_id] = 1); });
+        }
+        function nextEx(k, pre) {
+            var n = (m.byCase[k] || []).filter(function (r) { return r.kind === 'exhibit' && String(r.exhibit_no || '').indexOf('Ex. ' + pre + '-') === 0; }).length;
+            return 'Ex. ' + pre + '-' + (n + 1);
+        }
+        function exForm(k) {
+            var items = exItems(k); if (!items.length) return '';
+            var marked = {}; (m.byCase[k] || []).forEach(function (r) { if (r.kind === 'exhibit') marked[String(r.evidence_id)] = r.exhibit_no; });
+            return '<div class="ct-exf"><h4 style="margin:0 0 4px;font-family:Georgia,serif"><i data-lucide="tag" style="width:16px;height:16px"></i> Mark an exhibit</h4><p class="sub" style="margin:0 0 10px">Pick an item from the case file. The number follows the side that produced it.</p>' +
+                '<div class="form-row"><div class="form-group"><label for="xEv">Item *</label><select id="xEv" class="form-control">' + items.map(function (f) { return '<option value="' + esc(f.evidence_id) + '">' + esc(T.evTitle(f.ev)) + (marked[String(f.evidence_id)] ? ' (' + esc(marked[String(f.evidence_id)]) + ')' : '') + '</option>'; }).join('') + '</select></div>' +
+                '<div class="form-group"><label for="xSide">Produced by *</label><select id="xSide" class="form-control"><option value="P">Prosecution (Ex. P)</option><option value="D">Defence (Ex. D)</option><option value="C">Court (Ex. C)</option></select></div>' +
+                '<div class="form-group"><label for="xNo">Exhibit no.</label><input id="xNo" class="form-control" readonly></div></div>' +
+                '<div class="form-group"><label for="xTx">Remarks</label><input id="xTx" class="form-control" placeholder="e.g. Proved through the analyst, hash verified in open court"></div>' +
+                '<button class="lg-btn" id="xGo" type="button"><i data-lucide="tag"></i> Mark as exhibit</button></div>';
+        }
+        function exWire(k) {
+            if (!$('xGo')) return;
+            var upd = function () { $('xNo').value = nextEx(k, $('xSide').value); }; $('xSide').onchange = upd; upd();
+            $('xGo').onclick = async function () {
+                var no = $('xNo').value, ev = $('xEv').value; $('xGo').disabled = true;
+                try { await T.post({ caseId: k, type: 'EXHIBIT', title: 'Marked as ' + no, text: $('xTx').value.trim() || 'Marked on the record.', exhibitNo: no, evidenceId: ev }); T.toast('Marked as <b>' + esc(no) + '</b>. The Evidence Manager has been told.'); m = T.model(await T.overview(true)); tab = 'ex'; detail(); }
+                catch (e) { T.toast(esc(e.message || 'Could not mark'), 'error'); $('xGo').disabled = false; }
+            };
+        }
         function paneItems(k) {
             var c = m.caseById[k] || {}, fs = m.filings.filter(function (f) { return f.status === 'accepted' && (String(f.case_key) === String(c.id) || String(f.case_key) === k); });
             return fs.length ? fs.map(function (f) {
@@ -116,11 +143,12 @@
             var c = m.caseById[sel] || {}, tabs = [['tl', 'history', 'Timeline'], ['items', 'package', 'Items and reports'], ['ex', 'tag', 'Exhibits'], ['cp', 'stamp', 'Certified copies']];
             $('detail').innerHTML = '<div class="au-panel"><div class="ph"><div><div class="ct-plate" style="margin-bottom:6px"><i></i> ' + esc(T.docketNo(m, sel) || 'Docket') + '</div><h3 style="font-size:1.3rem">' + esc(c.title || sel) + '</h3><p class="sub">' + esc(sel) + '</p></div>' +
                 '<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="lg-btn sm" href="court-orders.html?case=' + encodeURIComponent(sel) + '"><i data-lucide="gavel"></i> Issue order</a><a class="lg-btn sm alt" href="court-hearings.html?case=' + encodeURIComponent(sel) + '"><i data-lucide="calendar-plus"></i> List hearing</a><button class="lg-btn sm alt" id="sheet" type="button"><i data-lucide="printer"></i> Case sheet</button><a class="lg-btn sm alt" href="court-registry.html?tab=reg"><i data-lucide="undo-2"></i> Return to Manager</a></div></div>' + tracker(sel) +
-                '<div class="lg-tabs" style="margin-top:16px" id="ptabs">' + tabs.map(function (t) { return '<button class="lg-tab' + (t[0] === tab ? ' on' : '') + '" data-p="' + t[0] + '" type="button"><i data-lucide="' + t[1] + '"></i> ' + t[2] + '</button>'; }).join('') + '</div><div id="ppane">' + (tab === 'tl' ? paneTl(sel) : tab === 'items' ? paneItems(sel) : tab === 'ex' ? paneEx(sel) : paneCopies(sel)) + '</div></div>';
+                '<div class="lg-tabs" style="margin-top:16px" id="ptabs">' + tabs.map(function (t) { return '<button class="lg-tab' + (t[0] === tab ? ' on' : '') + '" data-p="' + t[0] + '" type="button"><i data-lucide="' + t[1] + '"></i> ' + t[2] + '</button>'; }).join('') + '</div><div id="ppane">' + (tab === 'tl' ? paneTl(sel) : tab === 'items' ? paneItems(sel) : tab === 'ex' ? paneEx(sel) + exForm(sel) : paneCopies(sel)) + '</div></div>';
             document.querySelectorAll('#ptabs .lg-tab').forEach(function (b) { b.onclick = function () { tab = b.dataset.p; detail(); }; });
             document.querySelectorAll('[data-file]').forEach(function (b) { b.onclick = function () { T.openFile(b.dataset.file); }; });
             document.querySelectorAll('[data-verify]').forEach(function (b) { b.onclick = function () { verify(+b.dataset.verify); }; });
             $('sheet').onclick = function () { sheet(sel); };
+            if (tab === 'ex') exWire(sel);
             T.icons();
         }
         document.addEventListener('DOMContentLoaded', async function () {

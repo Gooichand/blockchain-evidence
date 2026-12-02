@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registers | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <link rel="stylesheet" href="auditor-theme.css">
+    <link rel="stylesheet" href="court-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+<body class="mgr-page lg-page au-page ct-page">
+
+    <div class="container">
+        <div class="ct-hero slim" style="border-radius:24px;margin-top:6px">
+            <div class="container" style="max-width:none;padding:0 28px">
+                <div class="ct-copy">
+                    <div class="ct-plate"><i></i> Process and Registers</div>
+                    <h1>Registers of the Court</h1>
+                    <p>Track service of summons, bail and bonds, miscellaneous applications, and whether the Evidence Manager has complied with each order.</p>
+                </div>
+                <div class="ct-kpis" style="grid-template-columns:repeat(4,110px);margin:0">
+                    <div class="ct-kpi hot"><div class="k-l"><i data-lucide="mail-warning"></i> Unserved</div><b id="kUns">-</b></div>
+                    <div class="ct-kpi"><div class="k-l"><i data-lucide="hand-coins"></i> Bonds</div><b id="kBail">-</b></div>
+                    <div class="ct-kpi"><div class="k-l"><i data-lucide="hourglass"></i> Awaiting</div><b id="kAwait">-</b></div>
+                    <div class="ct-kpi"><div class="k-l"><i data-lucide="shield-check"></i> Complied</div><b id="kComp">-</b></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="lg-tabs" id="tabs">
+            <button class="lg-tab on" data-tab="serve" type="button"><i data-lucide="mailbox"></i> Summons and service</button>
+            <button class="lg-tab" data-tab="comp" type="button"><i data-lucide="clipboard-check"></i> Order compliance</button>
+            <button class="lg-tab" data-tab="BAIL" type="button"><i data-lucide="hand-coins"></i> Bail and bonds</button>
+            <button class="lg-tab" data-tab="MISC" type="button"><i data-lucide="book-marked"></i> Miscellaneous</button>
+        </div>
+        <div id="pane"></div>
+        <p class="lg-disc"><i data-lucide="info"></i><span id="disc"></span></p>
+    </div>
+
+    <script src="court-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.CourtTheme, $ = function (id) { return document.getElementById(id); }, esc = T.esc, m, tab = 'serve';
+        var SERVICE = { SERVED: ['pill-ok', 'Served'], APPEARED: ['pill-ok', 'Appeared'], NOT_SERVED: ['pill-wait', 'Not served'], REFUSED: ['pill-danger', 'Refused'], EVADING: ['pill-danger', 'Evading'] };
+        var COMPL = { COMPLIED: ['pill-ok', 'Complied'], PARTIAL: ['pill-wait', 'Partly complied'], UNABLE: ['pill-danger', 'Unable'] };
+        $('disc').textContent = T.DISCLAIMER;
+        function pill(map, k, none) { var x = map[k]; return x ? '<span class="pill ' + x[0] + '">' + x[1] + '</span>' : '<span class="pill pill-mute">' + none + '</span>'; }
+        function summonses() { return m.records.filter(function (r) { return r.type === 'SUMMONS'; }); }
+        function orders() { return m.records.filter(function (r) { return r.kind === 'order' && r.type !== 'SUMMONS'; }); }
+        function entries(reg) { return m.records.filter(function (r) { return r.kind === 'register' && r.outcome === reg; }); }
+        function kpis() {
+            $('kUns').textContent = summonses().filter(function (s) { var v = m.serv[String(s.id)]; return !v || (v.outcome !== 'SERVED' && v.outcome !== 'APPEARED'); }).length;
+            $('kBail').textContent = entries('BAIL').length;
+            var os = orders(); $('kAwait').textContent = os.filter(function (o) { return !m.compl[String(o.id)]; }).length;
+            $('kComp').textContent = os.filter(function (o) { var c = m.compl[String(o.id)]; return c && c.outcome === 'COMPLIED'; }).length;
+        }
+        function serve() {
+            var rows = summonses();
+            return '<div class="au-panel"><div class="ph"><div><h3><i data-lucide="mailbox"></i> Summons and notices</h3><p class="sub">Every summons issued, with the latest return of service.</p></div><a class="lg-btn sm" href="court-orders.html?type=SUMMONS"><i data-lucide="mail-plus"></i> Issue a summons</a></div>' +
+                (rows.length ? '<table class="ct-reg"><thead><tr><th>Order no.</th><th>Summons to</th><th>Case</th><th>Issued</th><th>Service</th><th></th></tr></thead><tbody>' + rows.map(function (r) {
+                    var v = m.serv[String(r.id)];
+                    return '<tr><td class="mono">' + esc(r.ref_no) + '</td><td><b>' + esc(r.title) + '</b></td><td>' + esc(r.case_id) + '</td><td>' + esc(T.when(r.created_at)) + '</td><td>' + pill(SERVICE, v && v.outcome, 'Not yet served') + (v ? '<div style="font-size:.72rem;color:#7a6330;margin-top:3px">' + esc(v.text) + '</div>' : '') + '</td>' +
+                        '<td><button class="lg-btn sm alt" type="button" data-serve="' + r.id + '"><i data-lucide="mailbox"></i> Record service</button></td></tr>';
+                }).join('') + '</tbody></table>' : T.empty('mailbox', 'No summons yet', 'Issue a summons and track its service here.')) + '</div>';
+        }
+        function comp() {
+            var rows = orders();
+            var n = { COMPLIED: 0, PARTIAL: 0, UNABLE: 0, AWAIT: 0 };
+            rows.forEach(function (o) { var c = m.compl[String(o.id)]; n[c ? c.outcome : 'AWAIT']++; });
+            var tot = rows.length || 1;
+            var bar = [['COMPLIED', '#1f9d55', 'Complied'], ['PARTIAL', '#f0a020', 'Partly'], ['UNABLE', '#c62b2b', 'Unable'], ['AWAIT', '#c9c3b3', 'Awaiting']].map(function (b) { return '<div title="' + b[2] + ' ' + n[b[0]] + '" style="flex:' + n[b[0]] + ';background:' + b[1] + ';min-width:' + (n[b[0]] ? 6 : 0) + 'px"></div>'; }).join('');
+            return '<div class="au-panel"><div class="ph"><div><h3><i data-lucide="clipboard-check"></i> Compliance with orders</h3><p class="sub">The Evidence Manager reports back on each order. Nothing here is the Court\'s own finding.</p></div></div>' +
+                '<div style="display:flex;height:14px;border-radius:8px;overflow:hidden;margin:6px 0 6px;background:#eee">' + bar + '</div>' +
+                '<div style="font-size:.76rem;color:#7a6330;margin-bottom:12px">' + n.COMPLIED + ' complied &middot; ' + n.PARTIAL + ' partly &middot; ' + n.UNABLE + ' unable &middot; ' + n.AWAIT + ' awaiting</div>' +
+                (rows.length ? '<table class="ct-reg"><thead><tr><th>Order no.</th><th>Order</th><th>Case</th><th>Issued</th><th>Compliance</th></tr></thead><tbody>' + rows.map(function (r) {
+                    var c = m.compl[String(r.id)], age = Math.round((Date.now() - new Date(r.created_at)) / 864e5);
+                    return '<tr><td class="mono">' + esc(r.ref_no) + '</td><td><b>' + esc(r.title) + '</b><div style="font-size:.72rem;color:#7a6330">' + esc(r.label) + '</div></td><td>' + esc(r.case_id) + '</td><td>' + esc(T.day(r.created_at)) + '</td><td>' + pill(COMPL, c && c.outcome, age > 7 ? 'Overdue, ' + age + 'd' : 'Awaiting') + (c ? '<div style="font-size:.72rem;color:#7a6330;margin-top:3px">' + esc(c.text) + ' <i>(' + esc(T.ago(c.created_at)) + ')</i></div>' : '') + '</td></tr>';
+                }).join('') + '</tbody></table>' : T.empty('clipboard-check', 'No orders yet', 'Orders appear here once issued.')) + '</div>';
+        }
+        function register(reg) {
+            var rows = entries(reg), bail = reg === 'BAIL', now = Date.now();
+            return '<div class="au-grid au-g2b" style="align-items:start"><div class="au-panel"><div class="ph"><div><h3><i data-lucide="' + (bail ? 'hand-coins' : 'book-marked') + '"></i> ' + (bail ? 'Bail and bond register' : 'Miscellaneous register') + '</h3><p class="sub">' + (bail ? 'Bonds and sureties on record, with the date each falls due.' : 'Applications and other entries not tied to an order.') + '</p></div><button class="lg-btn sm alt" type="button" id="csvBtn"><i data-lucide="download"></i> CSV</button></div>' +
+                (rows.length ? '<table class="ct-reg"><thead><tr><th>No.</th><th>' + (bail ? 'Accused / surety' : 'Subject') + '</th><th>Case</th>' + (bail ? '<th>Amount</th><th>Due</th>' : '<th>Party</th>') + '<th>Entered</th></tr></thead><tbody>' + rows.map(function (r) {
+                    var due = r.next_at && new Date(r.next_at) < now;
+                    return '<tr><td class="mono">' + (bail ? 'BND' : 'MSC') + '/' + String(r.id).padStart(4, '0') + '</td><td><b>' + esc(r.title) + '</b><div style="font-size:.72rem;color:#7a6330">' + esc(r.text) + '</div></td><td>' + esc(r.case_id) + '</td>' +
+                        (bail ? '<td>' + esc(r.amount || '-') + '</td><td>' + (r.next_at ? esc(T.day(r.next_at)) + (due ? ' <span class="pill pill-danger">Due</span>' : '') : '-') + '</td>' : '<td>' + esc(r.party || '-') + '</td>') + '<td>' + esc(T.day(r.created_at)) + '</td></tr>';
+                }).join('') + '</tbody></table>' : T.empty('book-marked', 'Nothing entered', 'Make the first entry on the right.')) + '</div>' +
+                '<div class="au-panel"><h3><i data-lucide="plus-circle"></i> New entry</h3><p class="sub">Entered in the court register and the audit trail.</p>' +
+                '<div class="form-group"><label for="rCase"><i data-lucide="folder"></i> Case *</label><select id="rCase" class="form-control">' + (m.d.cases || []).map(function (c) { return '<option value="' + esc(c.case_number) + '">' + esc(c.case_number + ' - ' + c.title) + '</option>'; }).join('') + '</select></div>' +
+                '<div class="form-group"><label for="rTitle">' + (bail ? 'Accused and surety *' : 'Subject *') + '</label><input id="rTitle" class="form-control" placeholder="' + (bail ? 'e.g. Fake Trader, surety: Sample Surety' : 'e.g. Application for copies') + '"></div>' +
+                (bail ? '<div class="form-row"><div class="form-group"><label for="rAmt">Bond amount</label><input id="rAmt" class="form-control" placeholder="Rs. 50,000"></div><div class="form-group"><label for="rDue">Due or expiry</label><input id="rDue" type="date" class="form-control"></div></div>' : '<div class="form-group"><label for="rParty">Party</label><input id="rParty" class="form-control" placeholder="Who filed it"></div>') +
+                '<div class="form-group"><label for="rText">Details *</label><textarea id="rText" class="form-control" rows="3" placeholder="' + (bail ? 'Conditions of the bond.' : 'What was filed and what was decided.') + '"></textarea></div>' +
+                '<button class="lg-btn" id="rGo" type="button"><i data-lucide="check"></i> Enter in the register</button></div></div>';
+        }
+        function draw() {
+            kpis();
+            $('pane').innerHTML = tab === 'serve' ? serve() : tab === 'comp' ? comp() : register(tab);
+            document.querySelectorAll('#tabs .lg-tab').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === tab); });
+            document.querySelectorAll('[data-serve]').forEach(function (b) { b.onclick = function () { service(+b.dataset.serve); }; });
+            if ($('rGo')) $('rGo').onclick = enter;
+            if ($('csvBtn')) $('csvBtn').onclick = function () { T.csv([['No.', 'Subject', 'Case', 'Party', 'Amount', 'Due', 'Entered', 'Details']].concat(entries(tab).map(function (r) { return [r.id, r.title, r.case_id, r.party, r.amount, r.next_at, r.created_at, r.text]; })), 'court-' + tab.toLowerCase() + '-register.csv'); };
+            T.icons();
+        }
+        function service(id) {
+            var r = m.records.filter(function (x) { return x.id === id; })[0];
+            T.drawer('<div class="ct-plate" style="margin:0 0 8px"><i></i> Process</div><h2>Record service</h2><p style="font-size:.82rem;color:#7a6330">' + esc(r.ref_no + ' - ' + r.title) + ' &middot; ' + esc(r.case_id) + '</p>' +
+                '<div class="form-group"><label for="sSt">Result *</label><select id="sSt" class="form-control"><option value="SERVED">Served</option><option value="APPEARED">Appeared in person</option><option value="NOT_SERVED">Not served (try again)</option><option value="REFUSED">Refused to accept</option><option value="EVADING">Evading service</option></select></div>' +
+                '<div class="form-group"><label for="sTx">Return of service *</label><textarea id="sTx" class="form-control" rows="4" placeholder="How, where and when the summons was served, and who received it."></textarea></div><button class="lg-btn" id="sGo" type="button"><i data-lucide="check"></i> Record</button>');
+            $('sGo').onclick = async function () {
+                var tx = $('sTx').value.trim(); if (!tx) { T.toast('Write the return of service', 'error'); return; }
+                $('sGo').disabled = true;
+                try { await T.post({ caseId: r.case_id, type: 'SERVICE_RETURN', title: 'Service: ' + r.title, text: tx, refId: r.id, outcome: $('sSt').value }); document.getElementById('ctDrawer').classList.remove('active'); T.toast('Return of service recorded.'); await reload(); }
+                catch (e) { T.toast(esc(e.message || 'Could not save'), 'error'); $('sGo').disabled = false; }
+            };
+        }
+        async function enter() {
+            var t = $('rTitle').value.trim(), tx = $('rText').value.trim(), bail = tab === 'BAIL';
+            if (!t || !tx) { T.toast('Add the subject and details', 'error'); return; }
+            $('rGo').disabled = true;
+            try {
+                await T.post({ caseId: $('rCase').value, type: 'REGISTER_ENTRY', title: t, text: tx, outcome: tab, party: bail ? undefined : $('rParty').value.trim() || undefined, amount: bail ? $('rAmt').value.trim() || undefined : undefined, nextAt: bail && $('rDue').value ? new Date($('rDue').value).toISOString() : undefined, notifyManager: false });
+                T.toast('Entered in the register.'); await reload();
+            } catch (e) { T.toast(esc(e.message || 'Could not save'), 'error'); $('rGo').disabled = false; }
+        }
+        async function reload() { m = T.model(await T.overview(true)); draw(); }
+        document.addEventListener('DOMContentLoaded', async function () {
+            if (!T.guard()) return;
+            try { m = T.model(await T.overview(true)); } catch (e) { $('pane').innerHTML = T.empty('alert-circle', 'Could not load', esc(e.message || e)); T.icons(); return; }
+            document.querySelectorAll('#tabs .lg-tab').forEach(function (b) { b.onclick = function () { tab = b.dataset.tab; draw(); }; });
+            var q = /tab=([A-Za-z]+)/.exec(location.search); if (q) tab = q[1];
+            draw();
+        });
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>

@@ -206,15 +206,44 @@
         const c = String(e.case_id == null ? '' : e.case_id);
         return courtRecs.filter(r => (c !== '' && String(r.case_pk) === c) || (r.evidence_id != null && String(r.evidence_id) === String(e.id)));
     }
+    const COMPL_LABEL = { COMPLIED: 'Complied', PARTIAL: 'Partly complied', UNABLE: 'Unable to comply' };
+    function complyBlock(r) {
+        const c = courtRecs.filter(x => x.kind === 'compliance' && String(x.ref_id) === String(r.id))[0];
+        if (c) return `<div class="cu-tr-meta" style="margin-top:8px"><span class="pill pill-ok">${esc(COMPL_LABEL[c.outcome] || c.outcome)}</span> ${esc(c.text)} &middot; ${esc(when(c.created_at))}</div>`;
+        return `<div class="cu-tr-actions" style="margin-top:8px" id="cmp-${esc(r.id)}"><button class="mgr-act" type="button" data-comply="${esc(r.id)}"><i data-lucide="clipboard-check"></i> Report compliance</button></div>`;
+    }
+    function wireComply(evId) {
+        document.querySelectorAll('#courtBody [data-comply]').forEach(b => b.onclick = () => {
+            const id = b.dataset.comply, box = $('cmp-' + id);
+            box.innerHTML = `<div style="width:100%"><select class="form-control" id="cmpSt-${esc(id)}"><option value="COMPLIED">Complied in full</option><option value="PARTIAL">Partly complied</option><option value="UNABLE">Unable to comply</option></select>
+                <textarea class="form-control" id="cmpTx-${esc(id)}" rows="2" style="margin-top:6px" placeholder="What was done, or why it could not be done."></textarea>
+                <button class="mgr-act" type="button" id="cmpGo-${esc(id)}" style="margin-top:6px"><i data-lucide="send"></i> Send to the Court</button></div>`;
+            icons();
+            $('cmpGo-' + id).onclick = async () => {
+                const text = $('cmpTx-' + id).value.trim();
+                if (!text) { toast('Say what was done', 'error'); return; }
+                $('cmpGo-' + id).disabled = true;
+                try {
+                    const r = await api().post('/court/comply', { refId: id, status: $('cmpSt-' + id).value, text }, opts);
+                    if (!r || !r.success) throw new Error((r && r.error) || 'Could not send');
+                    toast('Compliance reported to the Court.');
+                    const cr = await api().get('/court/orders', opts).catch(() => ({ records: courtRecs }));
+                    courtRecs = cr.records || courtRecs;
+                    openCourt(evId);
+                } catch (e) { toast(e.message || 'Could not send', 'error'); $('cmpGo-' + id).disabled = false; }
+            };
+        });
+    }
     function openCourt(id) {
         const e = byId(id);
         const list = e ? courtFor(e) : [];
         const row = (r) => `<div class="cu-transfer"><div class="cu-tr-top"><b>${esc(r.title)}</b><span class="pill pill-info">${esc(r.label)}</span></div>
             <div class="cu-tr-meta">${esc(when(r.created_at))}${r.ref_no ? ' &middot; ' + esc(r.ref_no) : ''}${r.docket_no ? ' &middot; Docket ' + esc(r.docket_no) : ''}${r.hearing_at ? ' &middot; Hearing ' + esc(when(r.hearing_at)) : ''}</div>
-            ${r.text ? `<div class="cu-tr-reason" style="white-space:pre-wrap">${esc(r.text)}</div>` : ''}</div>`;
+            ${r.text ? `<div class="cu-tr-reason" style="white-space:pre-wrap">${esc(r.text)}</div>` : ''}${r.kind === 'order' ? complyBlock(r) : ''}</div>`;
         $('courtBody').innerHTML = `<div class="pass-item"><b>${esc(e ? (e.title || e.file_name || 'Untitled') : 'Evidence #' + id)}</b><span>#${esc(id)} &middot; Case ${esc(e ? e.case_id || 'N/A' : 'N/A')}</span></div>` +
             (list.length ? list.map(row).join('') : empty('landmark', 'Nothing from the Court', 'No court entries yet for this case'));
         $('courtModal').classList.add('active');
+        wireComply(id);
         icons();
     }
 

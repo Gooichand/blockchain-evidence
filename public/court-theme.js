@@ -97,9 +97,9 @@
 
     var STAGES = ['Filed', 'Docketed', 'Hearing set', 'Order passed', 'Disposed'];
     var ORDER_ICON = { PRODUCTION_ORDER: 'package-open', SUMMONS: 'mail-warning', DIRECTIONS: 'signpost', PRESERVATION_ORDER: 'lock-keyhole', ADMISSION_ORDER: 'badge-check', ADJOURNMENT: 'calendar-clock', FINAL_ORDER: 'gavel', ORDER: 'file-text',
-        DOCKET_ENTRY: 'book-open-check', OBJECTION: 'octagon-alert', HEARING: 'calendar-days', HEARING_OUTCOME: 'clipboard-check', EXHIBIT: 'tag', CERTIFIED_COPY: 'stamp' };
+        DOCKET_ENTRY: 'book-open-check', OBJECTION: 'octagon-alert', HEARING: 'calendar-days', HEARING_OUTCOME: 'clipboard-check', EXHIBIT: 'tag', CERTIFIED_COPY: 'stamp', JUDGMENT: 'scale', BAIL_ORDER: 'hand-coins', SERVICE_RETURN: 'mailbox', REGISTER_ENTRY: 'book-marked', COMPLIANCE: 'clipboard-check' };
     var TYPE_COLOR = { PRODUCTION_ORDER: '#d32f2f', SUMMONS: '#e07a1f', DIRECTIONS: '#2f80ed', PRESERVATION_ORDER: '#8e44ad', ADMISSION_ORDER: '#1f9d55', ADJOURNMENT: '#f0a020', FINAL_ORDER: '#23262d', ORDER: '#9aa0ab',
-        DOCKET_ENTRY: '#b88a2a', OBJECTION: '#c62b2b', HEARING: '#16a085', HEARING_OUTCOME: '#2f80ed', EXHIBIT: '#e84393', CERTIFIED_COPY: '#6b7280' };
+        DOCKET_ENTRY: '#b88a2a', OBJECTION: '#c62b2b', HEARING: '#16a085', HEARING_OUTCOME: '#2f80ed', EXHIBIT: '#e84393', CERTIFIED_COPY: '#6b7280', JUDGMENT: '#7b1fa2', BAIL_ORDER: '#00838f', SERVICE_RETURN: '#e07a1f', REGISTER_ENTRY: '#5d4037', COMPLIANCE: '#1f9d55' };
 
     function model(d) {
         var recs = d.records || [], byCase = {};
@@ -129,7 +129,9 @@
             if (rs.some(function (r) { return r.type === 'FINAL_ORDER'; })) s = Math.max(s, 4);
             stage[k] = s;
         });
-        return { d: d, outs: outs, custody: custody, records: recs, byCase: byCase, hearings: hearings, filings: filings, evById: evById, caseById: caseById, opByEv: opByEv, repByEv: repByEv, stage: stage };
+        var compl = {}; recs.filter(function (r) { return r.kind === 'compliance'; }).forEach(function (c) { var k = String(c.ref_id); if (!compl[k] || c.id > compl[k].id) compl[k] = c; });
+        var serv = {}; recs.filter(function (r) { return r.kind === 'service'; }).forEach(function (c) { var k = String(c.ref_id); if (!serv[k] || c.id > serv[k].id) serv[k] = c; });
+        return { compl: compl, serv: serv, d: d, outs: outs, custody: custody, records: recs, byCase: byCase, hearings: hearings, filings: filings, evById: evById, caseById: caseById, opByEv: opByEv, repByEv: repByEv, stage: stage };
     }
     function docketNo(m, caseKey) { var r = (m.byCase[String(caseKey)] || []).filter(function (x) { return x.docket_no; })[0]; return r ? r.docket_no : null; }
     function sameDay(a, b) { return new Date(a).toDateString() === new Date(b).toDateString(); }
@@ -157,6 +159,10 @@
           body: function (f) { return 'The matter is adjourned to ' + (f.date || '[date]') + '. The reason for the adjournment is recorded below.' + NL + NL + 'Reason: '; } },
         { type: 'FINAL_ORDER', title: 'Final Order / Disposal', icon: 'gavel', desc: 'Dispose of the matter and direct what happens to the items',
           body: function () { return 'The matter is disposed of. The items held in this case shall be dealt with as follows:' + NL + NL + '1. Items marked as exhibits shall be retained until the period of appeal is over.' + NL + '2. All other items shall be returned to the Evidence Manager for retention or disposal under the retention policy.'; } },
+        { type: 'JUDGMENT', title: 'Judgment', icon: 'scale', desc: 'Reasoned judgment with findings and directions',
+          body: function (f) { return 'JUDGMENT' + NL + NL + '1. Background. ' + (f.party || '[Brief facts of the matter and the questions before the Court.]') + NL + NL + '2. Evidence considered. The Court has perused the analyst report, the legal report and the hash verification record of the items on file.' + NL + NL + '3. Findings. [Findings on each question, with reasons.]' + NL + NL + '4. Order. [Operative directions.]' + NL + NL + 'Pronounced in open court.'; } },
+        { type: 'BAIL_ORDER', title: 'Bail / Bond Order', icon: 'hand-coins', desc: 'Grant or refuse bail, set bond and conditions',
+          body: function (f) { return 'Upon hearing the parties, ' + (f.party || '[name of the accused]') + ' is admitted to bail on executing a personal bond of [amount] with [number] surety(ies) of the like amount, subject to these conditions:' + NL + NL + '1. The accused shall not tamper with or approach the evidence held in this case.' + NL + '2. The accused shall attend every hearing on the dates fixed.' + NL + '3. The accused shall not leave the jurisdiction without leave of the Court.'; } },
         { type: 'ORDER', title: 'General Order', icon: 'file-text', desc: 'Any other order of the court', body: function () { return ''; } }
     ];
     function tpl(type) { return TEMPLATES.filter(function (t) { return t.type === type; })[0] || TEMPLATES[TEMPLATES.length - 1]; }
@@ -221,7 +227,7 @@
     window.CourtTheme = {
         OPTS: OPTS, esc: esc, icons: icons, when: when, day: day, hhmm: hhmm, ago: ago, toast: toast, guard: guard, empty: empty, loading: loading, countUp: countUp, initTilt: initTilt, csv: csv, sha256: sha256,
         seal: seal, house: house, drawer: drawer, openFile: openFile, fileHtml: fileHtml, verdict: verdict, overview: overview, bust: bust, model: model, docketNo: docketNo, sameDay: sameDay, evTitle: evTitle, caseLabel: caseLabel, statusPill: statusPill,
-        STAGES: STAGES, ORDER_ICON: ORDER_ICON, TYPE_COLOR: TYPE_COLOR, TEMPLATES: TEMPLATES, tpl: tpl, paper: paper, printPaper: printPaper, post: post, DISCLAIMER: DISCLAIMER
+        STAGES: STAGES, ORDER_ICON: ORDER_ICON, TYPE_COLOR: TYPE_COLOR, TEMPLATES: TEMPLATES, ORDER_TYPES: ['PRODUCTION_ORDER','SUMMONS','DIRECTIONS','PRESERVATION_ORDER','ADMISSION_ORDER','ADJOURNMENT','FINAL_ORDER','JUDGMENT','BAIL_ORDER','ORDER'], tpl: tpl, paper: paper, printPaper: printPaper, post: post, DISCLAIMER: DISCLAIMER
     };
 
     function boot() {

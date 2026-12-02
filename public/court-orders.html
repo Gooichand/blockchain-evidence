@@ -104,13 +104,18 @@
             var t = $('rType').value, q = $('rQ').value.trim().toLowerCase();
             var rows = m.records.filter(function (r) { return r.kind === 'order' && (!t || r.type === t) && (!q || (r.ref_no + ' ' + r.title + ' ' + r.case_id + ' ' + r.text).toLowerCase().indexOf(q) >= 0); });
             $('kOrd').textContent = m.records.filter(function (r) { return r.kind === 'order'; }).length; $('kCopy').textContent = m.records.filter(function (r) { return r.kind === 'copy'; }).length;
-            $('reg').innerHTML = rows.length ? '<table class="ct-reg"><thead><tr><th>Order no.</th><th>Kind</th><th>Heading</th><th>Case</th><th>Issued</th><th></th></tr></thead><tbody>' + rows.map(function (r) {
-                return '<tr><td class="mono">' + esc(r.ref_no) + '</td><td><span class="pill pill-mute"><i data-lucide="' + (T.ORDER_ICON[r.type] || 'file-text') + '" style="width:13px;height:13px"></i> ' + esc(r.label) + '</span></td><td><b>' + esc(r.title) + '</b></td><td>' + esc(r.case_id) + '</td><td>' + esc(T.when(r.created_at)) + '</td>' +
+            $('reg').innerHTML = rows.length ? '<table class="ct-reg"><thead><tr><th>Order no.</th><th>Kind</th><th>Heading</th><th>Case</th><th>Issued</th><th>Compliance</th><th></th></tr></thead><tbody>' + rows.map(function (r) {
+                return '<tr><td class="mono">' + esc(r.ref_no) + '</td><td><span class="pill pill-mute"><i data-lucide="' + (T.ORDER_ICON[r.type] || 'file-text') + '" style="width:13px;height:13px"></i> ' + esc(r.label) + '</span></td><td><b>' + esc(r.title) + '</b></td><td>' + esc(r.case_id) + '</td><td>' + esc(T.when(r.created_at)) + '</td><td>' + complPill(r) + '</td>' +
                     '<td style="white-space:nowrap"><button class="lg-btn sm alt" type="button" data-view="' + r.id + '"><i data-lucide="eye"></i> View</button> <button class="lg-btn sm alt" type="button" data-copy="' + r.id + '"><i data-lucide="stamp"></i> Certified copy</button></td></tr>';
             }).join('') + '</tbody></table>' : T.empty('book-marked', 'No orders match', 'Issue an order above and it is entered here.');
             document.querySelectorAll('[data-view]').forEach(function (b) { b.onclick = function () { view(+b.dataset.view); }; });
             document.querySelectorAll('[data-copy]').forEach(function (b) { b.onclick = function () { certify(+b.dataset.copy, b); }; });
             T.icons();
+        }
+        function complPill(r) {
+            var c = m.compl[String(r.id)];
+            if (!c) return '<span class="pill pill-mute">Awaiting</span>';
+            return '<span class="pill ' + ({ COMPLIED: 'pill-ok', PARTIAL: 'pill-wait', UNABLE: 'pill-danger' }[c.outcome] || 'pill-mute') + '">' + ({ COMPLIED: 'Complied', PARTIAL: 'Partly complied', UNABLE: 'Unable' }[c.outcome] || c.outcome) + '</span>';
         }
         function recPaper(r, cert) { var c = m.caseById[r.case_id] || {}; return T.paper({ title: r.title, refNo: r.ref_no, docketNo: r.docket_no, caseLine: c.case_number ? c.case_number + ' - ' + c.title : 'Case ' + r.case_id, date: T.day(r.created_at), body: r.text, officer: officer, certified: cert }); }
         function view(id) {

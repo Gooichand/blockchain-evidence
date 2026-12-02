@@ -212,3 +212,9 @@ body.ct-page { background:
 @media (prefers-reduced-motion: reduce) { .ct-fac, .ct-col, .ct-float, .ct-tool, .ct-track, .ct-brow, .ct-folder, .ct-ti, .ct-stamp, .ct-hero::after { animation: none !important; } }
 @media (max-width: 1100px) { .ct-hero .container, .ct-two { grid-template-columns: 1fr; } .ct-tools { grid-template-columns: repeat(2, 1fr); } .ct-house { display: none; } }
 [hidden] { display: none !important; }
+
+/* exhibit form */
+.ct-exf{margin-top:16px;padding:16px;border:1px dashed #b88a2a;border-radius:14px;background:linear-gradient(180deg,#fffdf5,#fff8e6)}
+[hidden]{display:none!important}
+
+.ct-page .nav-item{white-space:nowrap;padding-left:10px;padding-right:10px}
