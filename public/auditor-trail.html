@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audit Trail | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <link rel="stylesheet" href="auditor-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+<body class="mgr-page lg-page au-page">
+    <div class="container">
+        <div class="au-hero slim" style="border-radius:24px;margin-top:6px">
+            <div class="container" style="max-width:none;padding:0 28px">
+                <div>
+                    <div class="inv-eyebrow"><span class="dot"></span> Who did what, and when</div>
+                    <h1>Audit Trail</h1>
+                    <p>Every logged action and every custody-chain entry, from every role, in one searchable timeline.</p>
+                </div>
+                <div class="au-kpis" style="grid-template-columns:repeat(3,130px);margin:0">
+                    <div class="au-kpi"><div class="k-l">Matching</div><b id="kTotal">-</b></div>
+                    <div class="au-kpi"><div class="k-l">Failed or denied</div><b id="kBad">-</b></div>
+                    <div class="au-kpi"><div class="k-l">Custody entries</div><b id="kCus">-</b></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="au-panel" style="margin-bottom:18px">
+            <div class="au-filters">
+                <div><label>Search</label><input type="text" id="fQ" placeholder="Person, action, evidence or case number" autocomplete="off"></div>
+                <div><label>Role</label><select id="fRole"><option value="">All roles</option></select></div>
+                <div><label>Type</label><select id="fCat"><option value="">All types</option></select></div>
+                <div><label>Result</label><select id="fRes"><option value="">All results</option><option value="success">Success</option><option value="failure">Failure</option><option value="denied">Denied</option></select></div>
+                <div><label>Window</label><select id="fDays"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select></div>
+                <div style="display:flex;gap:8px"><button class="lg-btn sm alt" id="bReset"><i data-lucide="rotate-ccw"></i> Reset</button><button class="lg-btn sm" id="bCsv"><i data-lucide="download"></i> CSV</button></div>
+            </div>
+            <div class="lg-chiprow" id="roleChips" style="margin-bottom:0"></div>
+        </div>
+
+        <div class="au-panel" style="margin-bottom:18px">
+            <div class="ph"><div><h3><i data-lucide="bar-chart-3"></i> Volume over time</h3><p class="sub">Matching actions per day, with the failed or denied share</p></div></div>
+            <div id="vol"></div>
+        </div>
+
+        <div class="au-panel">
+            <div class="ph"><div><h3><i data-lucide="scroll-text"></i> Events</h3><p class="sub" id="evSub">Newest first</p></div>
+                <div class="lg-tabs" style="margin:0"><button class="lg-tab active" id="vTable"><i data-lucide="table-2"></i> Table</button><button class="lg-tab" id="vLine"><i data-lucide="git-commit-vertical"></i> Timeline</button></div></div>
+            <div id="out"><div class="mgr-loading"><div class="spinner"></div><p>Loading...</p></div></div>
+            <div style="text-align:center;margin-top:10px"><button class="lg-btn alt" id="more" hidden><i data-lucide="chevrons-down"></i> Show more</button></div>
+        </div>
+        <p class="lg-disc" style="margin-top:18px"><i data-lucide="info"></i><span id="disc"></span></p>
+    </div>
+
+    <script src="auditor-charts.js"></script>
+    <script src="auditor-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.AuTheme, C = window.AuChart, $ = function (id) { return document.getElementById(id); }, esc = T.esc;
+        $('disc').textContent = T.DISCLAIMER;
+        var shown = 60, events = [], view = 'table', facetsDone = false, timer, pendingRole = new URLSearchParams(location.search).get('role');
+        function params(limit) {
+            var p = ['limit=' + limit, 'days=' + $('fDays').value];
+            if ($('fQ').value.trim()) p.push('q=' + encodeURIComponent($('fQ').value.trim()));
+            if ($('fRole').value) p.push('role=' + $('fRole').value);
+            if ($('fCat').value) p.push('category=' + encodeURIComponent($('fCat').value));
+            if ($('fRes').value) p.push('result=' + $('fRes').value);
+            return p.join('&');
+        }
+        function resultPill(r) { return r === 'success' ? '<span class="pill pill-ok">Success</span>' : '<span class="pill pill-danger">' + esc(r) + '</span>'; }
+        function rolePill(role) { return '<span class="au-role" style="--rc:' + (T.ROLE_COLORS[role] || T.ROLE_COLORS.system) + '">' + esc(T.ROLE_LABELS[role] || role) + '</span>'; }
+        function row(e) {
+            return '<tr><td>' + T.whenFull(e.ts) + '</td><td><b>' + esc(e.actor) + '</b><br>' + rolePill(e.role) + '</td><td>' + esc(e.action.replace(/_/g, ' ')) + '<br><span style="color:var(--inv-muted);font-size:.72rem">' + esc(e.category) + '</span></td>' +
+                '<td>' + (e.evidence_id ? '<a href="auditor-integrity.html?evidence=' + esc(e.evidence_id) + '" style="color:#a41f1f;font-weight:700">#' + esc(e.evidence_id) + '</a>' : '-') + (e.case_id ? '<br><span style="color:var(--inv-muted);font-size:.72rem">Case ' + esc(e.case_id) + '</span>' : '') + '</td>' +
+                '<td class="mono">' + esc(e.ip || '-') + '</td><td><span class="au-src ' + (e.source === 'custody' ? 'cus' : '') + '">' + (e.source === 'custody' ? 'Custody chain' : 'Activity log') + '</span></td><td>' + resultPill(e.result) + '</td></tr>';
+        }
+        function render() {
+            var list = events.slice(0, shown);
+            if (!list.length) { $('out').innerHTML = T.empty('search-x', 'Nothing matches', 'Try a wider window or clear a filter'); $('more').hidden = true; T.icons(); return; }
+            if (view === 'table') {
+                $('out').innerHTML = '<table class="au-table"><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Evidence</th><th>IP address</th><th>Source</th><th>Result</th></tr></thead><tbody>' + list.map(row).join('') + '</tbody></table>';
+            } else {
+                $('out').innerHTML = '<div class="au-feed">' + list.map(function (e, i) {
+                    return '<div class="au-ev" style="--rc:' + (T.ROLE_COLORS[e.role] || T.ROLE_COLORS.system) + ';animation-delay:' + Math.min(i, 12) * 30 + 'ms"><div class="l1"><b>' + esc(e.action.replace(/_/g, ' ')) + '</b>' + resultPill(e.result) + '</div><div class="l2">' + rolePill(e.role) + '<span>' + esc(e.actor) + '</span><span>' + T.whenFull(e.ts) + '</span>' + (e.evidence_id ? '<span>Evidence #' + esc(e.evidence_id) + '</span>' : '') + '<span class="au-src ' + (e.source === 'custody' ? 'cus' : '') + '">' + (e.source === 'custody' ? 'Custody chain' : 'Activity log') + '</span></div></div>';
+                }).join('') + '</div>';
+            }
+            $('more').hidden = shown >= events.length;
+            T.icons();
+        }
+        function volume() {
+            var byDay = {}, bad = {};
+            events.forEach(function (e) { var k = new Date(new Date(e.ts).getTime() + 19800000).toISOString().slice(0, 10); byDay[k] = (byDay[k] || 0) + 1; if (e.result !== 'success') bad[k] = (bad[k] || 0) + 1; });
+            var days = Object.keys(byDay).sort(); if (days.length < 2) { $('vol').innerHTML = '<p class="sub">Not enough days to chart.</p>'; return; }
+            var all = []; var t = new Date(days[0]), end = new Date(days[days.length - 1]);
+            while (t <= end) { all.push(t.toISOString().slice(0, 10)); t = new Date(t.getTime() + 86400000); }
+            C.area($('vol'), { labels: all.map(function (d) { var p = d.split('-'); return p[2] + '/' + p[1]; }), height: 190, series: [
+                { name: 'All actions', color: '#d32f2f', data: all.map(function (d) { return byDay[d] || 0; }) },
+                { name: 'Failed or denied', color: '#23262d', data: all.map(function (d) { return bad[d] || 0; }) }] });
+        }
+        async function load() {
+            T.loading('out');
+            try {
+                var d = await window.apiClient.get('/auditor/events?' + params(1000), T.OPTS);
+                if (!d.success) throw new Error(d.error || 'Failed');
+                events = d.events; shown = 60;
+                if (!facetsDone) {
+                    var f = d.facets; facetsDone = true;
+                    $('fRole').innerHTML += Object.keys(f.roles).sort().map(function (r) { return '<option value="' + r + '">' + esc(T.ROLE_LABELS[r] || r) + ' (' + f.roles[r] + ')</option>'; }).join('');
+                    $('fCat').innerHTML += Object.keys(f.categories).sort().map(function (r) { return '<option value="' + esc(r) + '">' + esc(r) + ' (' + f.categories[r] + ')</option>'; }).join('');
+                    $('roleChips').innerHTML = Object.keys(f.roles).sort(function (a, b) { return f.roles[b] - f.roles[a]; }).map(function (r) { return '<button class="lg-chip" data-role="' + r + '"><i style="width:9px;height:9px;border-radius:3px;background:' + (T.ROLE_COLORS[r] || '#999') + '"></i>' + esc(T.ROLE_LABELS[r] || r) + ' ' + f.roles[r] + '</button>'; }).join('');
+                    document.querySelectorAll('#roleChips .lg-chip').forEach(function (b) { b.addEventListener('click', function () { $('fRole').value = $('fRole').value === b.dataset.role ? '' : b.dataset.role; sync(); load(); }); });
+                }
+                if (pendingRole) { $('fRole').value = pendingRole; pendingRole = null; sync(); return load(); }
+                T.countUp($('kTotal'), d.total);
+                T.countUp($('kBad'), events.filter(function (e) { return e.result !== 'success'; }).length);
+                T.countUp($('kCus'), events.filter(function (e) { return e.source === 'custody'; }).length);
+                $('evSub').textContent = 'Newest first. Showing ' + Math.min(shown, events.length) + ' of ' + d.total + (d.total > events.length ? ' (first ' + events.length + ' loaded)' : '');
+                volume(); render();
+            } catch (e) { $('out').innerHTML = T.empty('alert-circle', 'Could not load the trail', esc(e.message || e)); T.icons(); }
+        }
+        function sync() { document.querySelectorAll('#roleChips .lg-chip').forEach(function (b) { b.classList.toggle('on', b.dataset.role === $('fRole').value); }); }
+        ['fRole', 'fCat', 'fRes', 'fDays'].forEach(function (id) { $(id).addEventListener('change', function () { sync(); load(); }); });
+        $('fQ').addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(load, 350); });
+        $('bReset').addEventListener('click', function () { ['fQ', 'fRole', 'fCat', 'fRes'].forEach(function (i) { $(i).value = ''; }); sync(); load(); });
+        $('more').addEventListener('click', function () { shown += 80; $('evSub').textContent = 'Newest first. Showing ' + Math.min(shown, events.length) + ' of ' + events.length; render(); });
+        $('vTable').addEventListener('click', function () { view = 'table'; $('vTable').classList.add('active'); $('vLine').classList.remove('active'); render(); });
+        $('vLine').addEventListener('click', function () { view = 'line'; $('vLine').classList.add('active'); $('vTable').classList.remove('active'); render(); });
+        $('bCsv').addEventListener('click', function () {
+            var rows = [['When', 'Who', 'Role', 'Action', 'Type', 'Evidence', 'Case', 'IP', 'Source', 'Result']].concat(events.map(function (e) { return [e.ts, e.actor, e.role, e.action, e.category, e.evidence_id || '', e.case_id || '', e.ip || '', e.source, e.result]; }));
+            T.csv(rows, 'audit-trail-' + new Date().toISOString().slice(0, 10) + '.csv'); T.toast('Exported ' + events.length + ' events');
+        });
+        document.addEventListener('DOMContentLoaded', function () { if (!T.guard()) return; var q = new URLSearchParams(location.search).get('q'); if (q) $('fQ').value = q; load(); });
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>

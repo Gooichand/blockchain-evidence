@@ -224,4 +224,4 @@ const getRecentCustody = async (req, res) => {
   }
 };
 
-module.exports = { logCustody, getEvidenceCustody, getCaseCustody, verifyCustodyChain, getRecentCustody };
+module.exports = { custodyPayload, logCustody, getEvidenceCustody, getCaseCustody, verifyCustodyChain, getRecentCustody };

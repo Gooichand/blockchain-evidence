@@ -142,8 +142,10 @@ class NavbarManager {
             ],
             'auditor': [
                 { label: 'Dashboard', icon: 'home', href: 'dashboard-auditor.html' },
-                { label: 'Audit Trail', icon: 'activity', href: 'audit-trail.html' },
-                { label: 'Compliance', icon: 'check-square', href: 'dashboard-auditor.html#compliance' }
+                { label: 'Trail', icon: 'scroll-text', href: 'auditor-trail.html' },
+                { label: 'Integrity', icon: 'fingerprint', href: 'auditor-integrity.html' },
+                { label: 'Roles', icon: 'users-round', href: 'auditor-roles.html' },
+                { label: 'Compliance', icon: 'clipboard-check', href: 'auditor-compliance.html' }
             ],
             'public_viewer': [
                 { label: 'Dashboard', icon: 'home', href: 'dashboard-public.html' },

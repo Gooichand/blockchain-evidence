@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compliance and Audit Report | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <link rel="stylesheet" href="auditor-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+<body class="mgr-page lg-page au-page">
+    <div class="container">
+        <div class="au-hero slim" style="border-radius:24px;margin-top:6px">
+            <div class="container" style="max-width:none;padding:0 28px">
+                <div>
+                    <div class="inv-eyebrow"><span class="dot"></span> Controls and reporting</div>
+                    <h1>Compliance and Audit Report</h1>
+                    <p>Ten controls tested against the live records, then a report you can review, print and record in the audit trail.</p>
+                </div>
+                <div class="au-kpis" style="grid-template-columns:repeat(4,110px);margin:0">
+                    <div class="au-kpi"><div class="k-l">Score</div><b id="kScore">-</b></div>
+                    <div class="au-kpi"><div class="k-l">Passing</div><b id="kPass">-</b></div>
+                    <div class="au-kpi"><div class="k-l">Watch</div><b id="kWarn">-</b></div>
+                    <div class="au-kpi"><div class="k-l">Failing</div><b id="kFail">-</b></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="au-grid au-g2b">
+            <div class="au-panel"><h3><i data-lucide="gauge"></i> Assurance score</h3><p class="sub">Critical controls count four times, high three, medium two</p><div id="gauge" style="display:grid;place-items:center"></div></div>
+            <div class="au-panel"><h3><i data-lucide="bar-chart-horizontal"></i> Pass rate by control</h3><p class="sub">Share of records meeting each control</p><div id="ctlBars"></div></div>
+        </div>
+
+        <div class="au-panel" style="margin-bottom:18px"><h3><i data-lucide="clipboard-check"></i> Controls</h3><p class="sub">Pass is 100%. Watch is 80 to 99%. Fail is under 80%.</p><div id="ctls"></div></div>
+        <div class="au-panel" style="margin-bottom:18px"><h3><i data-lucide="siren"></i> Findings</h3><p class="sub">Specific items behind the controls</p><div id="finds"></div></div>
+
+        <div class="au-panel" id="report" style="margin-bottom:18px">
+            <div class="ph"><div><h3><i data-lucide="file-pen-line"></i> Audit report builder</h3><p class="sub">Tick the findings to include, add your notes, preview, then print or record it.</p></div></div>
+            <div class="au-grid au-g2b" style="margin-bottom:0">
+                <div>
+                    <div class="au-filters" style="grid-template-columns:1fr;margin-bottom:12px"><div><label>Report title</label><input type="text" id="rTitle" maxlength="200"></div></div>
+                    <div class="lg-sec">Findings to include</div><div id="rFinds" style="max-height:260px;overflow:auto;margin-bottom:12px"></div>
+                    <div class="lg-sec">Auditor's notes</div>
+                    <textarea class="au-textarea" id="rNotes" maxlength="4000" placeholder="Scope, limits of the check, what you recommend..."></textarea>
+                    <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">
+                        <button class="lg-btn" id="bPrint"><i data-lucide="printer"></i> Print or save as PDF</button>
+                        <button class="lg-btn alt" id="bRecord"><i data-lucide="stamp"></i> Record in audit trail</button>
+                    </div>
+                    <p class="sub" style="margin-top:8px">Recording adds a line to the audit trail with the title, score and findings. It does not send anything.</p>
+                </div>
+                <div class="au-print"><div class="au-report" id="preview"></div></div>
+            </div>
+        </div>
+
+        <div class="au-panel"><h3><i data-lucide="history"></i> Reports already recorded</h3><p class="sub">Most recent first</p><div id="past"></div></div>
+        <p class="lg-disc" style="margin-top:18px"><i data-lucide="info"></i><span id="disc"></span></p>
+    </div>
+
+    <script src="auditor-charts.js"></script>
+    <script src="auditor-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.AuTheme, C = window.AuChart, $ = function (id) { return document.getElementById(id); }, esc = T.esc;
+        $('disc').textContent = T.DISCLAIMER;
+        var d, items = [], SHORT = { C1: 'Hash recorded', C2: 'Blockchain anchor', C3: 'IPFS pin', C4: 'Custody present', C5: 'Chains verify', C6: 'Integrity alerts', C7: 'Handover speed', C8: 'Split duties', C9: 'Failed access', C10: 'Disabled accounts' };
+        function ico(n) { return '<i data-lucide="' + n + '"></i>'; }
+        function preview() {
+            var picked = items.filter(function (it, i) { var c = $('rf' + i); return c && c.checked; });
+            var seal = d.score >= 90 ? ['Strong', '#157a41'] : d.score >= 75 ? ['Fair', '#b7791f'] : ['Weak', '#c62b2b'];
+            var user = ''; try { var cu = JSON.parse(localStorage.getItem('currentUser') || '{}'); user = (cu.user && (cu.user.full_name || cu.user.email)) || ''; } catch (_) { /* ignore */ }
+            $('preview').innerHTML = '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><div style="font-size:.7rem;letter-spacing:.12em;color:#a41f1f;font-weight:800">EVID-DGC AUDIT REPORT</div><h2>' + esc($('rTitle').value || 'Untitled audit report') + '</h2><div style="font-size:.78rem;color:#6b7280">Generated ' + T.whenFull(d.generated_at) + ' &middot; Window: last ' + d.window_days + ' days</div></div><div class="seal" style="color:' + seal[1] + '">' + d.score + '% &middot; ' + seal[0] + '</div></div>' +
+                '<h4>Scope</h4><table><tr><th>Actions reviewed</th><td>' + C.fmt(d.totals.events) + '</td><th>Evidence items</th><td>' + d.totals.evidence + '</td></tr><tr><th>People</th><td>' + d.totals.users + '</td><th>Custody entries</th><td>' + d.totals.custody_entries + '</td></tr><tr><th>Custody chains valid</th><td>' + d.custody.valid + ' of ' + d.custody.chains + '</td><th>Legal opinions</th><td>' + d.opinions.total + '</td></tr></table>' +
+                '<h4>Controls</h4><table>' + d.controls.map(function (c) { return '<tr><td>' + c.id + '</td><td>' + esc(c.title) + '</td><td style="text-align:right;font-weight:800;color:' + (c.status === 'pass' ? '#157a41' : c.status === 'warn' ? '#b7791f' : '#c62b2b') + '">' + c.pct + '%</td></tr>'; }).join('') + '</table>' +
+                '<h4>Role activity</h4><table>' + d.roles.filter(function (r) { return r.events; }).map(function (r) { return '<tr><td>' + esc(r.label) + '</td><td>' + C.fmt(r.events) + ' actions</td><td>' + r.failed + ' failed or denied</td></tr>'; }).join('') + '</table>' +
+                '<h4>Findings</h4>' + (picked.length ? '<ol style="margin:0;padding-left:18px;font-size:.82rem">' + picked.map(function (p) { return '<li style="margin-bottom:4px"><b>' + esc(p.sev.toUpperCase()) + '.</b> ' + esc(p.text) + '</li>'; }).join('') + '</ol>' : '<p style="font-size:.82rem;color:#6b7280">No findings selected.</p>') +
+                ($('rNotes').value.trim() ? '<h4>Auditor\'s notes</h4><p style="font-size:.82rem;white-space:pre-wrap">' + esc($('rNotes').value.trim()) + '</p>' : '') +
+                '<div style="display:flex;justify-content:space-between;margin-top:30px;font-size:.78rem"><div style="border-top:1px solid #999;padding-top:6px;width:48%">Auditor' + (user ? ': ' + esc(user) : '') + '</div><div style="border-top:1px solid #999;padding-top:6px;width:40%">Date</div></div>' +
+                '<p style="font-size:.68rem;color:#8a909c;margin-top:16px">' + esc(T.DISCLAIMER) + '</p>';
+            return picked;
+        }
+        document.addEventListener('DOMContentLoaded', async function () {
+            if (!T.guard()) return;
+            try { d = await T.overview(); } catch (e) { $('ctls').innerHTML = T.empty('alert-circle', 'Could not load', esc(e.message || e)); T.icons(); return; }
+            var pass = d.controls.filter(function (c) { return c.status === 'pass'; }).length, warn = d.controls.filter(function (c) { return c.status === 'warn'; }).length, fail = d.controls.length - pass - warn;
+            T.countUp($('kScore'), d.score, { suffix: '%' }); T.countUp($('kPass'), pass); T.countUp($('kWarn'), warn); T.countUp($('kFail'), fail);
+            C.gauge($('gauge'), d.score, { size: 290 });
+            C.bars($('ctlBars'), d.controls.map(function (c) { return { name: c.id + ' ' + SHORT[c.id], value: c.pct, color: c.status === 'pass' ? '#1f9d55' : c.status === 'warn' ? '#f0a020' : '#d32f2f', color2: c.status === 'pass' ? '#7be0a8' : c.status === 'warn' ? '#ffd27a' : '#ff8a8a' }; }), { suffix: '%' });
+            $('ctls').innerHTML = d.controls.map(function (c, i) {
+                return '<div class="au-ctl ' + c.status + '" style="animation-delay:' + i * 45 + 'ms"><div class="cid">' + c.id + '</div><div><div class="ct">' + esc(c.title) + ' ' + T.sevPill(c.severity) + '</div><div class="cw">' + esc(c.why) + '</div></div>' +
+                    '<div class="cb"><b style="font-size:1rem;color:#23262d">' + c.pct + '%</b> &middot; ' + c.ok + ' of ' + c.total + '<div class="bar"><i data-w="' + c.pct + '"></i></div></div></div>';
+            }).join('');
+            setTimeout(function () { document.querySelectorAll('.au-ctl .bar i').forEach(function (b) { b.style.width = b.dataset.w + '%'; }); }, 200);
+            $('finds').innerHTML = d.anomalies.length ? d.anomalies.map(function (a, i) {
+                return '<div class="au-anom ' + a.severity + '" style="animation-delay:' + i * 40 + 'ms"><div class="sv"></div><div><b>' + esc(a.title) + '</b><span class="d">' + esc(a.detail) + '</span></div><div style="display:flex;gap:8px;align-items:center">' + T.sevPill(a.severity) + (a.evidence_id ? '<a class="lg-btn sm alt" href="auditor-integrity.html?evidence=' + a.evidence_id + '">Inspect</a>' : a.actor ? '<a class="lg-btn sm alt" href="auditor-trail.html?q=' + encodeURIComponent(a.actor) + '">Trail</a>' : '') + '</div></div>';
+            }).join('') : T.empty('shield-check', 'No findings', 'Nothing unusual in the last 30 days');
+
+            items = d.controls.filter(function (c) { return c.status !== 'pass'; }).map(function (c) { return { sev: c.status === 'fail' ? (c.severity === 'critical' ? 'critical' : 'high') : 'medium', text: c.id + ' ' + c.title + ': ' + c.pct + '% (' + c.ok + ' of ' + c.total + ')' }; })
+                .concat(d.anomalies.map(function (a) { return { sev: a.severity, text: a.title }; }));
+            $('rFinds').innerHTML = items.length ? items.map(function (it, i) { return '<label class="lg-row" style="display:flex;gap:10px;align-items:center;margin-bottom:6px;padding:8px 12px;cursor:pointer"><input type="checkbox" id="rf' + i + '" ' + (it.sev === 'low' ? '' : 'checked') + '><span style="font-size:.8rem;flex:1">' + esc(it.text) + '</span>' + T.sevPill(it.sev) + '</label>'; }).join('') : '<p class="sub">No findings to include.</p>';
+            $('rTitle').value = 'Audit report, ' + new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+            ['rTitle', 'rNotes'].forEach(function (id) { $(id).addEventListener('input', preview); });
+            document.querySelectorAll('#rFinds input').forEach(function (c) { c.addEventListener('change', preview); });
+            preview();
+            $('bPrint').addEventListener('click', function () { window.print(); });
+            $('bRecord').addEventListener('click', async function () {
+                var picked = preview(); if (!$('rTitle').value.trim()) { T.toast('Give the report a title', 'error'); return; }
+                if (!window.confirm('Record this report in the audit trail?')) return;
+                try {
+                    var r = await window.apiClient.post('/auditor/report', { title: $('rTitle').value.trim(), summary: $('rNotes').value.trim(), score: d.score, findings: picked.map(function (p) { return p.sev + ': ' + p.text; }) }, T.OPTS);
+                    if (!r.success) throw new Error(r.error || 'Failed'); T.toast('Report recorded in the audit trail'); sessionStorage.removeItem('auOverview');
+                } catch (e) { T.toast(esc(e.message || e), 'error'); }
+            });
+            $('past').innerHTML = d.issued_reports.length ? d.issued_reports.map(function (r) {
+                return '<div class="au-ev" style="--rc:#23262d;margin-left:0"><div class="l1"><b>' + esc(r.title || 'Audit report') + '</b>' + (r.score != null ? '<span class="pill pill-info">' + r.score + '%</span>' : '') + '</div><div class="l2"><span>' + esc(r.actor) + '</span><span>' + T.whenFull(r.ts) + '</span><span>' + ((r.findings || []).length) + ' findings</span></div></div>';
+            }).join('') : T.empty('history', 'No reports yet', 'Reports you record show up here');
+            T.icons();
+        });
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>
