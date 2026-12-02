@@ -11,6 +11,7 @@
     <link rel="shortcut icon" href="logo-32x32.png" type="image/png">
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="public-dashboard.css">
+    <link rel="stylesheet" href="public-flagship.css">
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
     <script src="config.js"></script>
     <script src="api-client.js"></script>
@@ -21,109 +22,113 @@
 </head>
 
 <body>
-    <main class="pv-page">
-        <!-- Hero header -->
-        <header class="pv-hero">
-            <div class="pv-hero-inner">
-                <div class="pv-eyebrow"><i data-lucide="shield-check"></i> EVID-DGC Transparency Portal</div>
-                <h1>Public Viewer Dashboard</h1>
-                <p class="pv-tagline">Independently verify published case records and evidence authenticity — secured
-                    with SHA-256, IPFS and Polygon.</p>
+    <main class="pv-page pvx-page">
+        <!-- Hero -->
+        <header class="pvx-hero">
+            <div class="pvx-hero-bg" aria-hidden="true"><span class="pvx-grid"></span><span class="pvx-orb"></span><span class="pvx-scan"></span></div>
+            <div class="pvx-hero-inner">
+                <div class="pvx-copy">
+                    <div class="pvx-plate"><i></i> EVID-DGC Public Record Window</div>
+                    <h1>Public Viewer</h1>
+                    <p>See what the Court has chosen to release, and check for yourself that it is real. Every released item carries its SHA-256 fingerprint, IPFS address and blockchain proof. You can read and verify. You cannot change anything, and sealed material stays sealed.</p>
+                    <div class="pvx-cta">
+                        <a class="pvx-btn pvx-btn-primary" href="#pvxVerify"><i data-lucide="scan-search"></i> Check evidence</a>
+                        <a class="pvx-btn pvx-btn-glass" href="court-public.html"><i data-lucide="landmark"></i> Open the court record</a>
+                        <a class="pvx-btn pvx-btn-glass" href="cases-public.html"><i data-lucide="list"></i> All published cases</a>
+                    </div>
+                    <div class="pvx-live"><i></i> Live from released records <span id="pvxStamp">loading...</span></div>
+                    <div class="pvx-kpis">
+                        <div class="pvx-kpi"><div class="k-l"><i data-lucide="landmark"></i> Court-released cases</div><b id="kCourt" data-count="0">-</b></div>
+                        <div class="pvx-kpi"><div class="k-l"><i data-lucide="folder-open"></i> Published cases</div><b id="statPublishedCases">-</b></div>
+                        <div class="pvx-kpi"><div class="k-l"><i data-lucide="file-search"></i> Released evidence</div><b id="statPublicEvidence">-</b></div>
+                        <div class="pvx-kpi"><div class="k-l"><i data-lucide="badge-check"></i> On blockchain</div><b id="statBlockchainVerified">-</b></div>
+                    </div>
+                </div>
+                <div class="pvx-window" aria-hidden="true">
+                    <div class="pvx-pane">
+                        <div class="pvx-pane-h"><span><i data-lucide="eye"></i> What the public sees</span><em>released</em></div>
+                        <div class="pvx-row"><i data-lucide="file-text"></i><span>Case summary (redacted)</span><b class="ok">open</b></div>
+                        <div class="pvx-row"><i data-lucide="fingerprint"></i><span>SHA-256 and IPFS proof</span><b class="ok">open</b></div>
+                        <div class="pvx-row"><i data-lucide="link"></i><span>Blockchain transaction</span><b class="ok">open</b></div>
+                        <div class="pvx-pane-h sealed"><span><i data-lucide="lock"></i> What stays sealed</span><em>sealed</em></div>
+                        <div class="pvx-row sealed"><i data-lucide="hard-drive"></i><span>Evidence files</span><b>sealed</b></div>
+                        <div class="pvx-row sealed"><i data-lucide="user-x"></i><span>Names and personal details</span><b>sealed</b></div>
+                        <div class="pvx-row sealed"><i data-lucide="notebook-pen"></i><span>Investigator notes</span><b>sealed</b></div>
+                        <div class="pvx-beam"></div>
+                    </div>
+                </div>
             </div>
         </header>
 
-        <div class="pv-main">
-            <!-- Live statistics -->
-            <section class="pv-stats-grid" aria-label="Public transparency statistics">
-                <article class="pv-stat-card">
-                    <div class="pv-stat-icon"><i data-lucide="folder-open"></i></div>
-                    <div>
-                        <div class="pv-stat-value" id="statPublishedCases">—</div>
-                        <div class="pv-stat-label">Published Cases</div>
+        <div class="pv-main pvx-main">
+            <!-- Verify -->
+            <section class="pvx-verify" id="pvxVerify" aria-labelledby="pvxVerifyT">
+                <div class="pvx-verify-copy">
+                    <span class="pvx-eyebrow">Visitor check</span>
+                    <h2 id="pvxVerifyT">Is this evidence real?</h2>
+                    <p>Paste a released evidence ID, a 64-character SHA-256 hash or a 0x transaction hash. Or drop a file: its fingerprint is worked out inside your browser, the file never leaves your device, and only the hash is checked against released records.</p>
+                    <ul class="pvx-steps"><li><b>1</b> Paste a reference or drop a file</li><li><b>2</b> We compare it with released records</li><li><b>3</b> You see the blockchain proof</li></ul>
+                </div>
+                <div class="pvx-verify-box">
+                    <form id="pvVerifyForm" novalidate>
+                        <label class="pvx-label" for="pvVerifyInput">Evidence ID, SHA-256 hash or transaction hash</label>
+                        <div class="pvx-inrow">
+                            <input type="text" id="pvVerifyInput" class="pv-input" autocomplete="off" placeholder="e.g. 42, a1b2c3d4..., 0x9f2c..." aria-describedby="pvVerifyError">
+                            <button type="submit" class="pvx-btn pvx-btn-primary" id="pvVerifySubmit"><i data-lucide="badge-check"></i> Verify</button>
+                        </div>
+                        <p class="pv-error-banner" id="pvVerifyError" style="display:none;" role="alert"></p>
+                    </form>
+                    <div class="pvx-drop" id="pvxDrop" tabindex="0" role="button" aria-label="Drop a file to fingerprint it in your browser">
+                        <i data-lucide="file-up"></i>
+                        <div><b>Drop a file here, or click to choose</b><small id="pvxDropNote">Fingerprinted locally with SHA-256. Nothing is uploaded.</small></div>
+                        <input type="file" id="pvxFile" hidden>
                     </div>
-                    <span class="pv-tip" tabindex="0" aria-label="Published Cases"
-                        data-tip="Cases explicitly approved for public release"></span>
-                </article>
-                <article class="pv-stat-card">
-                    <div class="pv-stat-icon"><i data-lucide="file-search"></i></div>
-                    <div>
-                        <div class="pv-stat-value" id="statPublicEvidence">—</div>
-                        <div class="pv-stat-label">Public Evidence</div>
-                    </div>
-                    <span class="pv-tip" tabindex="0" aria-label="Public Evidence"
-                        data-tip="Released evidence items viewable by the public"></span>
-                </article>
-                <article class="pv-stat-card">
-                    <div class="pv-stat-icon"><i data-lucide="badge-check"></i></div>
-                    <div>
-                        <div class="pv-stat-value" id="statBlockchainVerified">—</div>
-                        <div class="pv-stat-label">Blockchain Verified</div>
-                    </div>
-                    <span class="pv-tip" tabindex="0" aria-label="Blockchain Verified"
-                        data-tip="Released evidence confirmed on the Polygon blockchain"></span>
-                </article>
-                <article class="pv-stat-card">
-                    <div class="pv-stat-icon"><i data-lucide="clock"></i></div>
-                    <div>
-                        <div class="pv-stat-value" id="statRecentlyUpdated">—</div>
-                        <div class="pv-stat-label">Recently Updated</div>
-                    </div>
-                    <span class="pv-tip" tabindex="0" aria-label="Recently Updated"
-                        data-tip="Public cases updated or published in the last 7 days"></span>
-                </article>
+                    <div id="pvVerifyResult" aria-live="polite"></div>
+                </div>
             </section>
 
-            <!-- Search / Verify action area -->
-            <section class="pv-search-area" aria-label="Search and verify">
-                <div class="pv-search-row">
-                    <div class="pv-search-input-wrap">
-                        <i class="pv-search-icon" data-lucide="search"></i>
-                        <input type="search" id="pvSearchInput" class="pv-input"
-                            placeholder="Search case number, title, keywords..."
-                            aria-label="Search case number, title, keywords">
-                    </div>
-                    <button type="button" id="pvSearchBtn" class="pv-btn pv-btn--primary">
-                        <i data-lucide="search"></i> Search
-                    </button>
-                    <button type="button" id="pvVerifyBtn" class="pv-btn pv-btn--outline">
-                        <i data-lucide="scan-search"></i> Verify Evidence
-                    </button>
-                </div>
-                <p class="pv-hint">Searching opens the public cases directory. Verifying checks an evidence ID,
-                    SHA-256 hash, or blockchain transaction against released records.</p>
+            <!-- Court record window -->
+            <section class="pvx-section" aria-labelledby="pvxCourtT">
+                <div class="pvx-sh"><div><span class="pvx-eyebrow">Front and center</span><h2 id="pvxCourtT"><i data-lucide="landmark"></i> Released by the Court</h2><p>Cases the Court has opened to the public. Only what the Court released is shown, it may be redacted, and the Court can withdraw it at any time.</p></div><a class="pvx-btn pvx-btn-ghost" href="court-public.html"><i data-lucide="arrow-up-right"></i> Open the full court record</a></div>
+                <div class="pvx-registry" id="pvxRegistry"><div class="pv-skeleton"></div><div class="pv-skeleton"></div><div class="pv-skeleton"></div></div>
+            </section>
+
+            <!-- Charts -->
+            <section class="pvx-charts" aria-label="Release overview">
+                <div class="pvx-card"><div class="pvx-ch"><h3><i data-lucide="pie-chart"></i> Evidence proof status</h3><span>live</span></div><div class="pvx-donut-row"><svg viewBox="0 0 120 120" class="pvx-donut" id="pvxDonut" role="img" aria-label="Share of released evidence confirmed on the blockchain"><circle cx="60" cy="60" r="44" fill="none" stroke="#fbe9e9" stroke-width="16"/><circle id="pvxArc" cx="60" cy="60" r="44" fill="none" stroke="#d32f2f" stroke-width="16" stroke-linecap="round" stroke-dasharray="0 276.5" transform="rotate(-90 60 60)"/><text x="60" y="64" text-anchor="middle" font-size="20" font-weight="800" fill="#7a1010" id="pvxPct">-</text></svg><ul class="pvx-legend"><li><i style="background:#d32f2f"></i>Confirmed on blockchain <b id="lgV">-</b></li><li><i style="background:#fbe9e9;border:1px solid #f0c4c4"></i>Released, not yet anchored <b id="lgU">-</b></li></ul></div></div>
+                <div class="pvx-card"><div class="pvx-ch"><h3><i data-lucide="bar-chart-3"></i> What the Court released</h3><span>live</span></div><div class="pvx-bars" id="pvxBars"><div class="pv-empty">Loading...</div></div></div>
+                <div class="pvx-card"><div class="pvx-ch"><h3><i data-lucide="shield-check"></i> How a record earns trust</h3><span>every item</span></div><ol class="pvx-trust"><li><i data-lucide="fingerprint"></i><span>SHA-256 fingerprint of the file</span></li><li><i data-lucide="cloud"></i><span>Stored by content address on IPFS</span></li><li><i data-lucide="link"></i><span>Hash anchored on Polygon</span></li><li><i data-lucide="landmark"></i><span>Released by the Court, withdrawable</span></li></ol></div>
+            </section>
+
+            <!-- Search + published cases + activity -->
+            <section class="pvx-search" aria-label="Search published cases">
+                <i class="pvx-search-ic" data-lucide="search"></i>
+                <input type="search" id="pvSearchInput" class="pv-input" placeholder="Search published cases by number, title or keyword..." aria-label="Search published cases">
+                <button type="button" id="pvSearchBtn" class="pvx-btn pvx-btn-primary"><i data-lucide="search"></i> Search</button>
             </section>
 
             <div class="pv-split">
-                <!-- Recent public cases -->
-                <section class="pv-section" aria-labelledby="pvRecentTitle">
-                    <h2 class="pv-section-title" id="pvRecentTitle"><i data-lucide="folder-open"></i> Recently
-                        Published Cases</h2>
+                <section class="pv-section pvx-panel" aria-labelledby="pvRecentTitle">
+                    <h2 class="pv-section-title" id="pvRecentTitle"><i data-lucide="folder-open"></i> Recently Published Cases</h2>
                     <p class="pv-section-sub">The latest records explicitly released to the public.</p>
-                    <div class="pv-cards-grid" id="pvRecentCases">
-                        <div class="pv-skeleton"></div>
-                        <div class="pv-skeleton"></div>
-                        <div class="pv-skeleton"></div>
-                    </div>
-                    <div style="margin-top: 18px; text-align: center;">
-                        <a href="cases-public.html" class="pv-btn pv-btn--outline"><i
-                                data-lucide="list"></i>Browse all published cases</a>
-                        <a href="court-public.html" class="pv-btn pv-btn--outline"><i
-                                data-lucide="landmark"></i>Cases released by the Court</a>
-                    </div>
+                    <div class="pv-cards-grid" id="pvRecentCases"><div class="pv-skeleton"></div><div class="pv-skeleton"></div><div class="pv-skeleton"></div></div>
+                    <div style="margin-top: 18px; text-align: center;"><a href="cases-public.html" class="pv-btn pv-btn--outline"><i data-lucide="list"></i>Browse all published cases</a></div>
                 </section>
-
-                <!-- Recent activity feed -->
-                <section class="pv-section" aria-labelledby="pvActivityTitle">
-                    <h2 class="pv-section-title" id="pvActivityTitle"><i data-lucide="activity"></i> Recent
-                        Activity</h2>
+                <section class="pv-section pvx-panel" aria-labelledby="pvActivityTitle">
+                    <h2 class="pv-section-title" id="pvActivityTitle"><i data-lucide="activity"></i> Recent Activity</h2>
                     <p class="pv-section-sub">Public events across the transparency portal.</p>
-                    <div class="pv-activity" id="pvActivityFeed">
-                        <div class="pv-skeleton"></div>
-                        <div class="pv-skeleton"></div>
-                        <div class="pv-skeleton"></div>
-                    </div>
+                    <div class="pv-activity" id="pvActivityFeed"><div class="pv-skeleton"></div><div class="pv-skeleton"></div><div class="pv-skeleton"></div></div>
                 </section>
             </div>
+
+            <!-- Can / cannot -->
+            <section class="pvx-can" aria-labelledby="pvxCanT">
+                <h2 id="pvxCanT" class="pvx-h2c">What the public can and cannot do</h2>
+                <div class="pvx-can-grid">
+                    <div class="pvx-card pvx-yes"><h3><i data-lucide="check-circle"></i> You can</h3><ul><li>Read cases the Court released</li><li>See SHA-256, IPFS and blockchain proof of released items</li><li>Check any file or hash against released records</li><li>Follow public activity on the portal</li></ul></div>
+                    <div class="pvx-card pvx-no"><h3><i data-lucide="x-circle"></i> You cannot</h3><ul><li>Open evidence files or sealed material</li><li>See names or personal details the Court withheld</li><li>Change, delete or add anything</li><li>Read investigator notes or private reports</li></ul></div>
+                </div>
+            </section>
 
             <!-- Chain of custody -->
             <section class="pv-section" aria-labelledby="pvCocTitle">
@@ -183,36 +188,6 @@
         </div>
     </div>
 
-    <!-- Verify modal -->
-    <div class="pv-modal-backdrop" id="pvVerifyModal" role="dialog" aria-modal="true"
-        aria-labelledby="pvVerifyTitle" aria-hidden="true">
-        <div class="pv-modal" role="document">
-            <div class="pv-modal-head">
-                <h3 id="pvVerifyTitle">Verify Evidence Authenticity</h3>
-                <button type="button" class="pv-modal-close" id="pvVerifyClose" aria-label="Close verification dialog">
-                    <i data-lucide="x"></i>
-                </button>
-            </div>
-            <form id="pvVerifyForm" novalidate>
-                <label class="pv-field-label" for="pvVerifyInput">Evidence ID, SHA-256 hash, or blockchain
-                    transaction</label>
-                <input type="text" id="pvVerifyInput" class="pv-input" autocomplete="off"
-                    placeholder="e.g. 42, a1b2c3d4…, 0x9f2c…"
-                    aria-describedby="pvVerifyHint pvVerifyError">
-                <p class="pv-hint" id="pvVerifyHint">Paste a released evidence ID, its 64-character SHA-256 hash, or a
-                    0x… transaction hash from the Polygon explorer.</p>
-                <p class="pv-error-banner" id="pvVerifyError" style="display:none;" role="alert"></p>
-                <div style="display:flex; gap:12px; margin-top:16px;">
-                    <button type="submit" class="pv-btn pv-btn--primary" id="pvVerifySubmit">
-                        <i data-lucide="badge-check"></i> Verify
-                    </button>
-                    <button type="button" class="pv-btn pv-btn--outline" id="pvVerifyCancel">Cancel</button>
-                </div>
-            </form>
-            <div id="pvVerifyResult" aria-live="polite"></div>
-        </div>
-    </div>
-
     <!-- Public case summary modal -->
     <div class="pv-modal-backdrop" id="pvSummaryModal" role="dialog" aria-modal="true"
         aria-labelledby="pvSummaryTitle" aria-hidden="true">
@@ -262,6 +237,7 @@
                     var res = await window.publicAPI.getStatistics();
                     var d = res.data;
                     setText('statPublishedCases', d.published_cases);
+                    drawProof(d.public_evidence, d.blockchain_verified);
                     setText('statPublicEvidence', d.public_evidence);
                     setText('statBlockchainVerified', d.blockchain_verified);
                     setText('statRecentlyUpdated', d.recently_updated);
@@ -481,28 +457,14 @@
             // ----------------------------------------------------------------
             // Verify modal
             // ----------------------------------------------------------------
-            var lastFocused = null;
-
+            
             function openVerifyModal() {
-                var backdrop = document.getElementById('pvVerifyModal');
-                lastFocused = document.activeElement;
-                backdrop.classList.add('open');
-                backdrop.setAttribute('aria-hidden', 'false');
-                var input = document.getElementById('pvVerifyInput');
-                input.value = '';
-                var error = document.getElementById('pvVerifyError');
-                error.style.display = 'none';
-                error.textContent = '';
-                document.getElementById('pvVerifyResult').innerHTML = '';
-                setTimeout(function () { input.focus(); }, 50);
+                var box = document.getElementById('pvxVerify');
+                if (box) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                setTimeout(function () { var i = document.getElementById('pvVerifyInput'); if (i) i.focus(); }, 350);
             }
 
-            function closeVerifyModal() {
-                var backdrop = document.getElementById('pvVerifyModal');
-                backdrop.classList.remove('open');
-                backdrop.setAttribute('aria-hidden', 'true');
-                if (lastFocused) lastFocused.focus();
-            }
+            function closeVerifyModal() { }
 
             function closeSummaryModal() {
                 var backdrop = document.getElementById('pvSummaryModal');
@@ -635,11 +597,6 @@
                 if (verifyBtn) verifyBtn.addEventListener('click', openVerifyModal);
 
                 document.getElementById('pvVerifyForm').addEventListener('submit', submitVerify);
-                document.getElementById('pvVerifyClose').addEventListener('click', closeVerifyModal);
-                document.getElementById('pvVerifyCancel').addEventListener('click', closeVerifyModal);
-                document.getElementById('pvVerifyModal').addEventListener('click', function (e) {
-                    if (e.target === this) closeVerifyModal();
-                });
                 document.getElementById('pvSummaryClose').addEventListener('click', closeSummaryModal);
                 document.getElementById('pvSummaryModal').addEventListener('click', function (e) {
                     if (e.target === this) closeSummaryModal();
@@ -656,6 +613,7 @@
             });
         })();
     </script>
+    <script src="public-flagship.js"></script>
     <script src="fixed-navbar.js"></script>
     <script src="footer.js"></script>
 </body>
