@@ -164,7 +164,6 @@ const uploadEvidence = async (req, res) => {
       ![
         'admin',
         'investigator',
-        'evidence_manager',
         'legal_professional',
         'court_official',
         'forensic_analyst',

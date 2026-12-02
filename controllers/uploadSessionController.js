@@ -6,7 +6,7 @@ const { getAuthUser, getStableWallet } = require('../middleware/identity');
 // order, retryable) -> POST /api/uploads/:id/complete (assemble + SHA-256) ->
 // POST /api/evidence/upload with the returned uploadId instead of a file.
 
-const UPLOAD_ROLES = ['admin', 'investigator', 'evidence_manager', 'legal_professional', 'court_official', 'forensic_analyst'];
+const UPLOAD_ROLES = ['admin', 'investigator', 'legal_professional', 'court_official', 'forensic_analyst'];
 
 function statusOf(meta) {
   return {

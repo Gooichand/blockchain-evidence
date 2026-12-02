@@ -167,3 +167,27 @@
 .cu-tr-reason { font-size: 0.82rem; margin-top: 5px; }
 .cu-tr-actions { display: flex; gap: 8px; margin-top: 9px; }
 .btn-primary.btn-sm svg { stroke: #fff; }
+
+/* ---------- intake process strip + handover modal ---------- */
+.flow-steps { display: flex; align-items: center; gap: 6px; padding: 12px 16px; margin-bottom: 16px; border-radius: 18px; background: rgba(255,255,255,0.78); backdrop-filter: blur(10px); border: 1px solid rgba(211,47,47,0.10); box-shadow: var(--inv-shadow); }
+.flow-steps .fs { flex: 1; display: flex; gap: 10px; align-items: center; padding: 6px 10px; border-radius: 12px; }
+.flow-steps .fs b { display: block; font-size: 0.84rem; }
+.flow-steps .fs span:not(.fs-n) { font-size: 0.72rem; color: var(--inv-muted); }
+.flow-steps .fs-n { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: #f4f4f6; }
+.flow-steps .fs-n svg { width: 17px; height: 17px; stroke: #6b7280; }
+.flow-steps .fs.now { background: rgba(211,47,47,0.07); }
+.flow-steps .fs.now .fs-n { background: linear-gradient(135deg, #e53935, #a41f1f); box-shadow: 0 6px 16px rgba(211,47,47,0.3); }
+.flow-steps .fs.now .fs-n svg { stroke: #fff; }
+.flow-steps .fs-sep svg { width: 16px; height: 16px; stroke: #c9a0a0; }
+.pass-item { display: flex; flex-direction: column; padding: 10px 14px; border-radius: 12px; background: rgba(211,47,47,0.06); border: 1px solid rgba(211,47,47,0.14); margin-bottom: 12px; }
+.pass-item span { font-size: 0.78rem; color: var(--inv-muted); }
+.pass-note { display: flex; gap: 8px; align-items: flex-start; font-size: 0.78rem; color: var(--inv-muted); margin: 4px 0 12px; }
+.pass-note svg { width: 15px; height: 15px; stroke: #d32f2f; flex: 0 0 auto; margin-top: 1px; }
+.evidence-card .evidence-actions { flex-wrap: wrap; }
+.evidence-card .evidence-actions a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+.evidence-card .btn-primary[disabled] { opacity: 0.55; cursor: not-allowed; }
+.mgr-page .modal .modal-content { max-width: 520px; margin: 8vh auto; background: #fff; }
+.mgr-page .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 0 0 10px; }
+.mgr-page .modal-header h2 { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; margin: 0; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.mgr-page .unified-navbar *, .mgr-page .unified-navbar { white-space: nowrap; }

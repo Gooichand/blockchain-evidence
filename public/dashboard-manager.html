@@ -49,7 +49,7 @@
                     </div>
                     <div class="stat-card">
                         <span class="stat-ic"><i data-lucide="inbox"></i></span>
-                        <span class="stat-txt"><span class="stat-number" id="statPendingIntake">-</span><span>Pending Intake</span></span>
+                        <span class="stat-txt"><span class="stat-number" id="statPendingIntake">-</span><span>Awaiting Receipt</span></span>
                     </div>
                     <div class="stat-card">
                         <span class="stat-ic"><i data-lucide="archive"></i></span>
@@ -96,7 +96,7 @@
                     <div class="action-card" onclick="window.location.href='evidence-manager.html'">
                         <div class="action-ic"><i data-lucide="download"></i></div>
                         <h3>Evidence Intake</h3>
-                        <p>Process new evidence submissions with blockchain hashing</p>
+                        <p>Receive evidence from Investigators and pass it to Analysts</p>
                     </div>
                     <div class="action-card" onclick="window.location.href='evidence-manager.html#inventory'">
                         <div class="action-ic"><i data-lucide="search"></i></div>
@@ -164,7 +164,6 @@
                     const s = stats.data || {};
                     const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
                     set('statEvidenceItems', s.total || 0);
-                    set('statPendingIntake', s.pending_intake || 0);
                     set('statReadyDisposal', s.ready_for_disposal || 0);
                     set('statLegalHold', s.legal_hold || 0);
                     set('mgr-hv-expiring', s.expiring_30_days || 0);
@@ -172,6 +171,14 @@
                 }
             } catch (error) {
                 console.warn('Backend stats load failed', error);
+            }
+            try {
+                const tr = await window.apiClient.get('/transfers/mine', { skipWalletAuth: true });
+                const waiting = (tr.incoming || []).filter(t => t.status === 'pending').length;
+                const el = document.getElementById('statPendingIntake');
+                if (el) el.textContent = waiting;
+            } catch (error) {
+                console.warn('Transfers load failed', error);
             }
         }
 

@@ -152,6 +152,8 @@
         $('cuTransferForm').addEventListener('submit', submitTransfer);
         icons();
         await Promise.all([loadEvidenceList().catch(() => {}), loadTransfers(), loadRecent(), loadRecipients()]);
+        const pre = new URLSearchParams(location.search).get('id');
+        if (pre && [...$('cuEvidence').options].some(o => o.value === pre)) { $('cuEvidence').value = pre; await loadTrail(); }
         icons();
     });
 })();
