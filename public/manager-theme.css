@@ -191,3 +191,7 @@
 .mgr-page .modal-header h2 { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; margin: 0; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .mgr-page .unified-navbar *, .mgr-page .unified-navbar { white-space: nowrap; }
+.navbar-brand, .navbar-brand span { white-space: nowrap !important; flex-shrink: 0; }
+.navbar-brand, .navbar-brand span { white-space: nowrap !important; flex-shrink: 0; }
+.nav-item { padding: 8px 10px !important; gap: 6px !important; font-size: 0.9rem !important; }
+.navbar-right { gap: 10px !important; }
