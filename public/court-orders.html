@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orders and Processes | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <link rel="stylesheet" href="auditor-theme.css">
+    <link rel="stylesheet" href="court-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+<body class="mgr-page lg-page au-page ct-page">
+
+    <div class="container">
+        <div class="ct-hero slim" style="border-radius:24px;margin-top:6px">
+            <div class="container" style="max-width:none;padding:0 28px">
+                <div class="ct-copy">
+                    <div class="ct-plate"><i></i> Orders and Processes</div>
+                    <h1>Draft and Issue Orders</h1>
+                    <p>Pick the kind of order, fill the details and watch the paper take shape. Issuing writes it to the court register and tells the Evidence Manager.</p>
+                </div>
+                <div class="ct-kpis" style="grid-template-columns:repeat(2,130px);margin:0">
+                    <div class="ct-kpi"><div class="k-l"><i data-lucide="gavel"></i> Orders issued</div><b id="kOrd">-</b></div>
+                    <div class="ct-kpi"><div class="k-l"><i data-lucide="stamp"></i> Certified copies</div><b id="kCopy">-</b></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="ct-two">
+            <div class="au-panel">
+                <h3><i data-lucide="file-pen-line"></i> New order</h3><p class="sub">Choose a kind. The wording is a starting point you can edit.</p>
+                <div class="ct-tpls" id="tpls"></div>
+                <div class="form-group"><label for="fCase"><i data-lucide="folder"></i> Case *</label><select id="fCase" class="form-control"></select></div>
+                <div class="form-group"><label for="fEv"><i data-lucide="package"></i> Evidence item (optional)</label><select id="fEv" class="form-control"></select></div>
+                <div class="form-group"><label for="fTitle"><i data-lucide="type"></i> Heading</label><input id="fTitle" class="form-control"></div>
+                <div class="form-row"><div class="form-group" id="gDate"><label for="fDate"><i data-lucide="calendar"></i> Date and time</label><input id="fDate" type="datetime-local" class="form-control"></div>
+                    <div class="form-group" id="gRoom"><label for="fRoom"><i data-lucide="door-open"></i> Court room</label><input id="fRoom" class="form-control" value="Court 1"></div></div>
+                <div class="form-group" id="gParty" hidden><label for="fParty"><i data-lucide="user"></i> Person summoned</label><input id="fParty" class="form-control" placeholder="Name and designation"></div>
+                <div class="form-group"><label for="fBody"><i data-lucide="align-left"></i> Order text *</label><textarea id="fBody" class="form-control" rows="8"></textarea></div>
+                <label id="gList" style="display:flex;gap:8px;align-items:center;font-size:.82rem;margin-bottom:8px" hidden><input type="checkbox" id="fList" checked> Also list a hearing on this date</label>
+                <div id="gEx" hidden><label style="display:flex;gap:8px;align-items:center;font-size:.82rem;margin-bottom:8px"><input type="checkbox" id="fEx" checked> Also mark the item as an exhibit</label><div class="form-group"><label for="fExNo">Exhibit number</label><input id="fExNo" class="form-control" value="Ex. P-1"></div></div>
+            </div>
+            <div class="ct-paperwrap">
+                <div id="preview"></div>
+                <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button class="lg-btn" id="issue" type="button"><i data-lucide="gavel"></i> Issue order</button><button class="lg-btn alt" id="prev" type="button"><i data-lucide="printer"></i> Print preview</button></div>
+            </div>
+        </div>
+
+        <div class="au-panel" style="margin-top:22px">
+            <div class="ph"><div><h3><i data-lucide="book-marked"></i> Order register</h3><p class="sub">Every order and process on record</p></div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="rType" class="form-control" style="max-width:200px"><option value="">All kinds</option></select><input id="rQ" class="form-control" style="max-width:220px" placeholder="Search"><button class="lg-btn sm alt" id="rCsv" type="button"><i data-lucide="download"></i> CSV</button></div></div>
+            <div id="reg"></div>
+        </div>
+        <p class="lg-disc"><i data-lucide="info"></i><span id="disc"></span></p>
+    </div>
+
+    <script src="court-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.CourtTheme, $ = function (id) { return document.getElementById(id); }, esc = T.esc, m, cur = T.TEMPLATES[0], edited = false, officer = 'Court Official';
+        $('disc').textContent = T.DISCLAIMER;
+        try { var u = JSON.parse(localStorage.getItem('evidUser_' + localStorage.getItem('currentUser')) || '{}'); officer = u.fullName || officer; } catch (e) { /* ignore */ }
+        var NEEDS_DATE = { PRODUCTION_ORDER: 1, SUMMONS: 1, ADJOURNMENT: 1 };
+        function caseObj() { return m.caseById[$('fCase').value] || {}; }
+        function fields() {
+            var ev = m.evById[$('fEv').value], dt = $('fDate').value;
+            return { evidence: ev ? ('the item "' + T.evTitle(ev) + '" (#' + ev.id + ')') : '', date: dt ? T.day(dt) : '', time: dt ? T.hhmm(dt) : '', party: $('fParty').value.trim() };
+        }
+        function refill() { if (!edited) $('fBody').value = cur.body(fields()); }
+        function preview(cert) {
+            var c = caseObj();
+            $('preview').innerHTML = T.paper({ title: $('fTitle').value || cur.title, refNo: 'ORD/' + new Date().getFullYear() + '/NNNN', docketNo: T.docketNo(m, c.case_number), caseLine: c.case_number ? c.case_number + ' - ' + c.title : '', date: T.day(new Date()), body: $('fBody').value, officer: officer });
+        }
+        function pickTemplate(t) {
+            cur = t; edited = false; $('fTitle').value = t.title;
+            document.querySelectorAll('.ct-tpl').forEach(function (b) { b.classList.toggle('on', b.dataset.t === t.type); });
+            $('gParty').hidden = t.type !== 'SUMMONS'; $('gList').hidden = !NEEDS_DATE[t.type]; $('gEx').hidden = t.type !== 'ADMISSION_ORDER';
+            $('gDate').style.opacity = NEEDS_DATE[t.type] ? 1 : .55;
+            refill(); preview();
+        }
+        function fillCases() {
+            var cases = (m.d.cases || []).slice().sort(function (a, b) { return (m.stage[b.case_number] != null ? 1 : 0) - (m.stage[a.case_number] != null ? 1 : 0); });
+            $('fCase').innerHTML = cases.map(function (c) { var dn = T.docketNo(m, c.case_number); return '<option value="' + esc(c.id) + '">' + esc(c.case_number + ' - ' + c.title + (dn ? '  [' + dn + ']' : '')) + '</option>'; }).join('');
+            var q = /case=([^&]+)/.exec(location.search); if (q) { var c = m.caseById[decodeURIComponent(q[1])]; if (c) $('fCase').value = c.id; }
+            fillEv();
+        }
+        function fillEv() {
+            var c = caseObj(), items = (m.d.evidence || []).filter(function (e) { return String(e.case_id) === String(c.id); });
+            $('fEv').innerHTML = '<option value="">None (the case as a whole)</option>' + items.map(function (e) { return '<option value="' + esc(e.id) + '">#' + esc(e.id) + ' ' + esc(T.evTitle(e)) + '</option>'; }).join('');
+        }
+        function register() {
+            var t = $('rType').value, q = $('rQ').value.trim().toLowerCase();
+            var rows = m.records.filter(function (r) { return r.kind === 'order' && (!t || r.type === t) && (!q || (r.ref_no + ' ' + r.title + ' ' + r.case_id + ' ' + r.text).toLowerCase().indexOf(q) >= 0); });
+            $('kOrd').textContent = m.records.filter(function (r) { return r.kind === 'order'; }).length; $('kCopy').textContent = m.records.filter(function (r) { return r.kind === 'copy'; }).length;
+            $('reg').innerHTML = rows.length ? '<table class="ct-reg"><thead><tr><th>Order no.</th><th>Kind</th><th>Heading</th><th>Case</th><th>Issued</th><th></th></tr></thead><tbody>' + rows.map(function (r) {
+                return '<tr><td class="mono">' + esc(r.ref_no) + '</td><td><span class="pill pill-mute"><i data-lucide="' + (T.ORDER_ICON[r.type] || 'file-text') + '" style="width:13px;height:13px"></i> ' + esc(r.label) + '</span></td><td><b>' + esc(r.title) + '</b></td><td>' + esc(r.case_id) + '</td><td>' + esc(T.when(r.created_at)) + '</td>' +
+                    '<td style="white-space:nowrap"><button class="lg-btn sm alt" type="button" data-view="' + r.id + '"><i data-lucide="eye"></i> View</button> <button class="lg-btn sm alt" type="button" data-copy="' + r.id + '"><i data-lucide="stamp"></i> Certified copy</button></td></tr>';
+            }).join('') + '</tbody></table>' : T.empty('book-marked', 'No orders match', 'Issue an order above and it is entered here.');
+            document.querySelectorAll('[data-view]').forEach(function (b) { b.onclick = function () { view(+b.dataset.view); }; });
+            document.querySelectorAll('[data-copy]').forEach(function (b) { b.onclick = function () { certify(+b.dataset.copy, b); }; });
+            T.icons();
+        }
+        function recPaper(r, cert) { var c = m.caseById[r.case_id] || {}; return T.paper({ title: r.title, refNo: r.ref_no, docketNo: r.docket_no, caseLine: c.case_number ? c.case_number + ' - ' + c.title : 'Case ' + r.case_id, date: T.day(r.created_at), body: r.text, officer: officer, certified: cert }); }
+        function view(id) {
+            var r = m.records.filter(function (x) { return x.id === id; })[0];
+            T.drawer('<h2>' + esc(r.ref_no) + '</h2><div style="margin:10px 0 16px">' + recPaper(r) + '</div><button class="lg-btn" id="pr" type="button"><i data-lucide="printer"></i> Print</button>');
+            $('pr').onclick = function () { T.printPaper(recPaper(r)); };
+        }
+        async function certify(id, btn) {
+            var r = m.records.filter(function (x) { return x.id === id; })[0]; btn.disabled = true;
+            try {
+                var digest = await T.sha256([r.ref_no, r.case_id, r.title, r.text, r.created_at].join('\n'));
+                var n = m.records.filter(function (x) { return x.kind === 'copy'; }).length + 1, copyNo = 'CC/' + new Date().getFullYear() + '/' + String(n).padStart(4, '0');
+                await T.post({ caseId: r.case_id, type: 'CERTIFIED_COPY', title: 'Certified copy of ' + r.ref_no, text: copyNo, copyOf: r.id, digest: digest, notifyManager: false });
+                T.toast('Certified copy <b>' + esc(copyNo) + '</b> recorded. Printing.');
+                T.printPaper(recPaper(r, { digest: digest, copyNo: copyNo, copyOf: r.ref_no, date: T.day(new Date()) }));
+                await reload();
+            } catch (e) { T.toast(esc(e.message || 'Could not certify'), 'error'); btn.disabled = false; }
+        }
+        async function issue() {
+            var c = caseObj(), body = $('fBody').value.trim(), btn = $('issue');
+            if (!c.id) { T.toast('Pick a case', 'error'); return; }
+            if (!body) { T.toast('Write the order text', 'error'); return; }
+            if (NEEDS_DATE[cur.type] && cur.type !== 'PRODUCTION_ORDER' && !$('fDate').value) { T.toast('Add the date', 'error'); return; }
+            btn.disabled = true;
+            try {
+                var ev = $('fEv').value || undefined, at = $('fDate').value ? new Date($('fDate').value).toISOString() : undefined;
+                var r = await T.post({ caseId: c.case_number, type: cur.type, title: $('fTitle').value.trim() || cur.title, text: body, evidenceId: ev, hearingAt: undefined });
+                var extra = [];
+                if (NEEDS_DATE[cur.type] && at && !$('gList').hidden && $('fList').checked) { await T.post({ caseId: c.case_number, type: 'HEARING', title: (cur.type === 'SUMMONS' ? 'Appearance: ' : cur.type === 'ADJOURNMENT' ? 'Adjourned date: ' : 'Production: ') + c.title, text: '', hearingAt: at, courtRoom: $('fRoom').value.trim() || 'Court 1', notifyManager: false }); extra.push('hearing listed'); }
+                if (cur.type === 'ADMISSION_ORDER' && ev && $('fEx').checked && $('fExNo').value.trim()) { await T.post({ caseId: c.case_number, type: 'EXHIBIT', title: 'Marked as ' + $('fExNo').value.trim(), text: 'Admitted by order ' + ((r.record && r.record.ref_no) || ''), exhibitNo: $('fExNo').value.trim(), evidenceId: ev, notifyManager: false }); extra.push('exhibit marked'); }
+                T.toast('Issued as <b>' + esc((r.record && r.record.ref_no) || 'order') + '</b>' + (extra.length ? ' (' + extra.join(', ') + ')' : '') + '. The Evidence Manager has been told.');
+                edited = false; refill(); await reload();
+            } catch (e) { T.toast(esc(e.message || 'Could not issue'), 'error'); }
+            btn.disabled = false;
+        }
+        async function reload() { m = T.model(await T.overview(true)); register(); }
+        document.addEventListener('DOMContentLoaded', async function () {
+            if (!T.guard()) return;
+            try { m = T.model(await T.overview(true)); } catch (e) { $('reg').innerHTML = T.empty('alert-circle', 'Could not load', esc(e.message || e)); T.icons(); return; }
+            $('tpls').innerHTML = T.TEMPLATES.map(function (t) { return '<button type="button" class="ct-tpl" data-t="' + t.type + '"><i data-lucide="' + t.icon + '"></i><div><b>' + esc(t.title) + '</b><span>' + esc(t.desc) + '</span></div></button>'; }).join('');
+            $('rType').innerHTML += T.TEMPLATES.map(function (t) { return '<option value="' + t.type + '">' + esc(t.title) + '</option>'; }).join('');
+            document.querySelectorAll('.ct-tpl').forEach(function (b) { b.onclick = function () { pickTemplate(T.tpl(b.dataset.t)); }; });
+            fillCases();
+            $('fCase').onchange = function () { fillEv(); refill(); preview(); };
+            ['fEv', 'fDate', 'fParty'].forEach(function (k) { $(k).oninput = function () { refill(); preview(); }; });
+            $('fTitle').oninput = preview; $('fBody').oninput = function () { edited = true; preview(); };
+            $('issue').onclick = issue; $('prev').onclick = function () { var c = caseObj(); T.printPaper(T.paper({ title: $('fTitle').value || cur.title, caseLine: c.case_number ? c.case_number + ' - ' + c.title : '', date: T.day(new Date()), body: $('fBody').value, officer: officer })); };
+            $('rType').onchange = register; $('rQ').oninput = register;
+            $('rCsv').onclick = function () { T.csv([['Order no.', 'Kind', 'Heading', 'Case', 'Issued', 'Text']].concat(m.records.filter(function (r) { return r.kind === 'order'; }).map(function (r) { return [r.ref_no, r.label, r.title, r.case_id, r.created_at, r.text]; })), 'court-order-register.csv'); };
+            var pre = /type=([A-Z_]+)/.exec(location.search);
+            pickTemplate(pre ? T.tpl(pre[1]) : T.TEMPLATES[0]); register(); T.icons();
+        });
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registry Counter | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <link rel="stylesheet" href="auditor-theme.css">
+    <link rel="stylesheet" href="court-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+<body class="mgr-page lg-page au-page ct-page">
+
+    <div class="container">
+        <div class="ct-hero slim" style="border-radius:24px;margin-top:6px">
+            <div class="container" style="max-width:none;padding:0 28px">
+                <div class="ct-copy">
+                    <div class="ct-plate"><i></i> Registry Counter</div>
+                    <h1>Receive and Docket</h1>
+                    <p>Case files sent by the Evidence Manager arrive here. Scrutinise them, then receive and docket the file, or raise an objection and send it back.</p>
+                </div>
+                <div class="ct-kpis" style="grid-template-columns:repeat(3,120px);margin:0">
+                    <div class="ct-kpi hot"><div class="k-l"><i data-lucide="inbox"></i> Waiting</div><b id="kWait">-</b></div>
+                    <div class="ct-kpi"><div class="k-l"><i data-lucide="book-open-check"></i> Docketed</div><b id="kDock">-</b></div>
+                    <div class="ct-kpi"><div class="k-l"><i data-lucide="octagon-alert"></i> Objections</div><b id="kObj">-</b></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="lg-tabs" id="tabs">
+            <button class="lg-tab on" data-tab="wait" type="button"><i data-lucide="inbox"></i> Waiting at the counter <span class="pill pill-wait" id="cWait">0</span></button>
+            <button class="lg-tab" data-tab="reg" type="button"><i data-lucide="book-open-check"></i> Docket register</button>
+            <button class="lg-tab" data-tab="obj" type="button"><i data-lucide="octagon-alert"></i> Objections and returns</button>
+        </div>
+
+        <div id="pane"></div>
+        <p class="lg-disc"><i data-lucide="info"></i><span id="disc"></span></p>
+    </div>
+
+    <script src="court-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.CourtTheme, $ = function (id) { return document.getElementById(id); }, esc = T.esc, m, tab = 'wait', q = '';
+        $('disc').textContent = T.DISCLAIMER;
+
+        function scrutiny(f) {
+            var ev = f.ev || {}, anch = ev.blockchain_verified || ev.blockchain_tx_hash, rep = (m.repByEv[String(f.evidence_id)] || []).length, op = (m.opByEv[String(f.evidence_id)] || [])[0];
+            var rows = [[!!anch, 'Hash anchored on chain'], [rep > 0, 'Analyst report filed'], [!!op, 'Legal report filed' + (op ? ' (' + op.action.replace(/_/g, ' ').toLowerCase() + ')' : '')], [!!(f.reason && f.reason.trim()), 'Cover note from the Manager']];
+            return '<div class="ct-scrut">' + rows.map(function (r) { return '<span class="' + (r[0] ? 'ok' : 'no') + '"><i data-lucide="' + (r[0] ? 'check-circle-2' : 'x-circle') + '"></i>' + esc(r[1]) + '</span>'; }).join('') + '</div>';
+        }
+        function waiting() {
+            var pend = m.filings.filter(function (f) { return f.status === 'pending'; });
+            if (!pend.length) return T.empty('check-check', 'The counter is clear', 'When an Evidence Manager sends a case file to the Court, it shows up here with a notification.');
+            var by = {}; pend.forEach(function (f) { (by[f.case_key] = by[f.case_key] || []).push(f); });
+            return Object.keys(by).map(function (k) {
+                var fs = by[k];
+                return '<div class="ct-folder" data-tab="' + esc(T.caseLabel(m, k)) + '"><div class="ct-stamp red">AWAITING</div>' +
+                    '<div class="fh"><div><b>' + fs.length + ' item' + (fs.length > 1 ? 's' : '') + ' filed</b><div class="fm">From ' + esc(fs[0].from_name || 'Evidence Manager') + ' &middot; ' + esc(T.when(fs[0].created_at)) + '</div></div>' +
+                    (fs.length > 1 ? '<button class="lg-btn sm" type="button" data-all="' + esc(k) + '"><i data-lucide="stamp"></i> Receive whole case file</button>' : '') + '</div>' +
+                    fs.map(function (f) {
+                        return '<div style="margin-top:12px;padding-top:10px;border-top:1px dashed #d9b96a"><div class="fh"><b style="font-size:.9rem">' + esc(T.evTitle(f.ev)) + '</b><span class="pill pill-mute">#' + esc(f.evidence_id) + '</span></div>' +
+                            '<div class="fr">' + esc(f.reason || 'No cover note') + '</div>' + scrutiny(f) +
+                            '<div class="fa"><button class="lg-btn sm" type="button" data-recv="' + f.id + '"><i data-lucide="stamp"></i> Receive and docket</button>' +
+                            '<button class="lg-btn sm alt" type="button" data-file="' + esc(f.evidence_id) + '"><i data-lucide="folder-open"></i> Open file</button>' +
+                            '<button class="lg-btn sm alt" type="button" data-obj="' + f.id + '"><i data-lucide="octagon-alert"></i> Raise objection</button></div></div>';
+                    }).join('') + '</div>';
+            }).join('');
+        }
+        function register() {
+            var cases = Object.keys(m.byCase).filter(function (k) { return m.byCase[k].some(function (r) { return r.type === 'DOCKET_ENTRY'; }); });
+            var rows = cases.map(function (k) {
+                var fs = m.filings.filter(function (f) { return f.status === 'accepted' && (String(f.case_key) === k || (m.caseById[f.case_key] && m.caseById[f.case_key].case_number === k)); });
+                var inCourt = fs.filter(function (f) { return m.custody[String(f.evidence_id)]; });
+                var first = m.byCase[k].filter(function (r) { return r.type === 'DOCKET_ENTRY'; }).sort(function (a, b) { return a.id - b.id; })[0];
+                return { k: k, docket: T.docketNo(m, k), fs: fs, inCourt: inCourt, first: first, stage: m.stage[k] };
+            }).filter(function (r) { return !q || (r.docket + ' ' + T.caseLabel(m, r.k)).toLowerCase().indexOf(q) >= 0; })
+              .sort(function (a, b) { return new Date(b.first.created_at) - new Date(a.first.created_at); });
+            return '<div class="au-panel"><div class="ph"><div><h3><i data-lucide="book-open-check"></i> Docket register</h3><p class="sub">Every case the court has received, with its docket number</p></div><input id="q" class="form-control" style="max-width:280px" placeholder="Search docket or case" value="' + esc(q) + '"></div>' +
+                (rows.length ? '<table class="ct-reg"><thead><tr><th>Docket no.</th><th>Case</th><th>Items</th><th>Docketed</th><th>Stage</th><th></th></tr></thead><tbody>' + rows.map(function (r) {
+                    return '<tr><td class="mono">' + esc(r.docket || '-') + '</td><td><b>' + esc(T.caseLabel(m, r.k)) + '</b></td><td>' + r.inCourt.length + ' in court / ' + r.fs.length + ' received</td><td>' + esc(T.day(r.first.created_at)) + '</td><td><span class="pill pill-info">' + esc(T.STAGES[r.stage] || 'Filed') + '</span></td>' +
+                        '<td style="white-space:nowrap">' + (r.fs[0] ? '<button class="lg-btn sm alt" type="button" data-file="' + esc(r.fs[0].evidence_id) + '"><i data-lucide="folder-open"></i> File</button> ' : '') + '<a class="lg-btn sm alt" href="court-records.html?case=' + encodeURIComponent(r.k) + '"><i data-lucide="archive"></i> Records</a> ' +
+                        (r.inCourt.length ? '<button class="lg-btn sm" type="button" data-ret="' + esc(r.k) + '"><i data-lucide="undo-2"></i> Return to Manager</button>' : '<span class="pill pill-mute">Returned</span>') + '</td></tr>';
+                }).join('') + '</tbody></table>' : T.empty('book-open', 'Nothing docketed yet', 'Receive a filing and it gets a docket number here.')) + '</div>';
+        }
+        function objections() {
+            var objs = m.records.filter(function (r) { return r.kind === 'objection'; });
+            var rets = m.outs;
+            return '<div class="au-grid au-g2b"><div class="au-panel"><h3><i data-lucide="octagon-alert"></i> Objections raised</h3><p class="sub">Filings the court office sent back for correction</p>' +
+                (objs.length ? objs.map(function (o) { return '<div class="ct-ti" style="--tc:#c62b2b;margin-left:0"><div class="l1"><b>' + esc(o.title) + '</b><span class="l2">' + esc(T.when(o.created_at)) + '</span></div><div class="l2">' + esc(T.caseLabel(m, o.case_id)) + '</div><div class="l3">' + esc(o.text) + '</div></div>'; }).join('') : T.empty('shield-check', 'No objections', 'Nothing has been sent back')) + '</div>' +
+                '<div class="au-panel"><h3><i data-lucide="undo-2"></i> Returned to the Evidence Manager</h3><p class="sub">Items handed back from the court</p>' +
+                (rets.length ? rets.map(function (t) { return '<div class="ct-ti" style="--tc:#16a085;margin-left:0"><div class="l1"><b>' + esc(T.evTitle(m.evById[String(t.evidence_id)])) + '</b><span class="pill ' + (t.status === 'accepted' ? 'pill-ok' : 'pill-wait') + '">' + (t.status === 'accepted' ? 'Accepted' : 'Awaiting Manager') + '</span></div><div class="l2">' + esc(T.when(t.created_at)) + '</div><div class="l3">' + esc(t.reason || '') + '</div></div>'; }).join('') : T.empty('undo-2', 'Nothing returned', 'Items you return to the Manager show up here')) + '</div></div>';
+        }
+        function render() {
+            var pend = m.filings.filter(function (f) { return f.status === 'pending'; }).length;
+            $('kWait').textContent = pend; $('cWait').textContent = pend;
+            $('kDock').textContent = Object.keys(m.byCase).filter(function (k) { return m.byCase[k].some(function (r) { return r.type === 'DOCKET_ENTRY'; }); }).length;
+            $('kObj').textContent = m.records.filter(function (r) { return r.kind === 'objection'; }).length;
+            $('pane').innerHTML = tab === 'wait' ? waiting() : tab === 'reg' ? register() : objections();
+            document.querySelectorAll('#tabs .lg-tab').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === tab); });
+            bind(); T.icons();
+        }
+        function bind() {
+            document.querySelectorAll('[data-recv]').forEach(function (b) { b.onclick = function () { receive([+b.dataset.recv], b); }; });
+            document.querySelectorAll('[data-all]').forEach(function (b) { b.onclick = function () { receive(m.filings.filter(function (f) { return f.status === 'pending' && f.case_key === b.dataset.all; }).map(function (f) { return f.id; }), b); }; });
+            document.querySelectorAll('[data-file]').forEach(function (b) { b.onclick = function () { T.openFile(b.dataset.file); }; });
+            document.querySelectorAll('[data-obj]').forEach(function (b) { b.onclick = function () { objectForm(+b.dataset.obj); }; });
+            document.querySelectorAll('[data-ret]').forEach(function (b) { b.onclick = function () { returnForm(b.dataset.ret); }; });
+            var qi = $('q'); if (qi) qi.oninput = function () { q = qi.value.trim().toLowerCase(); var pos = qi.selectionStart; render(); var n = $('q'); n.focus(); n.setSelectionRange(pos, pos); };
+        }
+        function fById(id) { return m.filings.filter(function (f) { return f.id === id; })[0]; }
+        async function receive(ids, btn) {
+            btn.disabled = true; var done = 0, last;
+            try {
+                for (var i = 0; i < ids.length; i++) {
+                    var f = fById(ids[i]);
+                    await window.apiClient.post('/transfers/' + f.id + '/accept', {}, T.OPTS);
+                    last = await T.post({ caseId: f.case_key, type: 'DOCKET_ENTRY', title: 'Received and docketed: ' + T.evTitle(f.ev), text: 'Case file item #' + f.evidence_id + ' received from ' + (f.from_name || 'the Evidence Manager') + ' and entered on the docket.', evidenceId: f.evidence_id, transferId: f.id });
+                    done++;
+                }
+                T.toast('Received. Docket no. <b>' + esc((last.record && last.record.docket_no) || '') + '</b>. The Evidence Manager has been told.');
+            } catch (e) { T.toast((done ? done + ' received, then stopped: ' : '') + esc(e.message || 'Could not receive'), 'error'); }
+            await reload();
+        }
+        function objectForm(tid) {
+            var f = fById(tid);
+            T.drawer('<div class="ct-plate" style="margin:0 0 8px"><i></i> Objection</div><h2>Raise a registry objection</h2><p style="font-size:.82rem;color:#7a6330">' + esc(T.evTitle(f.ev)) + ' &middot; Case ' + esc(f.case_key) + '. The filing goes back to the Evidence Manager with your note. Nothing is docketed.</p>' +
+                '<div class="form-group"><label for="oWhy">What is wrong or missing? *</label><textarea id="oWhy" class="form-control" rows="5" placeholder="e.g. Legal report missing. Hash not anchored. Cover note unclear."></textarea></div><button class="lg-btn" id="oGo" type="button"><i data-lucide="send"></i> Send back with objection</button>');
+            $('oGo').onclick = async function () {
+                var why = $('oWhy').value.trim(); if (!why) { T.toast('Say what is wrong', 'error'); return; }
+                $('oGo').disabled = true;
+                try {
+                    await window.apiClient.post('/transfers/' + f.id + '/decline', {}, T.OPTS);
+                    await T.post({ caseId: f.case_key, type: 'OBJECTION', title: 'Objection: ' + T.evTitle(f.ev), text: why, evidenceId: f.evidence_id, transferId: f.id });
+                    document.getElementById('ctDrawer').classList.remove('active'); T.toast('Sent back to the Evidence Manager with your objection.'); tab = 'obj';
+                } catch (e) { T.toast(esc(e.message || 'Could not send'), 'error'); }
+                await reload();
+            };
+        }
+        function returnForm(k) {
+            var items = Object.keys(m.custody).map(function (e) { return m.custody[e]; }).filter(function (f) { return f.case_key === k || (m.caseById[f.case_key] && m.caseById[f.case_key].case_number === k); });
+            T.drawer('<div class="ct-plate" style="margin:0 0 8px"><i></i> Return</div><h2>Return to the Evidence Manager</h2><p style="font-size:.82rem;color:#7a6330">' + items.length + ' item' + (items.length > 1 ? 's' : '') + ' from ' + esc(T.caseLabel(m, k)) + ' go back to ' + esc(items[0] ? items[0].from_name : 'the Evidence Manager') + '. The Manager must accept to take custody again. The handover is written to the custody chain.</p>' +
+                '<div class="form-group"><label for="rWhy">Note for the Manager *</label><textarea id="rWhy" class="form-control" rows="4" placeholder="e.g. Hearing concluded. Exhibits to be retained, rest returned."></textarea></div><button class="lg-btn" id="rGo" type="button"><i data-lucide="undo-2"></i> Return the case file</button>');
+            $('rGo').onclick = async function () {
+                var why = $('rWhy').value.trim(); if (!why) { T.toast('Add a short note', 'error'); return; }
+                $('rGo').disabled = true; var n = 0;
+                try {
+                    for (var i = 0; i < items.length; i++) { await window.apiClient.post('/evidence/' + items[i].evidence_id + '/transfer', { to_user: items[i].from_user, reason: why }, T.OPTS); n++; }
+                    document.getElementById('ctDrawer').classList.remove('active'); T.toast(n + ' item' + (n > 1 ? 's' : '') + ' returned. Waiting for the Manager to accept.'); tab = 'obj';
+                } catch (e) { T.toast((n ? n + ' returned, then stopped: ' : '') + esc(e.message || 'Could not return'), 'error'); }
+                await reload();
+            };
+        }
+        async function reload() { try { m = T.model(await T.overview(true)); render(); } catch (e) { $('pane').innerHTML = T.empty('alert-circle', 'Could not load', esc(e.message || e)); T.icons(); } }
+        document.addEventListener('DOMContentLoaded', async function () {
+            if (!T.guard()) return;
+            T.loading('pane');
+            document.querySelectorAll('#tabs .lg-tab').forEach(function (b) { b.onclick = function () { tab = b.dataset.tab; render(); }; });
+            if (/tab=reg/.test(location.search)) tab = 'reg';
+            await reload();
+        });
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>

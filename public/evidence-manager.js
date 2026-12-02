@@ -18,7 +18,7 @@
 
     let evidence = [];
     let incoming = [], outgoing = [];
-    let analysts = [], legals = [], opinions = [];
+    let analysts = [], legals = [], courts = [], opinions = [], courtRecs = [];
     let search = '';
 
     function toast(msg, type) {
@@ -80,9 +80,11 @@
             const busy = openIds.has(String(e.id));
             const lop = opinions.find(o => String(o.evidence_id) === String(e.id));
             const lv = lop ? (window.LegalVerdicts[lop.action] || window.LegalVerdicts.VERIFIED) : null;
+            const crs = courtFor(e);
+            const lastOrder = crs.filter(r => r.kind === 'order')[0];
             return `<div class="evidence-card">
                 <div class="evidence-header"><h3>${esc(e.title || e.file_name || 'Untitled')}</h3>
-                    <span>${lv ? `<span class="pill ${lv.pill}">Legal: ${esc(lv.label)}</span> ` : ''}<span class="pill ${ok ? 'pill-ok' : 'pill-wait'}">${ok ? 'Anchored' : 'Pending'}</span></span></div>
+                    <span>${lv ? `<span class="pill ${lv.pill}">Legal: ${esc(lv.label)}</span> ` : ''}${lastOrder ? `<span class="pill pill-info">Court: ${esc(lastOrder.label)}</span> ` : ''}<span class="pill ${ok ? 'pill-ok' : 'pill-wait'}">${ok ? 'Anchored' : 'Pending'}</span></span></div>
                 <div class="evidence-meta">
                     <p><strong>Case:</strong> ${esc(e.case_id || 'N/A')}</p><p><strong>Type:</strong> ${esc(e.type || e.file_type || 'Unknown')}</p>
                     <p><strong>ID:</strong> ${esc(e.id)}</p><p><strong>Hash:</strong> ${e.hash ? esc(String(e.hash).slice(0, 16)) + '...' : 'N/A'}</p>
@@ -92,6 +94,7 @@
                     <a class="btn btn-secondary btn-sm" href="custody-ledger.html?id=${encodeURIComponent(e.id)}"><i data-lucide="link"></i> Custody trail</a>
                     <button class="btn btn-primary btn-sm" type="button" data-pass="${esc(e.id)}" ${busy ? 'disabled title="A handover is already pending"' : ''}><i data-lucide="send"></i> ${busy ? 'Handover pending' : 'Pass on'}</button>
                     ${lop ? `<button class="btn btn-secondary btn-sm" type="button" data-legal="${esc(e.id)}"><i data-lucide="scale"></i> Legal report</button>` : ''}
+                    ${crs.length ? `<button class="btn btn-secondary btn-sm" type="button" data-court="${esc(e.id)}"><i data-lucide="landmark"></i> Court record</button>` : ''}
                 </div></div>`;
         }).join('') : empty('package-check', mine.length ? 'No matches' : 'No evidence in your custody', mine.length ? 'Try a different search' : 'Accept a handover from an Investigator and it appears here');
         bind();
@@ -104,6 +107,7 @@
         document.querySelectorAll('[data-verify]').forEach(b => b.onclick = () => verify(b.dataset.verify));
         document.querySelectorAll('[data-pass]').forEach(b => b.onclick = () => openPass(b.dataset.pass));
         document.querySelectorAll('[data-legal]').forEach(b => b.onclick = () => openLegal(b.dataset.legal));
+        document.querySelectorAll('[data-court]').forEach(b => b.onclick = () => openCourt(b.dataset.court));
     }
 
     async function respond(id, action) {
@@ -123,18 +127,20 @@
         } catch (e) { toast('Verification failed: ' + esc(e.message || e), 'error'); }
     }
 
-    function recipientsFor(target) { return target === 'legal' ? legals : analysts; }
+    function recipientsFor(target) { return target === 'legal' ? legals : target === 'court' ? courts : analysts; }
     function fillWho() {
         const target = $('passTarget').value;
-        $('passWhoLabel').textContent = target === 'legal' ? 'Legal Professional' : 'Analyst';
+        $('passWhoLabel').textContent = target === 'legal' ? 'Legal Professional' : target === 'court' ? 'Court Official' : 'Analyst';
         $('passAnalyst').innerHTML = '<option value="">Select...</option>' + recipientsFor(target).map(a => `<option value="${esc(a.user)}">${esc(a.name)}</option>`).join('');
         const e = byId($('passModal').dataset.evidence);
         const sameCase = e && e.case_id != null && e.case_id !== '' ? caseItems(e.case_id) : [];
-        $('passCaseRow').hidden = !(target === 'legal' && sameCase.length > 1);
+        $('passCaseRow').hidden = !((target === 'legal' || target === 'court') && sameCase.length > 1);
         $('passCaseTxt').textContent = `Send the whole case file (${sameCase.length} items in my custody for case ${e ? e.case_id : ''})`;
         $('passReason').placeholder = target === 'legal'
             ? 'What should be examined? Admissibility, certificate, privacy, filing deadline. The analyst report goes with the case file.'
-            : 'What should be examined? Priority, deadline, anything the analyst must know.';
+            : target === 'court'
+                ? 'Why is this going to the Court? Ready for hearing, production order needed, next date. The analyst and legal reports go with the case file.'
+                : 'What should be examined? Priority, deadline, anything the analyst must know.';
     }
     /* Items of one case that are in my custody and not already out with someone. */
     function caseItems(caseId) {
@@ -162,7 +168,7 @@
         const target = $('passTarget').value;
         const e = byId(id);
         let ids = [id];
-        if (target === 'legal' && !$('passCaseRow').hidden && $('passCase').checked && e) {
+        if ((target === 'legal' || target === 'court') && !$('passCaseRow').hidden && $('passCase').checked && e) {
             ids = caseItems(e.case_id).map(x => String(x.id));
             if (!ids.includes(String(id))) ids.unshift(String(id));
         }
@@ -170,13 +176,13 @@
         btn.disabled = true;
         let done = 0;
         try {
-            const reason = (target === 'legal' && ids.length > 1 ? 'Case file for legal examination (' + ids.length + ' items). ' : '') + $('passReason').value.trim();
+            const reason = (target === 'legal' && ids.length > 1 ? 'Case file for legal examination (' + ids.length + ' items). ' : target === 'court' && ids.length > 1 ? 'Case file for the Court (' + ids.length + ' items). ' : '') + $('passReason').value.trim();
             for (const eid of ids) {
                 await api().post('/evidence/' + encodeURIComponent(eid) + '/transfer', { to_user: $('passAnalyst').value, reason }, opts);
                 done++;
             }
             closePass();
-            toast((done > 1 ? done + ' items passed' : 'Passed') + (target === 'legal' ? ' to the Legal Professional.' : ' to the analyst.') + ' Waiting for them to accept.');
+            toast((done > 1 ? done + ' items passed' : 'Passed') + (target === 'legal' ? ' to the Legal Professional.' : target === 'court' ? ' to the Court Official.' : ' to the analyst.') + ' Waiting for them to accept.');
             await load();
         } catch (err) {
             toast((done ? done + ' passed, then stopped: ' : '') + esc(err.message || 'Handover failed'), 'error');
@@ -196,10 +202,27 @@
         icons();
     }
 
+    function courtFor(e) {
+        const c = String(e.case_id == null ? '' : e.case_id);
+        return courtRecs.filter(r => (c !== '' && String(r.case_pk) === c) || (r.evidence_id != null && String(r.evidence_id) === String(e.id)));
+    }
+    function openCourt(id) {
+        const e = byId(id);
+        const list = e ? courtFor(e) : [];
+        const row = (r) => `<div class="cu-transfer"><div class="cu-tr-top"><b>${esc(r.title)}</b><span class="pill pill-info">${esc(r.label)}</span></div>
+            <div class="cu-tr-meta">${esc(when(r.created_at))}${r.ref_no ? ' &middot; ' + esc(r.ref_no) : ''}${r.docket_no ? ' &middot; Docket ' + esc(r.docket_no) : ''}${r.hearing_at ? ' &middot; Hearing ' + esc(when(r.hearing_at)) : ''}</div>
+            ${r.text ? `<div class="cu-tr-reason" style="white-space:pre-wrap">${esc(r.text)}</div>` : ''}</div>`;
+        $('courtBody').innerHTML = `<div class="pass-item"><b>${esc(e ? (e.title || e.file_name || 'Untitled') : 'Evidence #' + id)}</b><span>#${esc(id)} &middot; Case ${esc(e ? e.case_id || 'N/A' : 'N/A')}</span></div>` +
+            (list.length ? list.map(row).join('') : empty('landmark', 'Nothing from the Court', 'No court entries yet for this case'));
+        $('courtModal').classList.add('active');
+        icons();
+    }
+
     async function load() {
         try {
-            const [ev, tr, op] = await Promise.all([api().get('/evidence'), api().get('/transfers/mine', opts), api().get('/legal/opinions', opts).catch(() => ({ opinions: [] }))]);
+            const [ev, tr, op, cr] = await Promise.all([api().get('/evidence'), api().get('/transfers/mine', opts), api().get('/legal/opinions', opts).catch(() => ({ opinions: [] })), api().get('/court/orders', opts).catch(() => ({ records: [] }))]);
             opinions = op.opinions || [];
+            courtRecs = cr.records || [];
             evidence = ev.data || ev.evidence || [];
             incoming = tr.incoming || [];
             outgoing = tr.outgoing || [];
@@ -218,13 +241,15 @@
         $('passClose').addEventListener('click', closePass);
         $('passTarget').addEventListener('change', fillWho);
         $('legalClose').addEventListener('click', () => $('legalModal').classList.remove('active'));
+        $('courtClose').addEventListener('click', () => $('courtModal').classList.remove('active'));
         $('passCancel').addEventListener('click', closePass);
         icons();
         try {
             const r = await api().get('/transfers/recipients', opts);
             analysts = (r.recipients || []).filter(u => u.role === 'forensic_analyst');
             legals = (r.recipients || []).filter(u => u.role === 'legal_professional');
-        } catch (e) { analysts = []; legals = []; }
+            courts = (r.recipients || []).filter(u => u.role === 'court_official');
+        } catch (e) { analysts = []; legals = []; courts = []; }
         await load();
     });
 })();

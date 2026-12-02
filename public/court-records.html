@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Case Records | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <link rel="stylesheet" href="auditor-theme.css">
+    <link rel="stylesheet" href="court-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+<body class="mgr-page lg-page au-page ct-page">
+
+    <div class="container">
+        <div class="ct-hero slim" style="border-radius:24px;margin-top:6px">
+            <div class="container" style="max-width:none;padding:0 28px">
+                <div class="ct-copy">
+                    <div class="ct-plate"><i></i> Record Room</div>
+                    <h1>Case Records</h1>
+                    <p>The full history of each case on the docket: filings, orders, hearings, exhibits and the reports that came with the evidence. Print a case sheet or verify a certified copy.</p>
+                </div>
+                <div class="ct-kpis" style="grid-template-columns:repeat(3,120px);margin:0">
+                    <div class="ct-kpi"><div class="k-l"><i data-lucide="folders"></i> Cases</div><b id="kCases">-</b></div>
+                    <div class="ct-kpi"><div class="k-l"><i data-lucide="tag"></i> Exhibits</div><b id="kEx">-</b></div>
+                    <div class="ct-kpi"><div class="k-l"><i data-lucide="stamp"></i> Copies</div><b id="kCp">-</b></div>
+                </div>
+            </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:330px minmax(0,1fr);gap:20px;align-items:start">
+            <div class="au-panel"><h3><i data-lucide="folders"></i> Docketed cases</h3><p class="sub">Pick a case to open its record</p><div id="cases"></div></div>
+            <div id="detail"></div>
+        </div>
+        <p class="lg-disc"><i data-lucide="info"></i><span id="disc"></span></p>
+    </div>
+
+    <script src="court-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.CourtTheme, $ = function (id) { return document.getElementById(id); }, esc = T.esc, m, sel = null, tab = 'tl', officer = 'Court Official';
+        $('disc').textContent = T.DISCLAIMER;
+        try { var u = JSON.parse(localStorage.getItem('evidUser_' + localStorage.getItem('currentUser')) || '{}'); officer = u.fullName || officer; } catch (e) { /* ignore */ }
+        function keys() { return Object.keys(m.byCase).filter(function (k) { return m.byCase[k].some(function (r) { return r.type === 'DOCKET_ENTRY'; }); }); }
+        function caseList() {
+            var ks = keys().sort(function (a, b) { return (m.byCase[b][0].id) - (m.byCase[a][0].id); });
+            $('cases').innerHTML = ks.length ? ks.map(function (k) {
+                var c = m.caseById[k] || {}, st = m.stage[k], pct = Math.max(0, st + 1) / T.STAGES.length * 100;
+                return '<div class="ct-folder" data-tab="' + esc(T.docketNo(m, k) || 'Docket') + '" style="cursor:pointer;margin-top:26px;' + (k === sel ? 'box-shadow:0 0 0 2px #d32f2f,0 14px 24px -10px rgba(120,20,20,.4)' : '') + '" data-case="' + esc(k) + '"><div class="fh"><b>' + esc(c.title || k) + '</b></div><div class="fm">' + esc(k) + ' &middot; ' + esc(T.STAGES[st] || 'Filed') + '</div>' +
+                    '<div style="height:6px;border-radius:4px;background:rgba(184,138,42,.2);margin-top:10px;overflow:hidden"><i style="display:block;height:100%;width:' + pct + '%;background:linear-gradient(90deg,#d32f2f,#b88a2a);border-radius:4px"></i></div></div>';
+            }).join('') : T.empty('folders', 'No docketed cases', 'Receive a filing at the registry first.');
+            document.querySelectorAll('[data-case]').forEach(function (b) { b.onclick = function () { sel = b.dataset.case; tab = 'tl'; caseList(); detail(); }; });
+        }
+        function entries(k) {
+            var c = m.caseById[k] || {}, out = [];
+            (m.byCase[k] || []).forEach(function (r) { out.push({ at: r.created_at, color: T.TYPE_COLOR[r.type] || '#d32f2f', title: r.title, label: r.label, text: r.text, ref: r.ref_no || r.docket_no || '' }); });
+            m.filings.filter(function (f) { return String(f.case_key) === String(c.id) || String(f.case_key) === k; }).forEach(function (f) {
+                out.push({ at: f.created_at, color: '#16a085', title: 'Filed by ' + (f.from_name || 'the Evidence Manager') + ': ' + T.evTitle(f.ev), label: 'Filing', text: f.reason || '', ref: '' });
+                if (f.status === 'declined') out.push({ at: f.responded_at, color: '#c62b2b', title: 'Filing returned: ' + T.evTitle(f.ev), label: 'Returned', text: '', ref: '' });
+            });
+            m.outs.filter(function (t) { return String(t.case_id) === String(c.id); }).forEach(function (t) { out.push({ at: t.created_at, color: '#16a085', title: 'Returned to the Evidence Manager: ' + T.evTitle(m.evById[String(t.evidence_id)]), label: 'Return', text: t.reason || '', ref: '' }); });
+            (m.d.opinions || []).filter(function (o) { return String(o.case_id) === String(c.id); }).forEach(function (o) { out.push({ at: o.created_at, color: '#8e44ad', title: 'Legal report on #' + o.evidence_id, label: 'Legal report', text: o.action.replace(/_/g, ' ').toLowerCase(), ref: '' }); });
+            return out.filter(function (e) { return e.at; }).sort(function (a, b) { return new Date(b.at) - new Date(a.at); });
+        }
+        function tracker(k) {
+            var st = m.stage[k];
+            return '<div style="display:flex;align-items:center;margin:14px 0 4px">' + T.STAGES.map(function (s, i) {
+                var on = i <= st; return '<div style="flex:1;text-align:center;position:relative"><div style="width:30px;height:30px;margin:0 auto;border-radius:50%;display:grid;place-items:center;font-size:.72rem;font-weight:800;color:' + (on ? '#fff' : '#b0a07a') + ';background:' + (on ? 'linear-gradient(145deg,#e04040,#8f1616)' : '#f4ead0') + ';box-shadow:' + (on ? '0 6px 0 #5e0d0d,0 10px 14px rgba(120,10,10,.3)' : 'none') + '">' + (on ? '&#10003;' : (i + 1)) + '</div><div style="font-size:.68rem;margin-top:6px;font-weight:' + (i === st ? 800 : 600) + ';color:' + (on ? '#6a0f0f' : '#8a7a50') + '">' + esc(s) + '</div></div>' + (i < T.STAGES.length - 1 ? '<div style="flex:.6;height:3px;margin-bottom:18px;border-radius:2px;background:' + (i < st ? 'linear-gradient(90deg,#d32f2f,#d32f2f)' : '#ead9a8') + '"></div>' : ''); }).join('') + '</div>';
+        }
+        function paneTl(k) {
+            var es = entries(k);
+            return es.length ? '<div class="ct-tl">' + es.map(function (e, i) { return '<div class="ct-ti" style="--tc:' + e.color + ';animation-delay:' + Math.min(i, 10) * 40 + 'ms"><div class="l1"><b>' + esc(e.title) + '</b><span class="pill pill-mute">' + esc(e.label) + '</span></div><div class="l2">' + esc(T.when(e.at)) + (e.ref ? ' &middot; ' + esc(e.ref) : '') + '</div>' + (e.text ? '<div class="l3">' + esc(e.text) + '</div>' : '') + '</div>'; }).join('') + '</div>' : T.empty('history', 'Nothing yet', 'Entries appear as the court works on this case.');
+        }
+        function paneEx(k) {
+            var ex = (m.byCase[k] || []).filter(function (r) { return r.kind === 'exhibit'; });
+            return ex.length ? '<table class="ct-reg"><thead><tr><th>Exhibit</th><th>Item</th><th>SHA-256</th><th>Marked</th></tr></thead><tbody>' + ex.map(function (r) { var e = m.evById[String(r.evidence_id)] || {}; return '<tr><td><span class="pill pill-wait">' + esc(r.exhibit_no) + '</span></td><td><b>' + esc(T.evTitle(e)) + '</b></td><td class="mono">' + esc(String(e.hash || 'N/A').slice(0, 24)) + '...</td><td>' + esc(T.day(r.created_at)) + '</td></tr>'; }).join('') + '</tbody></table>' : T.empty('tag', 'No exhibits marked', 'An order admitting evidence can mark an item as an exhibit.');
+        }
+        function paneItems(k) {
+            var c = m.caseById[k] || {}, fs = m.filings.filter(function (f) { return f.status === 'accepted' && (String(f.case_key) === String(c.id) || String(f.case_key) === k); });
+            return fs.length ? fs.map(function (f) {
+                var op = (m.opByEv[String(f.evidence_id)] || [])[0], rep = (m.repByEv[String(f.evidence_id)] || []).length, inCourt = !!m.custody[String(f.evidence_id)];
+                return '<div class="ct-folder" data-tab="Item #' + esc(f.evidence_id) + '"><div class="fh"><b>' + esc(T.evTitle(f.ev)) + '</b><span class="pill ' + (inCourt ? 'pill-ok' : 'pill-mute') + '">' + (inCourt ? 'In court custody' : 'Returned') + '</span></div><div class="fm">Received ' + esc(T.when(f.responded_at || f.created_at)) + ' &middot; ' + (op ? 'Legal: ' + T.verdict(op.action) : 'No legal report') + ' &middot; ' + (rep ? rep + ' analyst report' + (rep > 1 ? 's' : '') : 'No analyst report') + '</div><div class="fa"><button class="lg-btn sm alt" type="button" data-file="' + esc(f.evidence_id) + '"><i data-lucide="folder-open"></i> Open file</button></div></div>';
+            }).join('') : T.empty('package', 'No items received', 'Items sent by the Evidence Manager appear here once docketed.');
+        }
+        function paneCopies(k) {
+            var cp = (m.byCase[k] || []).filter(function (r) { return r.kind === 'copy'; });
+            return cp.length ? '<table class="ct-reg"><thead><tr><th>Copy no.</th><th>Of order</th><th>SHA-256 of record</th><th>Issued</th><th></th></tr></thead><tbody>' + cp.map(function (r) { var o = m.records.filter(function (x) { return String(x.id) === String(r.copy_of); })[0]; return '<tr><td class="mono">' + esc(r.text) + '</td><td>' + esc(o ? o.ref_no : '-') + '</td><td class="mono">' + esc(String(r.digest || '').slice(0, 20)) + '...</td><td>' + esc(T.day(r.created_at)) + '</td><td><button class="lg-btn sm alt" type="button" data-verify="' + r.id + '"><i data-lucide="shield-check"></i> Verify</button></td></tr>'; }).join('') + '</tbody></table>' : T.empty('stamp', 'No certified copies', 'Issue one from the order register.');
+        }
+        async function verify(id) {
+            var r = m.records.filter(function (x) { return x.id === id; })[0], o = m.records.filter(function (x) { return String(x.id) === String(r.copy_of); })[0];
+            if (!o) { T.toast('The original order is not on record', 'error'); return; }
+            var d = await T.sha256([o.ref_no, o.case_id, o.title, o.text, o.created_at].join('\n'));
+            if (d === r.digest) T.toast('Verified. The order text still matches the certified copy.'); else T.toast('Mismatch. The order on record no longer matches this copy.', 'error');
+        }
+        function sheet(k) {
+            var c = m.caseById[k] || {}, rs = (m.byCase[k] || []).slice().sort(function (a, b) { return a.id - b.id; }), L = [];
+            L.push('Docket: ' + (T.docketNo(m, k) || '-')); L.push('Stage: ' + (T.STAGES[m.stage[k]] || 'Filed')); L.push('');
+            L.push('ORDERS'); rs.filter(function (r) { return r.kind === 'order'; }).forEach(function (r) { L.push(' ' + r.ref_no + '  ' + T.day(r.created_at) + '  ' + r.title); });
+            L.push(''); L.push('HEARINGS'); m.hearings.filter(function (h) { return String(h.case_id) === k; }).sort(function (a, b) { return new Date(a.hearing_at) - new Date(b.hearing_at); }).forEach(function (h) { L.push(' ' + T.day(h.hearing_at) + ' ' + T.hhmm(h.hearing_at) + '  ' + h.title + '  [' + h.status.toLowerCase() + ']'); });
+            L.push(''); L.push('EXHIBITS'); rs.filter(function (r) { return r.kind === 'exhibit'; }).forEach(function (r) { L.push(' ' + r.exhibit_no + '  ' + T.evTitle(m.evById[String(r.evidence_id)])); });
+            T.printPaper(T.paper({ title: 'Case Summary Sheet', docketNo: T.docketNo(m, k), caseLine: (c.case_number || k) + ' - ' + (c.title || ''), date: T.day(new Date()), body: L.join('\n'), officer: officer }));
+        }
+        function detail() {
+            if (!sel) { $('detail').innerHTML = '<div class="au-panel">' + T.empty('folder-open', 'Select a case', 'Choose a docketed case on the left to open its record.') + '</div>'; T.icons(); return; }
+            var c = m.caseById[sel] || {}, tabs = [['tl', 'history', 'Timeline'], ['items', 'package', 'Items and reports'], ['ex', 'tag', 'Exhibits'], ['cp', 'stamp', 'Certified copies']];
+            $('detail').innerHTML = '<div class="au-panel"><div class="ph"><div><div class="ct-plate" style="margin-bottom:6px"><i></i> ' + esc(T.docketNo(m, sel) || 'Docket') + '</div><h3 style="font-size:1.3rem">' + esc(c.title || sel) + '</h3><p class="sub">' + esc(sel) + '</p></div>' +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="lg-btn sm" href="court-orders.html?case=' + encodeURIComponent(sel) + '"><i data-lucide="gavel"></i> Issue order</a><a class="lg-btn sm alt" href="court-hearings.html?case=' + encodeURIComponent(sel) + '"><i data-lucide="calendar-plus"></i> List hearing</a><button class="lg-btn sm alt" id="sheet" type="button"><i data-lucide="printer"></i> Case sheet</button><a class="lg-btn sm alt" href="court-registry.html?tab=reg"><i data-lucide="undo-2"></i> Return to Manager</a></div></div>' + tracker(sel) +
+                '<div class="lg-tabs" style="margin-top:16px" id="ptabs">' + tabs.map(function (t) { return '<button class="lg-tab' + (t[0] === tab ? ' on' : '') + '" data-p="' + t[0] + '" type="button"><i data-lucide="' + t[1] + '"></i> ' + t[2] + '</button>'; }).join('') + '</div><div id="ppane">' + (tab === 'tl' ? paneTl(sel) : tab === 'items' ? paneItems(sel) : tab === 'ex' ? paneEx(sel) : paneCopies(sel)) + '</div></div>';
+            document.querySelectorAll('#ptabs .lg-tab').forEach(function (b) { b.onclick = function () { tab = b.dataset.p; detail(); }; });
+            document.querySelectorAll('[data-file]').forEach(function (b) { b.onclick = function () { T.openFile(b.dataset.file); }; });
+            document.querySelectorAll('[data-verify]').forEach(function (b) { b.onclick = function () { verify(+b.dataset.verify); }; });
+            $('sheet').onclick = function () { sheet(sel); };
+            T.icons();
+        }
+        document.addEventListener('DOMContentLoaded', async function () {
+            if (!T.guard()) return;
+            try { m = T.model(await T.overview(true)); } catch (e) { $('cases').innerHTML = T.empty('alert-circle', 'Could not load', esc(e.message || e)); T.icons(); return; }
+            $('kCases').textContent = keys().length; $('kEx').textContent = m.records.filter(function (r) { return r.kind === 'exhibit'; }).length; $('kCp').textContent = m.records.filter(function (r) { return r.kind === 'copy'; }).length;
+            var q = /case=([^&]+)/.exec(location.search); var ks = keys(); sel = q && ks.indexOf(decodeURIComponent(q[1])) >= 0 ? decodeURIComponent(q[1]) : (ks[0] || null);
+            caseList(); detail();
+        });
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>

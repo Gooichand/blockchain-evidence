@@ -395,8 +395,10 @@ class FixedNavbarManager {
             ],
             'court_official': [
                 { label: 'Dashboard', icon: 'home', href: 'dashboard-court.html' },
-                { label: 'Proceedings', icon: 'gavel', href: 'audit-trail.html' },
-                { label: 'Evidence', icon: 'file-text', href: 'evidence.html' }
+                { label: 'Registry', icon: 'inbox', href: 'court-registry.html' },
+                { label: 'Orders', icon: 'gavel', href: 'court-orders.html' },
+                { label: 'Cause List', icon: 'calendar-days', href: 'court-hearings.html' },
+                { label: 'Records', icon: 'archive', href: 'court-records.html' }
             ],
             'evidence_manager': [
                 { label: 'Dashboard', icon: 'home', href: 'dashboard-manager.html' },
