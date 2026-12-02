@@ -60,6 +60,16 @@
             </div>
         </header>
 
+        <nav class="pvx-nav" aria-label="Sections">
+            <a href="#pvxVerify"><i data-lucide="scan-search"></i> Verify</a>
+            <a href="#pvxCourt"><i data-lucide="landmark"></i> Court record</a>
+            <a href="#pvxFollow"><i data-lucide="star"></i> Following <b id="navFollow" hidden>0</b></a>
+            <a href="#pvxTools"><i data-lucide="files"></i> Batch and history</a>
+            <a href="#pvxTimeline"><i data-lucide="chart-no-axes-column"></i> Timeline</a>
+            <a href="#pvxLearn"><i data-lucide="graduation-cap"></i> Learn</a>
+            <span class="pvx-keys">Press <kbd>/</kbd> to search, <kbd>V</kbd> to verify</span>
+        </nav>
+
         <div class="pv-main pvx-main">
             <!-- Verify -->
             <section class="pvx-verify" id="pvxVerify" aria-labelledby="pvxVerifyT">
@@ -88,8 +98,16 @@
             </section>
 
             <!-- Court record window -->
-            <section class="pvx-section" aria-labelledby="pvxCourtT">
+            <section class="pvx-section" id="pvxCourt" aria-labelledby="pvxCourtT">
                 <div class="pvx-sh"><div><span class="pvx-eyebrow">Front and center</span><h2 id="pvxCourtT"><i data-lucide="landmark"></i> Released by the Court</h2><p>Cases the Court has opened to the public. Only what the Court released is shown, it may be redacted, and the Court can withdraw it at any time.</p></div><a class="pvx-btn pvx-btn-ghost" href="court-public.html"><i data-lucide="arrow-up-right"></i> Open the full court record</a></div>
+                <div class="pvx-toolbar">
+                    <div class="pvx-fsearch"><i data-lucide="search"></i><input type="search" id="pvxFilterQ" placeholder="Filter released cases by title, reference or keyword" aria-label="Filter released cases"></div>
+                    <div class="pvx-chips" id="pvxChips" role="group" aria-label="Filter">
+                        <button type="button" class="on" data-f="all">All</button><button type="button" data-f="criminal">Criminal</button><button type="button" data-f="civil">Civil</button><button type="button" data-f="recent">Last 30 days</button><button type="button" data-f="followed">Following</button>
+                    </div>
+                    <select id="pvxSort" aria-label="Sort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="ev">Most evidence</option></select>
+                    <span class="pvx-count" id="pvxShown"></span>
+                </div>
                 <div class="pvx-registry" id="pvxRegistry"><div class="pv-skeleton"></div><div class="pv-skeleton"></div><div class="pv-skeleton"></div></div>
             </section>
 
@@ -98,6 +116,58 @@
                 <div class="pvx-card"><div class="pvx-ch"><h3><i data-lucide="pie-chart"></i> Evidence proof status</h3><span>live</span></div><div class="pvx-donut-row"><svg viewBox="0 0 120 120" class="pvx-donut" id="pvxDonut" role="img" aria-label="Share of released evidence confirmed on the blockchain"><circle cx="60" cy="60" r="44" fill="none" stroke="#fbe9e9" stroke-width="16"/><circle id="pvxArc" cx="60" cy="60" r="44" fill="none" stroke="#d32f2f" stroke-width="16" stroke-linecap="round" stroke-dasharray="0 276.5" transform="rotate(-90 60 60)"/><text x="60" y="64" text-anchor="middle" font-size="20" font-weight="800" fill="#7a1010" id="pvxPct">-</text></svg><ul class="pvx-legend"><li><i style="background:#d32f2f"></i>Confirmed on blockchain <b id="lgV">-</b></li><li><i style="background:#fbe9e9;border:1px solid #f0c4c4"></i>Released, not yet anchored <b id="lgU">-</b></li></ul></div></div>
                 <div class="pvx-card"><div class="pvx-ch"><h3><i data-lucide="bar-chart-3"></i> What the Court released</h3><span>live</span></div><div class="pvx-bars" id="pvxBars"><div class="pv-empty">Loading...</div></div></div>
                 <div class="pvx-card"><div class="pvx-ch"><h3><i data-lucide="shield-check"></i> How a record earns trust</h3><span>every item</span></div><ol class="pvx-trust"><li><i data-lucide="fingerprint"></i><span>SHA-256 fingerprint of the file</span></li><li><i data-lucide="cloud"></i><span>Stored by content address on IPFS</span></li><li><i data-lucide="link"></i><span>Hash anchored on Polygon</span></li><li><i data-lucide="landmark"></i><span>Released by the Court, withdrawable</span></li></ol></div>
+            </section>
+
+
+            <!-- Following -->
+            <section class="pvx-section" id="pvxFollow" aria-labelledby="pvxFollowT">
+                <div class="pvx-sh"><div><span class="pvx-eyebrow">Your watchlist</span><h2 id="pvxFollowT"><i data-lucide="star"></i> Cases you follow</h2><p>Star any released case to follow it. Next time you visit, anything the Court added since your last look is flagged. Your list stays in this browser only.</p></div></div>
+                <div class="pvx-follow" id="pvxFollowList"></div>
+            </section>
+
+            <!-- Batch + history -->
+            <section class="pvx-section pvx-tools" id="pvxTools" aria-label="Batch check and history">
+                <div class="pvx-card">
+                    <div class="pvx-ch"><h3><i data-lucide="files"></i> Batch file check</h3><span>up to 10 files</span></div>
+                    <p class="pvx-note">Drop several files at once. Each one is fingerprinted in your browser and compared with released records. Nothing is uploaded.</p>
+                    <div class="pvx-drop" id="pvxBatchDrop" tabindex="0" role="button" aria-label="Choose files to check"><i data-lucide="files"></i><div><b>Drop files here, or click to choose</b><small id="pvxBatchNote">Up to 10 files, 200 MB each</small></div><input type="file" id="pvxBatchFile" multiple hidden></div>
+                    <div class="pvx-btable" id="pvxBatchOut"></div>
+                </div>
+                <div class="pvx-card">
+                    <div class="pvx-ch"><h3><i data-lucide="history"></i> Your recent checks</h3><span>this browser only</span></div>
+                    <div id="pvxHistory"></div>
+                    <button type="button" class="pvx-link" id="pvxClearHist"><i data-lucide="trash-2"></i> Clear history</button>
+                </div>
+            </section>
+
+            <!-- Timeline -->
+            <section class="pvx-section" id="pvxTimeline" aria-labelledby="pvxTlT">
+                <div class="pvx-card pvx-tl">
+                    <div class="pvx-ch"><h3 id="pvxTlT"><i data-lucide="chart-no-axes-column"></i> Court releases over time</h3><span>last 6 months</span></div>
+                    <div class="pvx-tl-body"><svg viewBox="0 0 520 170" id="pvxTl" role="img" aria-label="Cases released per month"></svg><div class="pvx-ticker" id="pvxTicker"></div></div>
+                </div>
+            </section>
+
+            <!-- Learn -->
+            <section class="pvx-section" id="pvxLearn" aria-labelledby="pvxLearnT">
+                <div class="pvx-sh"><div><span class="pvx-eyebrow">Check it yourself</span><h2 id="pvxLearnT"><i data-lucide="graduation-cap"></i> How to trust, and how to verify</h2><p>You do not need to take our word for it. Here is how each proof works and how to test it.</p></div></div>
+                <div class="pvx-learn">
+                    <div class="pvx-acc" id="pvxAcc">
+                        <details open><summary><i data-lucide="fingerprint"></i> What is a SHA-256 fingerprint?</summary><p>A fixed 64-character code worked out from the exact bytes of a file. Change a single bit and the code changes completely. Two files with the same code are, for all practical purposes, the same file.</p></details>
+                        <details><summary><i data-lucide="cloud"></i> What is IPFS?</summary><p>A storage network that finds files by their content, not by a server address. The address (CID) is itself derived from the content, so a changed file would get a different address.</p></details>
+                        <details><summary><i data-lucide="link"></i> What does the blockchain add?</summary><p>The fingerprint is written to the Polygon network with a timestamp. Nobody, including the platform, can quietly edit it afterwards. Today anchoring runs on the Polygon Amoy test network.</p></details>
+                        <details><summary><i data-lucide="landmark"></i> Who decides what is public?</summary><p>Only the Court. Each item is released one by one, may be redacted, and can be withdrawn at any time. Withdrawn items disappear from this page.</p></details>
+                        <details><summary><i data-lucide="shield-question"></i> What does "No public match" mean?</summary><p>Only that no released record carries that reference. It does not say the evidence is fake. It may be sealed, unreleased or withdrawn.</p></details>
+                    </div>
+                    <div class="pvx-demo">
+                        <span class="pvx-eyebrow lite">Try it</span>
+                        <h3>Change one character</h3>
+                        <textarea id="pvxDemoIn" rows="3" maxlength="300" spellcheck="false">Disk image 0147 acquired 2026-12-02 14:05, write-blocker engaged.</textarea>
+                        <div class="pvx-hp"><small>Original</small><code id="pvxH0"></code><small>Now</small><code id="pvxH1"></code></div>
+                        <div class="pvx-verd" id="pvxVerd">Matches the original</div>
+                        <button type="button" class="pvx-btn pvx-btn-ghost" id="pvxFlip"><i data-lucide="pencil"></i> Tamper with one character</button>
+                    </div>
+                </div>
             </section>
 
             <!-- Search + published cases + activity -->
@@ -177,7 +247,7 @@
                 <i data-lucide="shield-check"></i> Polygon Verified
             </span>
             <span class="pv-trust-item pv-tip" tabindex="0" data-tip="Files are stored on the distributed IPFS network">
-                <i data-lucide="cloud-lock"></i> IPFS Secured
+                <i data-lucide="cloud"></i> IPFS Secured
             </span>
             <span class="pv-trust-item pv-tip" tabindex="0" data-tip="Private details are removed before anything is published">
                 <i data-lucide="eye-off"></i> Privacy Redacted
@@ -187,6 +257,13 @@
             </span>
         </div>
     </div>
+
+    <!-- Case drawer -->
+    <div class="pvx-veil" id="pvxVeil" hidden></div>
+    <aside class="pvx-drawer" id="pvxDrawer" role="dialog" aria-modal="true" aria-labelledby="pvxDrT" aria-hidden="true">
+        <div class="pvx-dr-h"><div><span class="pvx-ref" id="pvxDrRef"></span><h3 id="pvxDrT">Released case</h3></div><button type="button" class="pv-modal-close" id="pvxDrClose" aria-label="Close"><i data-lucide="x"></i></button></div>
+        <div class="pvx-dr-b" id="pvxDrBody"></div>
+    </aside>
 
     <!-- Public case summary modal -->
     <div class="pv-modal-backdrop" id="pvSummaryModal" role="dialog" aria-modal="true"
@@ -433,7 +510,7 @@
                     var li = createEl('li', 'pv-activity-item');
                     var icon = createEl('div', 'pv-activity-icon');
                     var i = createEl('i', '', '');
-                    i.dataset.lucide = ev.type === 'evidence_verified' ? 'badge-check' : 'mega-phone';
+                    i.dataset.lucide = ev.type === 'evidence_verified' ? 'badge-check' : 'megaphone';
                     icon.appendChild(i);
                     li.appendChild(icon);
                     var body = createEl('div', 'pv-activity-body');
