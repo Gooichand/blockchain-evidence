@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Old Law to New Law | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+<body class="mgr-page lg-page">
+
+    <div class="container">
+        <div class="lg-hero slim" style="border-radius:24px;margin-top:6px">
+            <div class="container" style="max-width:none;padding:0 28px">
+                <div>
+                    <div class="inv-eyebrow"><span class="dot"></span> Law Changes</div>
+                    <h1>Old Law to New Law</h1>
+                    <p>India replaced the IPC, CrPC and Evidence Act with the BNS, BNSS and BSA. Look up an old section or a new one and see its counterpart side by side.</p>
+                </div>
+                <div class="lg-chips"><div class="lg-stat"><span class="stat-ic"><i data-lucide="git-compare"></i></span><div><b id="heroStat">0</b><span class="l">&nbsp;</span></div></div></div>
+            </div>
+        </div>
+        <div class="lg-disc"><i data-lucide="alert-triangle"></i><span id="disc"></span></div>
+
+        <div class="card" style="margin-bottom:16px"><div class="card-body">
+            <div class="lg-searchbar"><i data-lucide="search"></i><input type="text" id="q" placeholder="Type an old or new section: 65B, 63, 420, IPC, hash, certificate..." autocomplete="off"></div>
+            <div class="lg-chiprow" style="margin-top:12px" id="chips"></div>
+        </div></div>
+        <div id="out"></div>
+
+    </div>
+    <script src="legal-library.js"></script>
+    <script src="legal-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.LegalTheme, L = window.LegalLibrary, $ = function (id) { return document.getElementById(id); }, esc = T.esc;
+
+        var act = '', dir = 'all';
+        var CH = [['', 'All'], ['BSA', 'BSA 2023 (was Evidence Act)'], ['BNSS', 'BNSS 2023 (was CrPC)'], ['BNS', 'BNS 2023 (was IPC)']];
+        function pairs() {
+            return L.SECTIONS.filter(function (s) { return s.replaces && (s.act === 'BSA' || s.act === 'BNSS' || s.act === 'BNS') ; });
+        }
+        function norm(x) { return String(x || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+        function render() {
+            var terms = norm($('q').value).split(' ').filter(Boolean);
+            var list = pairs().filter(function (s) {
+                if (act && s.act !== act) return false;
+                if (!terms.length) return true;
+                var hay = norm(s.act + ' ' + s.sec + ' ' + s.title + ' ' + s.replaces + ' ' + s.summary + ' ' + s.tags.join(' '));
+                return terms.every(function (t) { return hay.indexOf(t) !== -1; });
+            });
+            $('heroStat').textContent = list.length;
+            if (!list.length) { $('out').innerHTML = '<div class="mgr-empty"><div class="me-ic"><i data-lucide="search-x"></i></div><b>No matching section</b><span>Try the section number alone, for example 65B or 63.</span></div>'; T.icons(); return; }
+            $('out').innerHTML = list.map(function (s) {
+                var a = L.ACTS[s.act];
+                return '<div class="lg-cmp tilt"><div class="side old"><span class="k">Old law</span><div class="big">' + esc(s.replaces) + '</div><div class="sm">Repealed. Still cited in matters begun earlier and in older judgments.</div></div>' +
+                    '<div class="arrow"><i data-lucide="arrow-right"></i></div>' +
+                    '<div class="side new"><span class="k">' + esc(a.short) + '</span><div class="big">Section ' + esc(s.sec) + '</div><div class="ttl">' + esc(s.title) + '</div><div class="sm">' + esc(s.summary) + '</div></div></div>';
+            }).join('');
+            T.icons(); T.initTilt && T.initTilt();
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+            if (!localStorage.getItem('currentUser') || !localStorage.getItem('authToken')) { window.location.href = 'index.html'; return; }
+            $('disc').textContent = L.DISCLAIMER + ' Section numbers can differ in scope between old and new law, so compare the actual text.';
+            $('chips').innerHTML = CH.map(function (c) { return '<button type="button" class="lg-chip' + (c[0] === act ? ' on' : '') + '" data-a="' + c[0] + '">' + esc(c[1]) + '</button>'; }).join('');
+            document.querySelectorAll('[data-a]').forEach(function (b) { b.onclick = function () { act = b.dataset.a; document.querySelectorAll('[data-a]').forEach(function (x) { x.classList.toggle('on', x === b); }); render(); }; });
+            $('q').addEventListener('input', render);
+            var q = new URLSearchParams(location.search).get('q'); if (q) $('q').value = q;
+            render(); T.icons();
+        });
+
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hash Verifier | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+<body class="mgr-page lg-page">
+
+    <div class="container">
+        <div class="lg-hero slim" style="border-radius:24px;margin-top:6px">
+            <div class="container" style="max-width:none;padding:0 28px">
+                <div>
+                    <div class="inv-eyebrow"><span class="dot"></span> Authenticity Check</div>
+                    <h1>Hash Verifier</h1>
+                    <p>Drop the file you were given and check it against the SHA-256 recorded in the system. The file never leaves your browser.</p>
+                </div>
+                <div class="lg-chips"><div class="lg-stat"><span class="stat-ic"><i data-lucide="fingerprint"></i></span><div><b id="heroStat">SHA-256</b><span class="l">&nbsp;</span></div></div></div>
+            </div>
+        </div>
+        <div class="lg-disc"><i data-lucide="alert-triangle"></i><span id="disc"></span></div>
+
+        <div class="lg-docwrap" style="grid-template-columns:420px 1fr">
+            <div class="card"><div class="card-header"><h2><i data-lucide="sliders-horizontal" style="width:17px;height:17px"></i> Check</h2></div>
+                <div class="card-body">
+                    <div class="form-group"><label for="fEv"><i data-lucide="package"></i> Evidence item (recorded hash)</label><select id="fEv" class="form-control"><option value="">Select evidence...</option></select></div>
+                    <div class="form-group"><label for="fAlgo"><i data-lucide="fingerprint"></i> Algorithm</label><select id="fAlgo" class="form-control"><option value="SHA-256">SHA-256</option><option value="SHA-1">SHA-1</option><option value="SHA-384">SHA-384</option><option value="SHA-512">SHA-512</option></select></div>
+                    <div class="form-group"><label for="fHash"><i data-lucide="hash"></i> Or paste a hash to compare</label><input id="fHash" class="form-control" placeholder="Hash from a certificate or report" spellcheck="false"></div>
+                    <div class="lg-drop" id="drop"><i data-lucide="upload-cloud"></i><b>Drop the file here</b><span>or click to choose. Computed locally.</span><input type="file" id="file" hidden></div>
+                </div></div>
+            <div class="card"><div class="card-header"><h2><i data-lucide="shield-check" style="width:17px;height:17px"></i> Result</h2></div>
+                <div class="card-body" id="res"><div class="mgr-empty"><div class="me-ic"><i data-lucide="fingerprint"></i></div><b>No file checked yet</b><span>Pick the evidence item or paste a hash, then drop the file.</span></div></div></div>
+        </div>
+
+    </div>
+    <script src="legal-library.js"></script>
+    <script src="legal-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.LegalTheme, L = window.LegalLibrary, $ = function (id) { return document.getElementById(id); }, esc = T.esc;
+
+        var list = [], busy = false;
+        function hex(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
+        function ev() { return list.filter(function (e) { return String(e.id) === $('fEv').value; })[0] || null; }
+        function expected() { var p = $('fHash').value.trim().replace(/^0x/i, '').toLowerCase(); if (p) return { v: p, src: 'the pasted hash' }; var e = ev(); return e && e.hash ? { v: String(e.hash).replace(/^0x/i, '').toLowerCase(), src: 'the hash recorded for evidence #' + e.id } : null; }
+        function diffHtml(a, b) { var out = ''; for (var i = 0; i < Math.max(a.length, b.length); i++) { var c = a[i] || '', same = a[i] === b[i]; out += same ? esc(c) : '<mark>' + esc(c || '_') + '</mark>'; } return out; }
+        async function check(file) {
+            if (busy) return;
+            if (!(window.crypto && crypto.subtle)) { T.toast('This browser cannot compute hashes here. Open the site over HTTPS.', 'error'); return; }
+            var ex = expected();
+            if (!ex) { T.toast('Select an evidence item or paste a hash first', 'error'); return; }
+            if (file.size > 400 * 1024 * 1024) { T.toast('File is larger than 400 MB. Hash it with a command line tool instead.', 'error'); return; }
+            busy = true; $('res').innerHTML = '<div class="mgr-loading"><div class="spinner"></div><p>Hashing ' + esc(file.name) + '...</p></div>';
+            try {
+                var algo = $('fAlgo').value, got = hex(await crypto.subtle.digest(algo, await file.arrayBuffer()));
+                var ok = got === ex.v, lenOk = ex.v.length === got.length;
+                var head = ok ? ['check-circle-2', 'Match', 'The file is identical to the recorded version.', 'ok'] : lenOk ? ['x-circle', 'Mismatch', 'The file differs from the recorded version. Do not rely on it until the difference is explained.', 'bad'] : ['alert-triangle', 'Different hash type', 'The recorded hash has a different length. Choose the algorithm that was used when it was recorded.', 'warn'];
+                $('res').innerHTML = '<div class="lg-plate ' + head[3] + ' tilt"><i data-lucide="' + head[0] + '"></i><div><b>' + head[1] + '</b><span>' + head[2] + '</span></div></div>' +
+                    '<dl class="lg-kv"><dt>File</dt><dd>' + esc(file.name) + ' (' + (file.size / 1024).toFixed(1) + ' KB)</dd><dt>' + esc(algo) + ' computed</dt><dd class="mono" style="word-break:break-all">' + (ok || !lenOk ? esc(got) : diffHtml(got, ex.v)) + '</dd><dt>Compared with</dt><dd>' + esc(ex.src) + '</dd><dt>Expected</dt><dd class="mono" style="word-break:break-all">' + (ok || !lenOk ? esc(ex.v) : diffHtml(ex.v, got)) + '</dd><dt>Checked</dt><dd>' + esc(T.when(new Date())) + '</dd></dl>' +
+                    '<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"><button class="lg-btn sm" id="bCopy" type="button"><i data-lucide="copy"></i> Copy verification note</button><button class="lg-btn sm alt" id="bPrint" type="button"><i data-lucide="printer"></i> Print</button></div>';
+                var note = 'HASH VERIFICATION NOTE\nFile: ' + file.name + '\nAlgorithm: ' + algo + '\nComputed: ' + got + '\nExpected: ' + ex.v + ' (' + ex.src + ')\nResult: ' + head[1].toUpperCase() + '\nChecked: ' + new Date().toLocaleString('en-IN') + ' in the browser, file not uploaded.';
+                $('bCopy').onclick = function () { navigator.clipboard.writeText(note).then(function () { T.toast('Note copied'); }); };
+                $('bPrint').onclick = function () { window.print(); };
+            } catch (e) { $('res').innerHTML = '<div class="mgr-empty"><b>Could not hash the file</b><span>' + esc(e.message || e) + '</span></div>'; }
+            busy = false; T.icons(); T.initTilt && T.initTilt();
+        }
+        document.addEventListener('DOMContentLoaded', async function () {
+            if (!localStorage.getItem('currentUser') || !localStorage.getItem('authToken')) { window.location.href = 'index.html'; return; }
+            $('disc').textContent = 'Checks the file against the hash stored in the system. A match shows the file is unchanged since it was recorded. It does not prove how the file was obtained. ' + L.DISCLAIMER;
+            try { var r = await window.apiClient.get('/evidence'); list = r.data || r.evidence || []; } catch (e) { list = []; }
+            $('fEv').innerHTML = '<option value="">Select evidence...</option>' + list.map(function (e) { return '<option value="' + esc(e.id) + '">#' + esc(e.id) + ' - ' + esc(e.title || e.file_name || 'Untitled') + '</option>'; }).join('');
+            var id = new URLSearchParams(location.search).get('id'); if (id) $('fEv').value = id;
+            var d = $('drop'), f = $('file');
+            d.onclick = function () { f.click(); }; f.onchange = function () { if (f.files[0]) check(f.files[0]); f.value = ''; };
+            ['dragover', 'dragenter'].forEach(function (n) { d.addEventListener(n, function (e) { e.preventDefault(); d.classList.add('over'); }); });
+            ['dragleave', 'drop'].forEach(function (n) { d.addEventListener(n, function (e) { e.preventDefault(); d.classList.remove('over'); }); });
+            d.addEventListener('drop', function (e) { if (e.dataTransfer.files[0]) check(e.dataTransfer.files[0]); });
+            T.icons();
+        });
+
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>

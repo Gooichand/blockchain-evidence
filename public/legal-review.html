@@ -75,7 +75,7 @@
             <div class="lg-grid2">
                 <div class="card"><div class="card-header"><h2><i data-lucide="shield-check" style="width:17px;height:17px"></i> Admissibility checklist</h2><p>Tap a box to mark Pass, tap again for Fail, again to clear. Items marked auto are filled from live checks.</p></div>
                     <div class="card-body"><div class="lg-score"><div class="ring" id="ring"><i id="ringTxt">0%</i></div><div><b id="scoreTitle">Not started</b><span id="scoreSub">Work through each point below</span></div></div>
-                        <div id="checkList"></div></div></div>
+                        <div class="lg-sec">Case readiness <span id="bandTxt"></span></div><div class="lg-meters" id="meters"></div><div style="font-size:.74rem;color:var(--inv-muted);margin:-4px 0 14px">Internal readiness indicator built from the checks below. It is not a legal determination of admissibility.</div><div id="checkList"></div></div></div>
                 <div class="mgr-stack">
                     <div class="card"><div class="card-header"><h2><i data-lucide="book-open" style="width:17px;height:17px"></i> Electronic evidence in brief</h2></div>
                         <div class="card-body" id="briefBox"></div></div>
@@ -98,14 +98,14 @@
                                 <button type="button" class="lg-verdict v-no" data-v="NOT_ADMISSIBLE"><b><i data-lucide="x-circle"></i> Not admissible</b><span>Serious defect that cannot be cured</span></button>
                                 <button type="button" class="lg-verdict v-more" data-v="NEEDS_MORE_INFORMATION"><b><i data-lucide="help-circle"></i> Needs information</b><span>Cannot decide without more material</span></button>
                             </div>
-                            <div class="form-group"><label for="fFindings"><i data-lucide="scale"></i> Issues and findings *</label>
+                            <div class="lg-sec">Starter paragraphs</div><div class="lg-snips" id="snips"></div><div class="form-group"><label for="fFindings"><i data-lucide="scale"></i> Issues and findings *</label>
                                 <textarea id="fFindings" class="form-control" rows="6" placeholder="State the issues, what you examined, and your reasoning on admissibility, authenticity and weight."></textarea></div>
                             <div class="form-group"><label for="fConditions"><i data-lucide="list-checks"></i> Conditions and recommendations</label>
                                 <textarea id="fConditions" class="form-control" rows="4" placeholder="Steps needed before filing, for example: obtain section 63 certificate, record missing handover, redact personal data."></textarea></div>
                         </div></div>
                     <div class="card"><div class="card-header"><h2><i data-lucide="book-open" style="width:17px;height:17px"></i> Applicable law and authorities</h2><p>Search and add provisions and judgments to cite in your report</p></div>
                         <div class="card-body"><div class="lg-searchbar"><i data-lucide="search"></i><input type="text" id="lawQ" placeholder="Search sections and cases: 63, certificate, privacy..." autocomplete="off"></div>
-                            <div id="lawHits" style="margin-top:10px;max-height:240px;overflow:auto"></div>
+                            <button class="lg-btn sm" type="button" id="btnSuggest" style="margin-top:10px"><i data-lucide="sparkles"></i> Suggest authorities from this case file</button><div id="sugg" class="lg-sugg"></div><div id="lawHits" style="margin-top:10px;max-height:240px;overflow:auto"></div>
                             <div class="lg-sec" style="margin-top:12px">Cited <span id="citeN">0</span></div><div class="lg-picked" id="picked"></div></div></div>
                 </div>
                 <div class="mgr-stack">
@@ -117,8 +117,8 @@
                                 <button class="lg-btn alt" type="button" id="btnIssue"><i data-lucide="file-check-2"></i> Issue report only</button>
                                 <button class="lg-btn" type="button" id="btnReturn"><i data-lucide="send"></i> Issue and return to Manager</button>
                             </div></div></div>
-                    <div class="card"><div class="card-header"><h2><i data-lucide="printer" style="width:17px;height:17px"></i> Copy or print</h2></div>
-                        <div class="card-body" style="display:flex;gap:10px"><button class="lg-btn sm alt" type="button" id="btnCopy"><i data-lucide="copy"></i> Copy report text</button></div></div>
+                    <div class="card"><div class="card-header"><h2><i data-lucide="printer" style="width:17px;height:17px"></i> Courtroom brief, print and copy</h2><p>The brief is a clean one-document pack: record, hash, custody, analyst findings, checklist, authorities and your finding</p></div>
+                        <div class="card-body" style="display:flex;gap:10px"><button class="lg-btn sm" type="button" id="btnBrief"><i data-lucide="presentation"></i> Courtroom brief</button><button class="lg-btn sm alt" type="button" id="btnPrintRep"><i data-lucide="printer"></i> Print report</button><button class="lg-btn sm alt" type="button" id="btnCopy"><i data-lucide="copy"></i> Copy report text</button></div></div>
                 </div>
             </div>
         </div>
@@ -209,7 +209,15 @@
             $('ring').style.setProperty('--p', pct + '%'); $('ringTxt').textContent = pct + '%'; $('rvScore').textContent = pct + '%';
             $('scoreTitle').textContent = fail ? fail + ' point' + (fail > 1 ? 's' : '') + ' failed' : pass === list.length ? 'All points satisfied' : pass ? pass + ' of ' + list.length + ' satisfied' : 'Not started';
             $('scoreSub').textContent = fail ? 'Record the defect in your report and say whether it can be cured' : 'Work through each point below';
+            renderMeters(pct);
             T.icons();
+        }
+
+        function renderMeters(pct) {
+            var rows = [['Checklist', pct], ['Hash verified', st.hash === true ? 100 : 0], ['Custody chain verified', st.chain && st.chain.ok === true ? 100 : st.chain === true ? 100 : 0], ['Expert report on file', st.reports.length ? 100 : 0], ['Authorities cited', Math.min(100, Math.round(st.cites.length / 3 * 100))]];
+            var avg = Math.round(rows.reduce(function (a, r) { return a + r[1]; }, 0) / rows.length), band = avg >= 75 ? ['strong', 'Strong'] : avg >= 40 ? ['fair', 'Fair'] : ['weak', 'Early'];
+            $('bandTxt').innerHTML = '<span class="lg-band ' + band[0] + '">' + band[1] + ' - ' + avg + '%</span>';
+            $('meters').innerHTML = rows.map(function (r) { return '<div class="lg-meter' + (r[1] >= 100 ? ' full' : '') + '"><span>' + esc(r[0]) + '</span><div class="bar"><i style="width:' + r[1] + '%"></i></div><span>' + r[1] + '%</span></div>'; }).join('');
         }
 
         function renderBrief() {
@@ -237,7 +245,7 @@
             document.querySelectorAll('[data-addC]').forEach(function (b) { b.onclick = function () { add('C|' + b.dataset.addc); }; });
             T.icons();
         }
-        function add(k) { if (st.cites.indexOf(k) === -1) st.cites.push(k); renderCites(); saveDraft(); renderPreview(); }
+        function add(k) { if (st.cites.indexOf(k) === -1) st.cites.push(k); renderCites(); renderChecks(); saveDraft(); renderPreview(); }
 
         function who() { try { var u = JSON.parse(localStorage.getItem('evidUser_' + localStorage.getItem('currentUser')) || '{}'); return u.fullName || u.full_name || u.name || 'Legal Professional'; } catch (e) { return 'Legal Professional'; } }
         function reportText() {
@@ -261,6 +269,46 @@
             lines.push(''); lines.push('Issued by ' + who() + ' on ' + new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }));
             return lines.join('\n');
         }
+
+        var SNIPS = [
+            ['Authenticity', function () { return 'AUTHENTICITY. The record was registered with SHA-256 ' + (st.ev.hash || '[hash]') + ' at intake. The hash was recomputed on [date] and [matches / does not match]. [State any unexplained difference.]'; }],
+            ['Section 63 certificate', function () { return 'CERTIFICATE. A certificate in the form of the Schedule to section 63(4)(c) BSA 2023 (Part A by the person in charge of the device, Part B by the expert) [has / has not] been prepared. [State who signed and the hash and algorithm stated.]'; }],
+            ['Custody', function () { return 'CHAIN OF CUSTODY. ' + (st.trail.length || 'N') + ' recorded custody events were examined. [State gaps, if any, and whether each handover was accepted.]'; }],
+            ['Lawful collection', function () { return 'COLLECTION. The record was collected under [warrant / consent / statutory power]. [State whether search and seizure were recorded as required.]'; }],
+            ['Personal data', function () { return 'PERSONAL DATA. The record contains personal data of [persons]. [State redaction or disclosure steps before filing.]'; }],
+            ['Weight', function () { return 'WEIGHT. Admissibility and weight are separate questions. [State matters that may reduce the weight of this record.]'; }]
+        ];
+        function renderSnips() {
+            $('snips').innerHTML = SNIPS.map(function (x, i) { return '<button type="button" class="lg-chip" data-sn="' + i + '">' + esc(x[0]) + '</button>'; }).join('');
+            document.querySelectorAll('[data-sn]').forEach(function (b) { b.onclick = function () { var t = $('fFindings'); t.value = (t.value ? t.value.replace(/\s+$/, '') + '\n\n' : '') + SNIPS[+b.dataset.sn][1](); t.dispatchEvent(new Event('input')); t.focus(); }; });
+        }
+        function suggest() {
+            var e = st.ev, r = st.reports[0] || {}, facts = [e.title, e.file_name, e.type, e.file_type, e.description, st.cs && st.cs.description, r.result_summary, r.findings].join(' ').toLowerCase();
+            var words = facts.split(/[^a-z0-9]+/).filter(function (w) { return w.length > 3; });
+            var scored = L.SECTIONS.map(function (s) {
+                var hay = (s.title + ' ' + s.tags.join(' ')).toLowerCase(), n = 0;
+                words.forEach(function (w) { if (hay.indexOf(w) !== -1) n++; });
+                if (s.act === 'BSA' && (s.sec === '63' || s.sec === '61')) n += 3;
+                return { s: s, n: n };
+            }).filter(function (x) { return x.n > 0 && x.s.act !== 'IEA'; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 6);
+            $('sugg').innerHTML = '<div class="lg-sec">Suggested from the file <span>' + scored.length + '</span></div>' + scored.map(function (x) { var s = x.s; return '<div class="lg-row" style="padding:8px 12px;margin-bottom:6px"><div class="top"><div><b>' + esc(L.ACTS[s.act].short) + ' s.' + esc(s.sec) + '</b> ' + esc(s.title) + '</div><button class="lg-btn sm alt" type="button" data-sg="' + esc(L.key(s)) + '">Cite</button></div></div>'; }).join('') + '<div style="font-size:.72rem;color:var(--inv-muted)">Matched on the words in the evidence record, case and analyst report. A starting point only, check each one.</div>';
+            document.querySelectorAll('[data-sg]').forEach(function (b) { b.onclick = function () { add('S|' + b.dataset.sg); b.textContent = 'Cited'; }; });
+            T.icons();
+        }
+        function briefHtml() {
+            var e = st.ev, c = st.cs || {}, r = st.reports[0], v = T.VERDICTS[st.verdict];
+            var chk = L.ADMISSIBILITY.map(function (x) { var m = st.marks[x.key]; return '<tr><td>' + (m === 'pass' ? 'PASS' : m === 'fail' ? 'FAIL' : 'OPEN') + '</td><td>' + esc(x.label) + '</td><td>' + esc(x.ref) + '</td></tr>'; }).join('');
+            var trail = st.trail.slice().reverse().map(function (x) { return '<tr><td>' + esc(T.when(x.created_at)) + '</td><td>' + esc(label(x.action)) + '</td><td>' + esc(x.actor_name || x.actor || '') + '</td></tr>'; }).join('') || '<tr><td colspan="3">No custody events recorded</td></tr>';
+            var cites = st.cites.map(function (k) { var it = itemFor(k); return it ? '<li>' + esc(k.charAt(0) === 'S' ? L.citation(it) : it.name + ', ' + it.cite + ' (' + it.court + ')') + '</li>' : ''; }).join('');
+            return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Courtroom brief - Evidence ' + esc(e.id) + '</title><style>@page{margin:16mm}body{font-family:Georgia,serif;color:#1d1f24;max-width:820px;margin:0 auto;padding:24px;line-height:1.5}h1{font-family:Arial,sans-serif;margin:0;color:#a41f1f}h2{font-family:Arial,sans-serif;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:#a41f1f;border-bottom:2px solid #d32f2f;padding-bottom:4px;margin-top:26px}.hd{border-left:8px solid #d32f2f;padding-left:14px;margin-bottom:10px}.v{display:inline-block;padding:6px 14px;border-radius:6px;background:#a41f1f;color:#fff;font-family:Arial;font-weight:700}table{width:100%;border-collapse:collapse;font-size:.88rem}td{border-bottom:1px solid #e6dede;padding:6px 8px;vertical-align:top}.m{font-family:monospace;word-break:break-all;font-size:.82rem}.d{font-size:.74rem;color:#666;margin-top:30px;border-top:1px solid #ccc;padding-top:8px}pre{white-space:pre-wrap;font-family:inherit}</style></head><body>' +
+                '<div class="hd"><h1>Courtroom brief</h1><div>Evidence #' + esc(e.id) + ' - ' + esc(e.title || e.file_name || 'Untitled') + '<br>Case: ' + esc(e.case_id || 'N/A') + (c.title ? ' - ' + esc(c.title) : '') + '</div></div>' +
+                '<h2>Legal finding</h2><p><span class="v">' + esc(v ? v.label : 'Not selected') + '</span></p><pre>' + esc($('fFindings').value.trim() || '(none entered)') + '</pre>' + ($('fConditions').value.trim() ? '<h2>Conditions and recommendations</h2><pre>' + esc($('fConditions').value.trim()) + '</pre>' : '') +
+                '<h2>The record</h2><table><tr><td>File</td><td>' + esc(e.file_name || 'N/A') + '</td></tr><tr><td>Type</td><td>' + esc(e.type || e.file_type || 'N/A') + '</td></tr><tr><td>SHA-256</td><td class="m">' + esc(e.hash || 'N/A') + '</td></tr><tr><td>On-chain</td><td>' + (e.blockchain_verified || e.blockchain_tx_hash ? 'Anchored' : 'Not anchored yet') + '</td></tr><tr><td>Submitted</td><td>' + esc(T.when(e.timestamp || e.created_at)) + '</td></tr></table>' +
+                '<h2>Analyst report</h2>' + (r ? '<p>' + esc(r.result_summary || '') + '</p><pre>' + esc(r.findings || '') + '</pre>' : '<p>No analyst report on file.</p>') +
+                '<h2>Chain of custody</h2><table>' + trail + '</table><h2>Admissibility checklist</h2><table>' + chk + '</table>' + (cites ? '<h2>Authorities</h2><ul>' + cites + '</ul>' : '') +
+                '<div class="d">Prepared by ' + esc(who()) + ' on ' + esc(new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })) + ' from EVID-DGC. ' + esc(L.DISCLAIMER) + '</div><script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>';
+        }
+        function openBrief() { var w = window.open('', '_blank'); if (!w) { T.toast('Allow pop-ups to open the brief', 'error'); return; } w.document.open(); w.document.write(briefHtml()); w.document.close(); }
         function renderPreview() { $('preview').textContent = reportText(); }
 
         function validate() {
@@ -301,6 +349,7 @@
             $('lawQ').addEventListener('input', renderHits);
             $('btnVerifyChain').onclick = verifyChain; $('btnVerifyHash').onclick = verifyHash;
             $('btnIssue').onclick = function () { issue(false); }; $('btnReturn').onclick = function () { issue(true); };
+            $('btnBrief').onclick = openBrief; $('btnPrintRep').onclick = openBrief; $('btnSuggest').onclick = suggest; renderSnips();
             $('btnCopy').onclick = function () { navigator.clipboard.writeText(reportText()).then(function () { T.toast('Report copied'); }); };
             try {
                 var res = await Promise.all([

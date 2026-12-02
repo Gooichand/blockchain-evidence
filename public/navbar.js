@@ -120,10 +120,12 @@ class NavbarManager {
             ],
             'legal_professional': [
                 { label: 'Dashboard', icon: 'home', href: 'dashboard-legal.html' },
-                { label: 'Case Files', icon: 'folder-open', href: 'legal-cases.html' },
-                { label: 'Law Search', icon: 'search', href: 'legal-research.html' },
-                { label: 'Templates', icon: 'file-pen-line', href: 'legal-templates.html' },
-                { label: 'Holds', icon: 'lock', href: 'legal-hold-management.html' }
+                { label: 'Cases', icon: 'folder-open', href: 'legal-cases.html' },
+                { label: 'Search', icon: 'search', href: 'legal-research.html' },
+                { label: 'Compare', icon: 'git-compare', href: 'legal-compare.html' },
+                { label: 'Verify', icon: 'fingerprint', href: 'legal-verify.html' },
+                { label: 'Hearings', icon: 'calendar-clock', href: 'legal-hearings.html' },
+                { label: 'Templates', icon: 'file-pen-line', href: 'legal-templates.html' }
             ],
             'court_official': [
                 { label: 'Dashboard', icon: 'home', href: 'dashboard-court.html' },

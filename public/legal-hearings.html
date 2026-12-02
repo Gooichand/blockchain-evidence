@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hearings and Deadlines | EVID-DGC</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <link rel="stylesheet" href="investigator-theme.css">
+    <link rel="stylesheet" href="manager-theme.css">
+    <link rel="stylesheet" href="legal-theme.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="session-manager.js"></script>
+    <script src="fixed-navbar.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+</head>
+<body class="mgr-page lg-page">
+
+    <div class="container">
+        <div class="lg-hero slim" style="border-radius:24px;margin-top:6px">
+            <div class="container" style="max-width:none;padding:0 28px">
+                <div>
+                    <div class="inv-eyebrow"><span class="dot"></span> Court Calendar</div>
+                    <h1>Hearings and Deadlines</h1>
+                    <p>Keep track of hearings, filing dates and certificate deadlines. Entries are saved in this browser only.</p>
+                </div>
+                <div class="lg-chips"><div class="lg-stat"><span class="stat-ic"><i data-lucide="calendar-clock"></i></span><div><b id="heroStat">0</b><span class="l">&nbsp;</span></div></div></div>
+            </div>
+        </div>
+        <div class="lg-disc"><i data-lucide="alert-triangle"></i><span id="disc"></span></div>
+
+        <div class="lg-docwrap" style="grid-template-columns:420px 1fr">
+            <div class="card"><div class="card-header"><h2><i data-lucide="calendar-plus" style="width:17px;height:17px"></i> Add entry</h2></div>
+                <div class="card-body">
+                    <div class="form-group"><label for="hT"><i data-lucide="type"></i> What *</label><input id="hT" class="form-control" placeholder="e.g. Filing of Section 63 certificate"></div>
+                    <div class="form-row"><div class="form-group"><label for="hK"><i data-lucide="tag"></i> Type</label><select id="hK" class="form-control"><option value="hearing">Hearing</option><option value="filing">Filing deadline</option><option value="certificate">Certificate due</option><option value="other">Other</option></select></div>
+                    <div class="form-group"><label for="hD"><i data-lucide="calendar"></i> Date and time *</label><input id="hD" type="datetime-local" class="form-control"></div></div>
+                    <div class="form-group"><label for="hC"><i data-lucide="hash"></i> Case or FIR number</label><input id="hC" class="form-control"></div>
+                    <div class="form-group"><label for="hF"><i data-lucide="landmark"></i> Court</label><input id="hF" class="form-control"></div>
+                    <div class="form-group"><label for="hN"><i data-lucide="notebook-pen"></i> Notes</label><textarea id="hN" class="form-control" rows="3"></textarea></div>
+                    <button class="lg-btn" type="button" id="hAdd"><i data-lucide="plus"></i> Add to calendar</button>
+                </div></div>
+            <div class="mgr-stack">
+                <div class="lg-next" id="next"></div>
+                <div class="card"><div class="card-header"><h2><i data-lucide="list-checks" style="width:17px;height:17px"></i> Upcoming and past</h2></div><div class="card-body" id="list"></div></div>
+            </div>
+        </div>
+
+    </div>
+    <script src="legal-library.js"></script>
+    <script src="legal-theme.js"></script>
+    <script>
+    (function () {
+        var T = window.LegalTheme, L = window.LegalLibrary, $ = function (id) { return document.getElementById(id); }, esc = T.esc;
+
+        var KEY = 'legalHearings_' + (localStorage.getItem('currentUser') || ''), items = [];
+        var KIND = { hearing: ['gavel', 'Hearing'], filing: ['file-up', 'Filing'], certificate: ['file-check-2', 'Certificate'], other: ['bookmark', 'Other'] };
+        function load() { try { items = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { items = []; } }
+        function save() { localStorage.setItem(KEY, JSON.stringify(items)); }
+        function rel(d) {
+            var ms = new Date(d) - Date.now(), days = Math.floor(ms / 864e5);
+            if (ms < 0) return ['over', 'Passed'];
+            if (new Date(d).toDateString() === new Date().toDateString()) return ['today', 'Today'];
+            return [days < 3 ? 'soon' : 'later', 'In ' + (days + 1) + ' day' + (days ? 's' : '')];
+        }
+        function render() {
+            items.sort(function (a, b) { return new Date(a.at) - new Date(b.at); });
+            var open = items.filter(function (i) { return !i.done && new Date(i.at) >= Date.now() - 864e5 * 0; });
+            $('heroStat').textContent = open.length;
+            var n = open[0];
+            $('next').innerHTML = n ? '<div class="nx-ic"><i data-lucide="' + KIND[n.kind][0] + '"></i></div><div><span class="k">Next up</span><b>' + esc(n.title) + '</b><span>' + esc(T.when(n.at)) + (n.caseNo ? ' &middot; Case ' + esc(n.caseNo) : '') + '</span></div><div class="cd ' + rel(n.at)[0] + '">' + rel(n.at)[1] + '</div>' :
+                '<div class="nx-ic"><i data-lucide="calendar-check"></i></div><div><span class="k">Next up</span><b>Nothing scheduled</b><span>Add a hearing or deadline on the left</span></div>';
+            $('list').innerHTML = items.length ? items.map(function (i) {
+                var r = rel(i.at);
+                return '<div class="lg-row' + (i.done ? ' doneRow' : '') + '"><div class="top"><div><b><i data-lucide="' + KIND[i.kind][0] + '" style="width:15px;height:15px;vertical-align:-2px"></i> ' + esc(i.title) + '</b><div class="meta">' + esc(KIND[i.kind][1]) + ' &middot; ' + esc(T.when(i.at)) + (i.caseNo ? ' &middot; Case ' + esc(i.caseNo) : '') + (i.court ? ' &middot; ' + esc(i.court) : '') + '</div></div><span class="lg-cd ' + (i.done ? 'over' : r[0]) + '">' + (i.done ? 'Done' : r[1]) + '</span></div>' +
+                    (i.notes ? '<div class="body">' + esc(i.notes) + '</div>' : '') + '<div class="acts"><button class="lg-btn sm alt" data-done="' + i.id + '" type="button">' + (i.done ? 'Reopen' : 'Mark done') + '</button><button class="lg-btn sm alt" data-del="' + i.id + '" type="button">Delete</button></div></div>';
+            }).join('') : '<div class="mgr-empty"><div class="me-ic"><i data-lucide="calendar"></i></div><b>No entries yet</b><span>Add your first hearing or deadline.</span></div>';
+            document.querySelectorAll('[data-done]').forEach(function (b) { b.onclick = function () { var i = items.filter(function (x) { return String(x.id) === b.dataset.done; })[0]; i.done = !i.done; save(); render(); }; });
+            document.querySelectorAll('[data-del]').forEach(function (b) { b.onclick = function () { items = items.filter(function (x) { return String(x.id) !== b.dataset.del; }); save(); render(); }; });
+            T.icons();
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+            if (!localStorage.getItem('currentUser') || !localStorage.getItem('authToken')) { window.location.href = 'index.html'; return; }
+            $('disc').textContent = 'A personal reminder list, saved in this browser only. It is not a court calendar and does not replace the official cause list. Always confirm dates with the court.';
+            load();
+            $('hAdd').onclick = function () {
+                var t = $('hT').value.trim(), d = $('hD').value;
+                if (!t || !d) { T.toast('Add a title and a date', 'error'); return; }
+                items.push({ id: Date.now(), title: t, kind: $('hK').value, at: new Date(d).toISOString(), caseNo: $('hC').value.trim(), court: $('hF').value.trim(), notes: $('hN').value.trim(), done: false });
+                save(); ['hT', 'hD', 'hC', 'hF', 'hN'].forEach(function (k) { $(k).value = ''; }); render(); T.toast('Added');
+            };
+            render();
+        });
+
+    })();
+    </script>
+    <script src="footer.js"></script>
+</body>
+</html>
