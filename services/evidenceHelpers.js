@@ -62,32 +62,9 @@ const logDownloadAction = async (userWallet, evidenceId, actionType, details) =>
   }
 };
 
-// Helper functions for mock data
-function generateMockIPFSHash() {
-  return (
-    'Qm' +
-    Array.from({ length: 44 }, () =>
-      'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'.charAt(
-        Math.floor(Math.random() * 62),
-      ),
-    ).join('')
-  );
-}
-
-function generateMockTxHash() {
-  return (
-    '0x' +
-    Array.from({ length: 64 }, () =>
-      '0123456789abcdef'.charAt(Math.floor(Math.random() * 16)),
-    ).join('')
-  );
-}
-
 module.exports = {
   generateWatermarkText,
   watermarkImage,
   watermarkPDF,
   logDownloadAction,
-  generateMockIPFSHash,
-  generateMockTxHash,
 };
