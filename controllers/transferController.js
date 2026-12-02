@@ -83,11 +83,17 @@ const initiateTransfer = async (req, res) => {
     const recipient = await resolveUser(to_user);
     if (!recipient) return res.status(404).json({ error: 'Recipient user not found' });
     if (recipient.sid === fromSid) return res.status(400).json({ error: 'Cannot transfer evidence to yourself' });
-    // Evidence workflow: Investigator -> Evidence Manager -> Analyst -> back to Evidence Manager only.
-    const FLOW = { investigator: 'evidence_manager', evidence_manager: 'forensic_analyst', forensic_analyst: 'evidence_manager' };
-    if (FLOW[req.user.role] && recipient.role !== FLOW[req.user.role]) {
-      const label = { evidence_manager: 'the Evidence Manager', forensic_analyst: 'an Analyst' }[FLOW[req.user.role]];
-      return res.status(400).json({ error: `Evidence can only be handed to ${label} from your role` });
+    // Evidence workflow: Investigator -> Evidence Manager -> (Analyst | Legal Professional) -> back to Evidence Manager only.
+    const FLOW = {
+      investigator: ['evidence_manager'],
+      evidence_manager: ['forensic_analyst', 'legal_professional'],
+      forensic_analyst: ['evidence_manager'],
+      legal_professional: ['evidence_manager'],
+    };
+    if (FLOW[req.user.role] && !FLOW[req.user.role].includes(recipient.role)) {
+      const label = { evidence_manager: 'the Evidence Manager', forensic_analyst: 'an Analyst', legal_professional: 'a Legal Professional' };
+      const names = FLOW[req.user.role].map(r => label[r]).join(' or ');
+      return res.status(400).json({ error: `Evidence can only be handed to ${names} from your role` });
     }
     if (recipient.role && !RECIPIENT_ROLES.includes(recipient.role)) {
       return res.status(400).json({ error: 'That user cannot receive evidence' });
@@ -176,10 +182,11 @@ async function respond(req, res, decision) {
         const owner = ev && ev.submitted_by;
         const label = `#${transfer.evidence_id} (${(ev && (ev.title || ev.name)) || 'untitled'})`;
         if (owner && owner !== sid && owner !== transfer.from_user) {
-          if (req.user.role === 'forensic_analyst') {
-            await notify(owner, 'Your evidence was handed over for examination',
-              `Your evidence ${label} has been handed over to ${nameOf(req.user) || 'an analyst'} for examination.`,
-              { transfer_id: tid, evidence_id: transfer.evidence_id, stage: 'with_analyst' });
+          if (req.user.role === 'forensic_analyst' || req.user.role === 'legal_professional') {
+            const legal = req.user.role === 'legal_professional';
+            await notify(owner, legal ? 'Your evidence is with Legal for examination' : 'Your evidence was handed over for examination',
+              `Your evidence ${label} has been handed over to ${nameOf(req.user) || (legal ? 'a legal professional' : 'an analyst')} for ${legal ? 'legal ' : ''}examination.`,
+              { transfer_id: tid, evidence_id: transfer.evidence_id, stage: legal ? 'with_legal' : 'with_analyst' });
           } else if (req.user.role === 'evidence_manager' && transfer.from_user !== owner) {
             await notify(owner, 'Examination complete',
               `Examination of your evidence ${label} is complete. It is back with the Evidence Manager.`,
