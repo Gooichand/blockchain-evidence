@@ -84,8 +84,8 @@ class ForgotPasswordManager {
             return;
         }
 
-        if (newPassword.length < 6) {
-            this.showError('Password must be at least 6 characters');
+        if (newPassword.length < 8) {
+            this.showError('Password must be at least 8 characters');
             return;
         }
 
@@ -134,41 +134,20 @@ class ForgotPasswordManager {
     }
 
     async resetPassword(token, newPassword) {
-        return new Promise((resolve) => {
-            setTimeout(() => {
-                const resetData = localStorage.getItem('resetToken_' + token);
-                if (!resetData) {
-                    resolve({ success: false, error: 'Invalid or expired reset token' });
-                    return;
-                }
-
-                const data = JSON.parse(resetData);
-                if (Date.now() > data.expires) {
-                    localStorage.removeItem('resetToken_' + token);
-                    resolve({ success: false, error: 'Reset token has expired' });
-                    return;
-                }
-
-                // Update user password
-                const userData = localStorage.getItem('emailUser_' + data.email);
-                if (userData) {
-                    const user = JSON.parse(userData);
-                    user.password = newPassword;
-                    localStorage.setItem('emailUser_' + data.email, JSON.stringify(user));
-
-                    // Remove reset token
-                    localStorage.removeItem('resetToken_' + token);
-
-                    resolve({ success: true });
-                } else {
-                    resolve({ success: false, error: 'User not found' });
-                }
-            }, 1000);
-        });
-    }
-
-    generateResetToken() {
-        return Math.random().toString(36).substring(2) + Date.now().toString(36);
+        // Real reset: the token was issued by /api/auth/forgot-password and is checked on the server.
+        try {
+            const params = new URLSearchParams(window.location.search);
+            const res = await fetch('/api/auth/reset-password', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ token, email: params.get('email') || undefined, newPassword })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.success) return { success: true };
+            return { success: false, error: data.error || 'Failed to reset password' };
+        } catch (e) {
+            return { success: false, error: 'Network error. Please try again.' };
+        }
     }
 
     getResetTokenFromURL() {
