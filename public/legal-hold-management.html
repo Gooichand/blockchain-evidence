@@ -359,7 +359,19 @@
             } else if (filter === 'expired') {
                 filtered = holdsCache.filter(h => h.isActive && h.endDate && new Date(h.endDate) < now);
             }
+            const q = ((document.getElementById('holdSearchInput') || {}).value || '').trim().toLowerCase();
+            if (q) {
+                filtered = filtered.filter(h =>
+                    String(h.id).includes(q) ||
+                    (h.caseId || '').toLowerCase().includes(q) ||
+                    (h.reason || '').toLowerCase().includes(q) ||
+                    (h.legalBasis || '').toLowerCase().includes(q));
+            }
             renderLegalHolds(filtered);
+        }
+
+        function searchLegalHolds() {
+            filterLegalHolds();
         }
 
         function renderLegalHolds(holds) {
