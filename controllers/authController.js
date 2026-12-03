@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const { ethers } = require('ethers');
 const QRCode = require('qrcode');
-const { generateTotpSecret, totpVerify } = require('../lib/totp');
+const { generateTotpSecret, totpVerify, totpMatchStep } = require('../lib/totp');
 const { logAudit, clientIp } = require('../lib/audit');
 
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -14,6 +14,30 @@ const JWT_EXPIRES_IN = '7d';
 // Account lockout policy: 5 consecutive failed logins locks the account for 15 minutes.
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_MINUTES = 15;
+
+// TOTP replay protection: the newest counter step each account has consumed.
+// A code that already worked once can never authenticate again. Single-process
+// store; a restart clears it, which only widens acceptance back to the normal
+// time window, never beyond it.
+const consumedTotpSteps = new Map();
+
+// Shared failure bookkeeping: bad passwords and bad 2FA codes count toward the
+// same per-account lockout (5 consecutive failures locks for 15 minutes).
+const recordFailedAuthAttempt = async (user) => {
+  const attempts = (user.failed_login_attempts || 0) + 1;
+  const update = { failed_login_attempts: attempts };
+  if (attempts >= MAX_FAILED_ATTEMPTS) {
+    update.failed_login_attempts = 0;
+    update.locked_until = new Date(Date.now() + LOCKOUT_MINUTES * 60 * 1000).toISOString();
+  }
+  try {
+    await supabase.from('users').update(update).eq('id', user.id);
+  } catch (lockoutError) {
+    // Lockout bookkeeping must never break the auth flow itself.
+    console.error('Failed to record failed login attempt:', lockoutError);
+  }
+  return { attempts, locked: attempts >= MAX_FAILED_ATTEMPTS, lockedUntil: update.locked_until || null };
+};
 
 // Password policy: 10+ chars with upper, lower, digit and symbol.
 const PASSWORD_MIN_LENGTH = 10;
@@ -257,23 +281,12 @@ const emailLogin = async (req, res) => {
 
     if (!isValid) {
       // Track consecutive failures; lock the account after the threshold.
-      const attempts = (user.failed_login_attempts || 0) + 1;
-      const update = { failed_login_attempts: attempts };
-      if (attempts >= MAX_FAILED_ATTEMPTS) {
-        update.failed_login_attempts = 0;
-        update.locked_until = new Date(Date.now() + LOCKOUT_MINUTES * 60 * 1000).toISOString();
-      }
-      try {
-        await supabase.from('users').update(update).eq('id', user.id);
-      } catch (lockoutError) {
-        // Lockout bookkeeping must never break the auth flow itself.
-        console.error('Failed to record failed login attempt:', lockoutError);
-      }
+      const { locked } = await recordFailedAuthAttempt(user);
       await logAudit(req, {
         userId: user.id,
         action: 'email_login_failed',
         result: 'failure',
-        details: { auth_type: 'email', locked: attempts >= MAX_FAILED_ATTEMPTS },
+        details: { auth_type: 'email', locked },
       });
       return res.status(401).json({ error: 'Invalid email or password' });
     }
@@ -299,13 +312,19 @@ const emailLogin = async (req, res) => {
         });
       }
       try {
-        if (!totpVerify(user.totp_secret, totp)) {
-          await logAudit(req, { userId: user.id, action: 'email_login_2fa_failed', result: 'failure', details: { auth_type: 'email' } });
+        const matchedStep = totpMatchStep(user.totp_secret, totp);
+        const lastConsumed = consumedTotpSteps.get(String(user.id));
+        const isReplay = matchedStep !== null && lastConsumed !== undefined && matchedStep <= lastConsumed;
+        if (matchedStep === null || isReplay) {
+          const { locked, lockedUntil } = await recordFailedAuthAttempt(user);
+          await logAudit(req, { userId: user.id, action: 'email_login_2fa_failed', result: 'failure', details: { auth_type: 'email', locked, replay: isReplay || undefined } });
           return res.status(401).json({
             error: 'Invalid two-factor authentication code',
             requiresTwoFactor: true,
+            ...(lockedUntil ? { lockedUntil } : {}),
           });
         }
+        consumedTotpSteps.set(String(user.id), matchedStep);
       } catch (totpError) {
         console.error('TOTP verification error:', totpError);
         return res.status(500).json({ error: 'Two-factor verification failed' });
@@ -1183,7 +1202,9 @@ const enableTwoFactor = async (req, res) => {
       return res.status(400).json({ success: false, error: 'Start two-factor setup first' });
     }
 
-    if (!totpVerify(row.totp_secret, code)) {
+    const enableStep = totpMatchStep(row.totp_secret, code);
+    if (enableStep === null) {
+      await logAudit(req, { userId: user.id, action: '2fa_enable_failed', result: 'failure' });
       return res.status(401).json({ success: false, error: 'Invalid authentication code' });
     }
 
@@ -1192,6 +1213,9 @@ const enableTwoFactor = async (req, res) => {
       .update({ totp_enabled: true })
       .eq('id', user.id)) || {};
     if (updateError) throw updateError;
+
+    // Consume the step so the same code cannot be replayed at login.
+    consumedTotpSteps.set(String(user.id), enableStep);
 
     await logAudit(req, { userId: user.id, action: '2fa_enabled', result: 'success' });
     res.json({ success: true, message: 'Two-factor authentication enabled' });
@@ -1221,6 +1245,7 @@ const disableTwoFactor = async (req, res) => {
     }
 
     if (!totpVerify(row.totp_secret, code)) {
+      await logAudit(req, { userId: user.id, action: '2fa_disable_failed', result: 'failure' });
       return res.status(401).json({ success: false, error: 'Invalid authentication code' });
     }
 
@@ -1229,6 +1254,9 @@ const disableTwoFactor = async (req, res) => {
       .update({ totp_enabled: false, totp_secret: null })
       .eq('id', user.id)) || {};
     if (updateError) throw updateError;
+
+    // Secret is discarded; drop any consumed-step record for the old secret.
+    consumedTotpSteps.delete(String(user.id));
 
     await logAudit(req, { userId: user.id, action: '2fa_disabled', result: 'success' });
     res.json({ success: true, message: 'Two-factor authentication disabled' });
