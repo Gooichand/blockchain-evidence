@@ -776,7 +776,30 @@ const forgotPassword = async (req, res) => {
       const origin = process.env.PUBLIC_APP_URL || `${req.protocol}://${req.get('host')}`;
       let emailed = false;
       try {
-        if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
+        if (process.env.BREVO_API_KEY && (process.env.MAIL_FROM || process.env.SMTP_FROM)) {
+          // HTTPS API (works on Render free plans, which block outbound SMTP ports)
+          const https = require('https');
+          const payload = JSON.stringify({
+            sender: { email: process.env.MAIL_FROM || process.env.SMTP_FROM, name: 'EVID-DGC' },
+            to: [{ email: user.email }],
+            subject: 'EVID-DGC password reset',
+            textContent: `Use this link within 1 hour to reset your password:\n${origin}${resetPath}\n\nIf you did not request this, ignore this email.`,
+          });
+          await new Promise((resolve, reject) => {
+            const r = https.request('https://api.brevo.com/v3/smtp/email', {
+              method: 'POST',
+              headers: { 'api-key': process.env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json', 'content-length': Buffer.byteLength(payload) },
+              timeout: 10000,
+            }, (resp) => {
+              resp.resume();
+              resp.on('end', () => (resp.statusCode >= 200 && resp.statusCode < 300 ? resolve() : reject(new Error('Brevo API status ' + resp.statusCode))));
+            });
+            r.on('timeout', () => r.destroy(new Error('Brevo API timeout')));
+            r.on('error', reject);
+            r.end(payload);
+          });
+          emailed = true;
+        } else if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
           const nodemailer = require('nodemailer');
           const port = parseInt(process.env.SMTP_PORT, 10) || 587;
           const transporter = nodemailer.createTransport({
