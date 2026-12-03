@@ -208,6 +208,18 @@
             }
         }
 
+        function esc(value) {
+            return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        }
+
+        function formatDetails(details) {
+            if (details == null || details === '') return 'N/A';
+            if (typeof details === 'object') {
+                try { return '<code>' + esc(JSON.stringify(details)) + '</code>'; } catch { return 'N/A'; }
+            }
+            return esc(details);
+        }
+
         function renderAuditLog(logs) {
             const container = document.getElementById('auditLogContainer');
 
@@ -229,11 +241,11 @@
                         <div class="audit-time">${formatTimestamp(entry.created_at)}</div>
                     </div>
                     <div class="audit-details">
-                        <p><strong>User:</strong> ${entry.user_wallet.substring(0, 10)}... (${entry.users?.full_name || 'System'})</p>
-                        <p><strong>Action:</strong> ${entry.details || 'N/A'}</p>
-                        <p><strong>Resource:</strong> ${entry.resource_type} (${entry.resource_id || 'Global'})</p>
-                        ${entry.ip_address ? `<p><strong>IP:</strong> ${entry.ip_address}</p>` : ''}
-                        ${entry.result && entry.result !== 'success' ? `<p><strong>Result:</strong> ${entry.result}</p>` : ''}
+                        <p><strong>User:</strong> ${esc(String(entry.user_wallet || '').substring(0, 10))}... (${esc(entry.users?.full_name || 'System')})</p>
+                        <p><strong>Action:</strong> ${formatDetails(entry.details)}</p>
+                        <p><strong>Resource:</strong> ${esc(entry.resource_type || 'N/A')} (${esc(entry.resource_id || 'Global')})</p>
+                        ${entry.ip_address ? `<p><strong>IP:</strong> ${esc(entry.ip_address)}</p>` : ''}
+                        ${entry.result && entry.result !== 'success' ? `<p><strong>Result:</strong> ${esc(entry.result)}</p>` : ''}
                         ${entry.blockchain_tx ? `<p><strong>Blockchain TX:</strong> <a href="https://amoy.polygonscan.com/tx/${entry.blockchain_tx}" target="_blank"><code>${entry.blockchain_tx.substring(0, 20)}...</code></a></p>` : ''}
                     </div>
                 </div>
@@ -257,6 +269,7 @@
         }
 
         function formatActionName(action) {
+            if (typeof action !== 'string' || !action) return 'Unknown';
             return action.charAt(0) + action.slice(1).toLowerCase();
         }
 
