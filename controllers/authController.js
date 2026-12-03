@@ -339,6 +339,7 @@ const emailLogin = async (req, res) => {
         department: user.department,
         jurisdiction: user.jurisdiction,
         auth_type: user.auth_type,
+        created_at: user.created_at,
       },
     });
   } catch (error) {

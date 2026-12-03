@@ -88,14 +88,15 @@
 
             const userData = JSON.parse(localStorage.getItem('evidUser_' + currentUser) || '{}');
 
-            document.getElementById('profileName').textContent = userData.fullName || 'User';
+            document.getElementById('profileName').textContent = userData.fullName || userData.full_name || 'User';
             document.getElementById('profileRole').textContent = userData.role ? formatRole(userData.role) : 'User';
             document.getElementById('profileWallet').value = userData.walletAddress || currentUser;
             document.getElementById('profileEmail').value = userData.email || 'N/A';
             document.getElementById('profileDept').value = userData.department || 'N/A';
 
-            if (userData.registrationDate) {
-                document.getElementById('profileDate').value = new Date(userData.registrationDate).toLocaleDateString();
+            const regDate = userData.registrationDate || userData.created_at;
+            if (regDate) {
+                document.getElementById('profileDate').value = new Date(regDate).toLocaleDateString();
             }
         }
 
