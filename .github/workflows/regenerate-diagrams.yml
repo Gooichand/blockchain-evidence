@@ -68,8 +68,9 @@ jobs:
               -s 2 \
               -p puppeteer-config.json
             
-            # Check if file changed
-            if ! git diff --quiet "$output_file" 2>/dev/null; then
+            # Check if file changed (porcelain covers both modified and untracked,
+            # e.g. an SVG that has never been committed)
+            if [ -n "$(git status --porcelain "$output_file")" ]; then
               echo "  ✅ Updated: $output_file"
               CHANGED=true
             else
@@ -103,7 +104,7 @@ jobs:
             filename=$(basename "$mmd_file" .mmd)
             output_file="assets/diagrams/${filename}.svg"
             
-            if git diff --quiet "$output_file" 2>/dev/null; then
+            if [ -z "$(git status --porcelain "$output_file")" ]; then
               status="⏭️ Unchanged"
             else
               status="✅ Updated"
