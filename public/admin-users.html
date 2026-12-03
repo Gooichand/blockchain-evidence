@@ -43,7 +43,7 @@
         <div style="height:18px"></div>
         <div class="au-panel">
             <div class="ph"><div><h3><i data-lucide="users"></i> Accounts</h3><p class="sub" id="count"></p></div><div style="display:flex;gap:8px"><button class="lg-btn sm alt" type="button" id="exp"><i data-lucide="download"></i> Export CSV</button><button class="lg-btn sm" type="button" id="newU"><i data-lucide="user-plus"></i> New user</button></div></div>
-            <div class="ad-toolbar"><input class="form-control" id="q" placeholder="Search name, email or wallet"><select class="form-control" id="fs" style="max-width:190px"><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Deactivated</option><option value="locked">Locked</option><option value="nomfa">No two-factor</option><option value="test">Test accounts</option></select></div>
+            <div class="ad-toolbar"><input class="form-control" id="q" placeholder="Search name, email or wallet"><select class="form-control" id="fs" style="max-width:190px"><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Deactivated</option><option value="pending">Pending approval</option><option value="locked">Locked</option><option value="nomfa">No two-factor</option><option value="test">Test accounts</option></select></div>
             <div id="tbl"></div>
         </div>
         <p class="lg-disc"><i data-lucide="info"></i><span id="disc"></span></p>
@@ -62,7 +62,7 @@
             var q = $('q').value.toLowerCase(), f = $('fs').value;
             return d.users.filter(function (u) {
                 if (role && u.role !== role) return false;
-                if (f === 'active' && !u.is_active) return false; if (f === 'inactive' && u.is_active) return false; if (f === 'locked' && !u.locked) return false; if (f === 'nomfa' && u.mfa) return false; if (f === 'test' && u.account_type !== 'test') return false;
+                if (f === 'active' && !u.is_active) return false; if (f === 'inactive' && (u.is_active || u.created_by === 'self_registration')) return false; if (f === 'pending' && (u.is_active || u.created_by !== 'self_registration')) return false; if (f === 'locked' && !u.locked) return false; if (f === 'nomfa' && u.mfa) return false; if (f === 'test' && u.account_type !== 'test') return false;
                 return !q || (u.full_name + ' ' + (u.email || '') + ' ' + (u.wallet_address || '')).toLowerCase().indexOf(q) >= 0;
             });
         }
