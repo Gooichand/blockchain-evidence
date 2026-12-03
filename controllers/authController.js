@@ -776,7 +776,31 @@ const forgotPassword = async (req, res) => {
       const origin = process.env.PUBLIC_APP_URL || `${req.protocol}://${req.get('host')}`;
       let emailed = false;
       try {
-        if (process.env.BREVO_API_KEY && (process.env.MAIL_FROM || process.env.SMTP_FROM)) {
+        if (process.env.RESEND_API_KEY) {
+          // Resend HTTPS API (works on Render free plans). Without a verified domain, Resend only
+          // delivers to the account owner's address; set MAIL_FROM to a verified-domain sender for everyone.
+          const https = require('https');
+          const payload = JSON.stringify({
+            from: process.env.MAIL_FROM || 'EVID-DGC <onboarding@resend.dev>',
+            to: [user.email],
+            subject: 'EVID-DGC password reset',
+            text: `Use this link within 1 hour to reset your password:\n${origin}${resetPath}\n\nIf you did not request this, ignore this email.`,
+          });
+          await new Promise((resolve, reject) => {
+            const r = https.request('https://api.resend.com/emails', {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'content-type': 'application/json', 'content-length': Buffer.byteLength(payload) },
+              timeout: 10000,
+            }, (resp) => {
+              resp.resume();
+              resp.on('end', () => (resp.statusCode >= 200 && resp.statusCode < 300 ? resolve() : reject(new Error('Resend API status ' + resp.statusCode))));
+            });
+            r.on('timeout', () => r.destroy(new Error('Resend API timeout')));
+            r.on('error', reject);
+            r.end(payload);
+          });
+          emailed = true;
+        } else if (process.env.BREVO_API_KEY && (process.env.MAIL_FROM || process.env.SMTP_FROM)) {
           // HTTPS API (works on Render free plans, which block outbound SMTP ports)
           const https = require('https');
           const payload = JSON.stringify({
