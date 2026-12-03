@@ -617,7 +617,7 @@
                     <div class="card-body report-links">
                         <a href="legal-hold-management.html" class="btn btn-outline btn-sm"><i data-lucide="lock"></i> Legal Holds</a>
                         <a href="retention-policy.html" class="btn btn-outline btn-sm"><i data-lucide="archive"></i> Retention Policies</a>
-                        <a href="security.html" class="btn btn-outline btn-sm"><i data-lucide="shield-check"></i> Security</a>
+                        <a href="security_policy.html" class="btn btn-outline btn-sm"><i data-lucide="shield-check"></i> Security Policy</a>
                         <a href="audit-trail.html" class="btn btn-outline btn-sm"><i data-lucide="scroll-text"></i> Audit Trail</a>
                     </div>
                 </div>
@@ -1673,13 +1673,8 @@
                     : (Array.isArray(dlPayload && dlPayload.history) ? dlPayload.history
                         : (Array.isArray(dlPayload && dlPayload.data && dlPayload.data.download_history) ? dlPayload.data.download_history : []));
                 const timeline = buildCustodyTimeline(evidence, proof, downloads);
-                setPanelState('custodyContent', 'loaded');
-            } catch (e) {
-                setPanelState('custodyContent', 'error', { message: e.message || 'Failed to load custody trail.', retryAction: 'loadCustody()', retryLabel: 'Retry' });
-            }
-        }
 
-            let proofHtml = '';
+                let proofHtml = '';
             if (proof && proof.success) {
                 const p = proof.data || proof;
                 proofHtml = `<div class="cc-proof-box">
@@ -1702,7 +1697,11 @@
                 ${proofHtml}
                 <h4 style="margin:18px 0 8px;">Custody Timeline</h4>
                 <div class="custody-timeline">${timeline || '<div class="empty-state small"><p>No custody events recorded yet.</p></div>'}</div>`;
-            if (typeof lucide !== 'undefined') lucide.createIcons();
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+                setPanelState('custodyContent', 'loaded');
+            } catch (e) {
+                setPanelState('custodyContent', 'error', { message: e.message || 'Failed to load custody trail.', retryAction: 'loadCustody()', retryLabel: 'Retry' });
+            }
         }
 
         // ===================== USERS =====================
@@ -2162,7 +2161,6 @@
             } catch (e) {
                 setPanelState('bcStatusGrid', 'error', { message: e.message || 'Failed to load blockchain status.', retryAction: 'loadBlockchain()', retryLabel: 'Retry' });
             }
-        }
             loadTransactions();
             loadIPFSPins();
         }

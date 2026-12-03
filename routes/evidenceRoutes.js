@@ -35,6 +35,7 @@ const {
   checkExpiry,
   getEvidenceExpiring,
   archiveEvidence,
+  extendRetention,
 } = require('../controllers/retentionController');
 const { getManagerStats } = require('../controllers/evidenceStatsController');
 const { requireAuth } = require('../middleware/requireAuth');
@@ -85,6 +86,7 @@ router.get('/evidence/:id/download-history', requireAuth, getDownloadHistory);
 router.get('/evidence/:id/verify', requireAuth, verificationLimiter, verifyEvidenceHash);
 router.get('/evidence/:id/blockchain-proof', getBlockchainProof);
 router.put('/evidence/:id/legal-hold', requireAuth, setLegalHold);
+router.put('/evidence/:id/extend-retention', requireAuth, extendRetention);
 router.post('/evidence/:id/admission', requireAuth, updateAdmissionStatus);
 
 module.exports = router;

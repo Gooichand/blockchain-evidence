@@ -35,7 +35,6 @@ class StabilityManager {
         this.setupPerformanceOptimizations();
         
         this.isInitialized = true;
-        console.log('🔧 Stability Manager initialized');
     }
 
     // Viewport and container fixes
@@ -935,7 +934,6 @@ document.addEventListener('DOMContentLoaded', () => {
     style.textContent = networkStatusCSS;
     document.head.appendChild(style);
     
-    console.log('🚀 Enhanced stability system initialized');
 });
 
 // Export for use in other modules

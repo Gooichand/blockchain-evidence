@@ -76,7 +76,6 @@ function initializeTimeline() {
             overflowMethod: 'cap'
         },
         onInitialDrawComplete: function() {
-            console.log('Timeline initialized');
         }
     };
     

@@ -29,7 +29,8 @@ const TEST_WALLET = '0x0123456789abcdef0123456789abcdef01234567';
 const mockUserLookup = (singleResult) => {
   const single = jest.fn().mockResolvedValue(singleResult);
   const eq2 = jest.fn().mockReturnValue({ single });
-  const eq1 = jest.fn().mockReturnValue({ eq: eq2 });
+  // Support both .eq().single() and .eq().eq().single() chains
+  const eq1 = jest.fn().mockReturnValue({ eq: eq2, single });
   const select = jest.fn().mockReturnValue({ eq: eq1 });
   const updateEq = jest.fn().mockResolvedValue({ error: null });
   const update = jest.fn().mockReturnValue({ eq: updateEq });
@@ -261,5 +262,42 @@ describe('emailLogin', () => {
 
     expect(res.status).toHaveBeenCalledWith(400);
     expect(res.json).toHaveBeenCalledWith({ error: 'Email and password are required' });
+  });
+});
+
+describe('pending-approval gating', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('walletLogin returns 403 pendingApproval for an inactive account', async () => {
+    const lookup = mockUserLookup({
+      data: { id: 9, wallet_address: TEST_WALLET.toLowerCase(), role: 'investigator', is_active: false },
+      error: null,
+    });
+    const logs = { insert: jest.fn().mockResolvedValue({ error: null }) };
+    supabase.from.mockImplementation((table) => (table === 'users' ? lookup.from() : logs));
+
+    const res = mockRes();
+    await walletLogin({ body: { walletAddress: TEST_WALLET } }, res);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(res.json.mock.calls[0][0].pendingApproval).toBe(true);
+  });
+
+  it('emailLogin returns 403 pendingApproval for an inactive account', async () => {
+    const hashed = bcrypt.hashSync('correct-password', 4);
+    const lookup = mockUserLookup({
+      data: { id: 10, email: 'pending@example.com', password: hashed, role: 'legal_professional', is_active: false },
+      error: null,
+    });
+    const logs = { insert: jest.fn().mockResolvedValue({ error: null }) };
+    supabase.from.mockImplementation((table) => (table === 'users' ? lookup.from() : logs));
+
+    const res = mockRes();
+    await emailLogin({ body: { email: 'pending@example.com', password: 'correct-password' } }, res);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(res.json.mock.calls[0][0].pendingApproval).toBe(true);
   });
 });

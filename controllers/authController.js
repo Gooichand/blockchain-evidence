@@ -165,11 +165,14 @@ const walletLogin = async (req, res) => {
       .from('users')
       .select('*')
       .eq('wallet_address', walletAddress.toLowerCase())
-      .eq('is_active', true)
       .single()) || {};
 
     if (error || !user) {
       return res.status(401).json({ error: 'Wallet address not registered' });
+    }
+
+    if (user.is_active === false) {
+      return res.status(403).json({ error: 'Account pending administrator approval. Please contact your administrator.', pendingApproval: true });
     }
 
     // Log login activity (check returned error since Supabase does not throw on DB failures)
@@ -229,11 +232,14 @@ const emailLogin = async (req, res) => {
       .from('users')
       .select('*')
       .eq('email', email.toLowerCase())
-      .eq('is_active', true)
       .single()) || {};
 
     if (error || !user) {
       return res.status(401).json({ error: 'Invalid email or password' });
+    }
+
+    if (user.is_active === false) {
+      return res.status(403).json({ error: 'Account pending administrator approval. Please contact your administrator.', pendingApproval: true });
     }
 
     // Enforce temporary lockout after repeated failed attempts.
@@ -454,7 +460,10 @@ const emailRegister = async (req, res) => {
     // Hash password using bcrypt (12 salt rounds)
     const hashedPassword = await bcrypt.hash(password, 12);
 
-    // Accounts are activated immediately — no email verification step (per project decision)
+    // ACCESS CONTROL: public viewers are active immediately; every internal
+    // role (investigator, analyst, legal, court, manager, auditor) stays
+    // inactive until an administrator approves the account.
+    const requiresApproval = role !== 'public_viewer';
     const verificationToken = null;
     const tokenExpires = null;
 
@@ -471,8 +480,8 @@ const emailRegister = async (req, res) => {
         auth_type: 'email',
         account_type: 'real',
         created_by: 'self_registration',
-        is_active: true,
-        email_verified: true,
+        is_active: !requiresApproval,
+        email_verified: !requiresApproval,
         verification_token: verificationToken,
         verification_token_expires: tokenExpires,
       })
@@ -503,9 +512,12 @@ const emailRegister = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: 'Registration successful — you can now log in with your email.',
+      message: requiresApproval
+        ? 'Registration received. Your account is pending administrator approval — you will be able to sign in once an administrator activates it.'
+        : 'Registration successful — you can now log in with your email.',
       email_verification_required: false,
-      email_verified: true,
+      email_verified: !requiresApproval,
+      pending_approval: requiresApproval,
       user: {
         id: newUser.id,
         email: newUser.email,
@@ -618,7 +630,7 @@ const walletRegister = async (req, res) => {
         auth_type: 'wallet',
         account_type: 'real',
         created_by: 'self_registration',
-        is_active: true,
+        is_active: role === 'public_viewer',
       })
       .select()
       .single()) || {};
@@ -647,7 +659,10 @@ const walletRegister = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: 'Registration successful',
+      message: role === 'public_viewer'
+        ? 'Registration successful'
+        : 'Registration received. Your account is pending administrator approval — you will be able to sign in once an administrator activates it.',
+      pending_approval: role !== 'public_viewer',
       user: {
         id: newUser.id,
         wallet_address: newUser.wallet_address,

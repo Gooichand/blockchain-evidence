@@ -42,13 +42,9 @@ class DashboardNavigator {
         const selectedRole = localStorage.getItem('selectedRole');
         const roleCompleted = localStorage.getItem('roleWizardCompleted');
         
-        console.log('Dashboard Navigator - Current page:', currentPage);
-        console.log('Dashboard Navigator - Selected role:', selectedRole);
-        console.log('Dashboard Navigator - Role completed:', roleCompleted);
 
         // If no role selected, redirect to index
         if (!selectedRole || roleCompleted !== 'true') {
-            console.log('No role selected, redirecting to index');
             window.location.href = 'index.html';
             return;
         }
@@ -56,7 +52,6 @@ class DashboardNavigator {
         // Check if user is on correct dashboard
         const expectedPage = this.roleMapping[selectedRole];
         if (currentPage !== expectedPage) {
-            console.log(`Wrong dashboard. Expected: ${expectedPage}, Current: ${currentPage}`);
             window.location.href = expectedPage;
             return;
         }

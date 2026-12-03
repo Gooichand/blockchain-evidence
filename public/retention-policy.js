@@ -108,7 +108,7 @@ function displayEvidenceExpiry(evidence) {
                     ${!item.legal_hold ? `<button onclick="setLegalHold(${item.id}, true)" class="btn btn-warning">Set Legal Hold</button>` : 
                       `<button onclick="setLegalHold(${item.id}, false)" class="btn btn-secondary">Remove Legal Hold</button>`}
                     <button onclick="updateRetentionPolicy(${item.id})" class="btn btn-primary">Update Policy</button>
-                    ${daysUntilExpiry < 0 && !item.legal_hold ? `<button onclick="destroyEvidence(${item.id})" class="btn btn-danger">Destroy Evidence</button>` : ''}
+
                 </div>
             </div>
         `;
@@ -151,12 +151,9 @@ async function createRetentionPolicy() {
 async function setLegalHold(evidenceId, hold) {
     try {
         const response = await fetch(`/api/evidence/${evidenceId}/legal-hold`, {
-            method: 'POST',
+            method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                legalHold: hold,
-                userWallet: currentUser.wallet_address
-            })
+            body: JSON.stringify({ legalHold: hold })
         });
         
         const data = await response.json();
@@ -176,13 +173,12 @@ async function applyBulkPolicy() {
         .split(',').map(id => parseInt(id.trim())).filter(id => !isNaN(id));
     
     try {
-        const response = await fetch('/api/evidence/bulk-retention-policy', {
+        const response = await fetch('/api/evidence/bulk-retention', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 policyId: parseInt(policyId),
-                evidenceIds,
-                userWallet: currentUser.wallet_address
+                evidenceIds
             })
         });
         
@@ -197,26 +193,116 @@ async function applyBulkPolicy() {
     }
 }
 
-// Generate retention report
+// Generate retention report (client-side CSV export)
 async function generateRetentionReport() {
     try {
-        const response = await fetch('/api/retention-report', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ userWallet: currentUser.wallet_address })
+        const filter = document.getElementById('expiryFilter') ? document.getElementById('expiryFilter').value : 'all';
+        const response = await fetch(`/api/evidence/expiry?filter=${filter}`);
+        const data = await response.json();
+        if (!data.success) throw new Error(data.error || 'Failed to load report data');
+
+        const rows = [['Evidence ID', 'Title', 'Case ID', 'Status', 'Legal Hold', 'Expiry Date']];
+        (data.evidence || []).forEach(item => {
+            rows.push([
+                item.id,
+                (item.title || '').replace(/"/g, '""'),
+                item.case_id || '',
+                item.status || '',
+                item.legal_hold ? 'yes' : 'no',
+                item.expiry_date || ''
+            ]);
         });
-        
-        if (response.ok) {
-            const blob = await response.blob();
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `retention_report_${new Date().toISOString().split('T')[0]}.pdf`;
-            a.click();
-            showNotification('Report generated successfully', 'success');
+        const csv = rows.map(r => r.map(c => `"${String(c)}"`).join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `retention_report_${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        window.URL.revokeObjectURL(url);
+        showNotification('Report generated successfully', 'success');
+    } catch (error) {
+        showNotification('Error generating report: ' + error.message, 'error');
+    }
+}
+
+// Edit a retention policy
+async function editPolicy(policyId) {
+    const policy = retentionPolicies.find(p => p.id === policyId);
+    if (!policy) { showNotification('Policy not found', 'error'); return; }
+
+    const name = prompt('Policy name:', policy.name);
+    if (name === null) return;
+    const retentionDays = prompt('Retention period (days):', policy.retention_days);
+    if (retentionDays === null) return;
+    const jurisdiction = prompt('Jurisdiction:', policy.jurisdiction || '');
+    if (jurisdiction === null) return;
+
+    try {
+        const response = await fetch(`/api/retention-policies/${policyId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                name: name.trim() || policy.name,
+                retentionDays: parseInt(retentionDays, 10) || policy.retention_days,
+                jurisdiction: jurisdiction.trim()
+            })
+        });
+        const data = await response.json();
+        if (data.success) {
+            await loadRetentionPolicies();
+            showNotification('Policy updated successfully', 'success');
+        } else {
+            showNotification(data.error || 'Failed to update policy', 'error');
         }
     } catch (error) {
-        showNotification('Error generating report', 'error');
+        showNotification('Error updating policy', 'error');
+    }
+}
+
+// Delete (deactivate) a retention policy
+async function deletePolicy(policyId) {
+    const policy = retentionPolicies.find(p => p.id === policyId);
+    if (!confirm(`Delete retention policy "${policy ? policy.name : policyId}"? This cannot be undone.`)) return;
+
+    try {
+        const response = await fetch(`/api/retention-policies/${policyId}`, { method: 'DELETE' });
+        const data = await response.json();
+        if (data.success) {
+            await loadRetentionPolicies();
+            showNotification('Policy deleted successfully', 'success');
+        } else {
+            showNotification(data.error || 'Failed to delete policy', 'error');
+        }
+    } catch (error) {
+        showNotification('Error deleting policy', 'error');
+    }
+}
+
+// Apply a retention policy to a single evidence item
+async function updateRetentionPolicy(evidenceId) {
+    if (!retentionPolicies.length) { showNotification('No retention policies available', 'error'); return; }
+    const menu = retentionPolicies.map((p, i) => `${i + 1}. ${p.name} (${p.retention_days} days)`).join('\n');
+    const choice = prompt(`Select a policy to apply to evidence #${evidenceId}:\n${menu}`);
+    if (choice === null) return;
+    const policy = retentionPolicies[parseInt(choice, 10) - 1];
+    if (!policy) { showNotification('Invalid selection', 'error'); return; }
+
+    try {
+        const response = await fetch('/api/evidence/bulk-retention', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ policyId: policy.id, evidenceIds: [evidenceId] })
+        });
+        const data = await response.json();
+        if (data.success) {
+            await loadEvidenceExpiry();
+            showNotification(`Policy "${policy.name}" applied to evidence #${evidenceId}`, 'success');
+        } else {
+            showNotification(data.error || 'Failed to apply policy', 'error');
+        }
+    } catch (error) {
+        showNotification('Error applying policy', 'error');
     }
 }
 
@@ -238,7 +324,6 @@ async function checkExpiringEvidence() {
         
         const data = await response.json();
         if (data.notifications_sent > 0) {
-            console.log(`Sent ${data.notifications_sent} expiry notifications`);
         }
     } catch (error) {
         console.error('Error checking expiring evidence:', error);
@@ -252,6 +337,34 @@ function showCreatePolicyModal() {
 
 function showBulkPolicyModal() {
     document.getElementById('bulkPolicyModal').style.display = 'block';
+}
+
+// Create a legal hold covering multiple evidence items
+async function showBulkLegalHoldModal() {
+    const idsInput = prompt('Enter evidence IDs to place on legal hold (comma-separated):');
+    if (idsInput === null) return;
+    const evidenceIds = idsInput.split(',').map(id => parseInt(id.trim(), 10)).filter(id => !isNaN(id));
+    if (!evidenceIds.length) { showNotification('No valid evidence IDs entered', 'error'); return; }
+
+    const reason = prompt('Reason for the legal hold:');
+    if (!reason || !reason.trim()) { showNotification('A reason is required', 'error'); return; }
+
+    try {
+        const response = await fetch('/api/legal-holds', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ evidenceIds, reason: reason.trim() })
+        });
+        const data = await response.json();
+        if (response.ok && (data.success || data.hold)) {
+            await loadEvidenceExpiry();
+            showNotification(`Legal hold applied to ${evidenceIds.length} evidence item(s)`, 'success');
+        } else {
+            showNotification(data.error || 'Failed to create legal hold', 'error');
+        }
+    } catch (error) {
+        showNotification('Error creating legal hold', 'error');
+    }
 }
 
 function closeModal(modalId) {

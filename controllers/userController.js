@@ -91,6 +91,13 @@ const getUserByWallet = async (req, res) => {
     const identifier = wallet.trim().toLowerCase();
     const isWallet = /^0x[a-f0-9]{40}$/.test(identifier);
 
+    // User-enumeration guard: anonymous callers may only resolve wallet-format
+    // identifiers (needed by the wallet login flow). Email lookups reveal
+    // account details, so they require an authenticated session.
+    if (!isWallet && !req.jwtUser && !req.authenticatedWallet) {
+      return res.status(401).json({ success: false, error: 'Authentication required' });
+    }
+
     const safeColumns =
       'id, wallet_address, email, full_name, role, department, jurisdiction, badge_number, auth_type, is_active, created_at';
 

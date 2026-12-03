@@ -33,7 +33,6 @@ let desktopGuard = null;
 
 // Initialize application
 function initializeApp() {
-  console.log("Initializing EVID-DGC application...");
 
   // DeviceGuard: only re-evaluates device class (phones blocked; tablets and
   // desktops always allowed — never blocked by viewport width).
@@ -99,7 +98,6 @@ function initializeApp() {
         const path = window.location.pathname.split('/').pop() || '/';
         const landingPages = ['/', 'index.html', 'dashboard.html', 'login.html'];
         if (landingPages.includes(path)) {
-          console.log("Existing session found. Redirecting to:", dashboardUrl);
           window.location.href = dashboardUrl;
           return;
         }
@@ -300,7 +298,6 @@ function initializeApp() {
       planEmail.addEventListener("click", showEmailLogin);
     }
 
-    console.log("Application initialized successfully");
   } catch (error) {
     console.error("Initialization error:", error);
     showAlert(
@@ -646,7 +643,6 @@ function closeEmailRegistration() { closeRegistrationModal(); }
 // Email login handler
 async function handleEmailLogin(event) {
   event.preventDefault();
-  console.log("Handling email login...");
 
   // Prevent duplicate submissions (double-click / rapid retry)
   if (window.__emailLoginInProgress) return;
@@ -768,7 +764,6 @@ async function handleEmailLogin(event) {
 // Handle email registration
 async function handleEmailRegistration(event) {
   event.preventDefault();
-  console.log("Handling email registration...");
 
   const email = document.getElementById("regEmail").value;
   const password = document.getElementById("regPassword").value;
@@ -878,7 +873,6 @@ function togglePasswordVisibility(inputId) {
 
 // Wallet connection
 async function connectWallet() {
-  console.log("Attempting to connect wallet...");
   closeErrorModal();
 
   if (!navigator.onLine) {
@@ -912,7 +906,6 @@ async function connectWallet() {
     }
 
     userAccount = await walletManager.connect();
-    console.log("Wallet connected:", userAccount);
 
     localStorage.setItem("wasConnected", "true");
     updateWalletUI();
@@ -1173,7 +1166,6 @@ let _authCheckInProgress = false;
 async function checkRegistrationStatus() {
   if (_authCheckInProgress) return;
   _authCheckInProgress = true;
-  console.log("[Auth] Wallet Connected.");
   if (!userAccount) {
     console.warn("[Auth] No wallet address.");
     _authCheckInProgress = false;
@@ -1182,13 +1174,11 @@ async function checkRegistrationStatus() {
   }
 
   const walletAddr = userAccount.toLowerCase();
-  console.log("[Auth] Wallet Address:", walletAddr);
 
   try {
     showLoading(true, "Authenticating...");
 
     // Step 1: Look up user by wallet address
-    console.log("[Auth] Searching Database...");
     const shortAddr = walletAddr.slice(0, 6) + '...' + walletAddr.slice(-4);
     let userData;
     try {
@@ -1212,7 +1202,6 @@ async function checkRegistrationStatus() {
     }
 
     const role = userData.user.role;
-    console.log("[Auth] User Found:", userData.user.full_name, "| Role:", role);
 
     if (!role) {
       console.error("[Auth] Role Missing.");
@@ -1221,7 +1210,6 @@ async function checkRegistrationStatus() {
     }
 
     // Step 2: Authenticate via wallet login endpoint to get JWT
-    console.log("[Auth] Authenticating with backend...");
     let authData;
     try {
       authData = await window.apiClient.post("/auth/wallet/login", {
@@ -1244,7 +1232,6 @@ async function checkRegistrationStatus() {
       return;
     }
 
-    console.log("[Auth] Creating Session...");
 
     // Step 3: Store session
     const userToStore = {
@@ -1268,10 +1255,8 @@ async function checkRegistrationStatus() {
 
     // Step 6: Redirect to role-based dashboard
     const dashboardUrl = getDashboardUrl(authData.user.role);
-    console.log("[Auth] Authentication Complete. Redirecting to:", dashboardUrl);
 
     setTimeout(() => {
-      console.log("[Auth] Navigating to:", dashboardUrl);
       window.location.href = dashboardUrl;
     }, 900);
   } catch (error) {
@@ -1519,7 +1504,6 @@ function initializeSections() {
 
 // Initialize navigation (Redundant: now handled by HeaderManager in header.js)
 function initializeNavigation() {
-  console.log("Navigation handlers handled by HeaderManager");
   /*
   const menuToggle = document.getElementById("menuToggle");
   const navMenu = document.getElementById("navMenu");
