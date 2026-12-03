@@ -178,6 +178,8 @@ class AuthenticationManager {
     }
 
     logout() {
+        // Invalidate the server-side session as well (cookie-based auth).
+        try { fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {}); } catch (_) {}
         const sessionId = localStorage.getItem('sessionId');
         if (sessionId) this.sessionManager.terminateSession(sessionId);
         localStorage.removeItem('currentUser');

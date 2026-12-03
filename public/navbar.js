@@ -262,6 +262,9 @@ class NavbarManager {
 
     logout() {
         if (confirm('Are you sure you want to logout?')) {
+            // Invalidate the server-side session (revokes the token and clears
+            // the httpOnly cookie); fire-and-forget so logout stays instant.
+            try { fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {}); } catch (_) {}
             localStorage.clear();
             window.location.href = 'index.html';
         }
