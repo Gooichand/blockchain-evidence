@@ -772,13 +772,40 @@ const forgotPassword = async (req, res) => {
       })) || {};
       if (logError) console.error('Failed to log password reset request:', logError);
 
-      // In production this link would be emailed (EmailJS is wired client-side).
-      // Returned here so the demo flow can complete end-to-end.
-      return res.json({
-        success: true,
-        message: 'If that email is registered, a reset link has been sent.',
-        resetLink: `/reset-password.html?token=${token}&email=${encodeURIComponent(user.email)}`,
-      });
+      const resetPath = `/reset-password.html?token=${token}&email=${encodeURIComponent(user.email)}`;
+      const origin = process.env.PUBLIC_APP_URL || `${req.protocol}://${req.get('host')}`;
+      let emailed = false;
+      try {
+        if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
+          const nodemailer = require('nodemailer');
+          const port = parseInt(process.env.SMTP_PORT, 10) || 587;
+          const transporter = nodemailer.createTransport({
+            host: process.env.SMTP_HOST, port, secure: port === 465,
+            auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+            connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000,
+          });
+          await transporter.sendMail({
+            from: process.env.SMTP_FROM || process.env.SMTP_USER,
+            to: user.email,
+            subject: 'EVID-DGC password reset',
+            text: `Use this link within 1 hour to reset your password:\n${origin}${resetPath}\n\nIf you did not request this, ignore this email.`,
+          });
+          emailed = true;
+        }
+      } catch (mailErr) {
+        console.error('Password reset email failed:', mailErr.message);
+      }
+
+      // SECURITY: never return the reset link to the requester in production, otherwise anyone
+      // who knows an email address could take over that account. Demo link only outside production
+      // and only when no mail provider is configured.
+      if (!emailed && process.env.NODE_ENV !== 'production') {
+        return res.json({
+          success: true,
+          message: 'If that email is registered, a reset link has been sent.',
+          resetLink: resetPath,
+        });
+      }
     }
 
     res.json({ success: true, message: 'If that email is registered, a reset link has been sent.' });
