@@ -33,12 +33,15 @@ jobs:
       - name: 🟢 Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
       
       - name: 📦 Install Mermaid CLI
+        # Pinned: mermaid-cli 12.x removed the -w/--width and -t/--theme flags
+        # (width is now --size, theme goes in the -c config file), so tracking
+        # @latest breaks this workflow. Bump deliberately.
         run: |
-          npm install -g @mermaid-js/mermaid-cli@latest
+          npm install -g @mermaid-js/mermaid-cli@12.2.0
           mmdc --version
       
       - name: 🎨 Generate SVG Diagrams
@@ -59,10 +62,10 @@ jobs:
             
             # Generate light theme SVG
             mmdc -i "$mmd_file" -o "$output_file" \
-              -t neutral \
+              -c mermaid-config.json \
               -b transparent \
-              -w 1200 \
-              --scale 2 \
+              --size 1200 \
+              -s 2 \
               -p puppeteer-config.json
             
             # Check if file changed
