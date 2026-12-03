@@ -739,6 +739,90 @@ const verifyEmail = async (req, res) => {
   }
 };
 
+// Send an email through the first configured provider: Resend HTTPS API, Brevo HTTPS API,
+// then SMTP. Render free plans block outbound SMTP ports, so the HTTPS APIs come first.
+// Without a verified domain, Resend only delivers to the account owner's address; set
+// MAIL_FROM to a verified-domain sender for everyone. Returns true when a provider accepted it.
+const sendMail = async ({ to, subject, text }) => {
+  if (process.env.RESEND_API_KEY) {
+    const https = require('https');
+    const payload = JSON.stringify({
+      from: process.env.MAIL_FROM || 'EVID-DGC <onboarding@resend.dev>',
+      to: [to],
+      subject,
+      text,
+    });
+    await new Promise((resolve, reject) => {
+      const r = https.request('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'content-type': 'application/json', 'content-length': Buffer.byteLength(payload) },
+        timeout: 10000,
+      }, (resp) => {
+        resp.resume();
+        resp.on('end', () => (resp.statusCode >= 200 && resp.statusCode < 300 ? resolve() : reject(new Error('Resend API status ' + resp.statusCode))));
+      });
+      r.on('timeout', () => r.destroy(new Error('Resend API timeout')));
+      r.on('error', reject);
+      r.end(payload);
+    });
+    return true;
+  }
+  if (process.env.BREVO_API_KEY && (process.env.MAIL_FROM || process.env.SMTP_FROM)) {
+    const https = require('https');
+    const payload = JSON.stringify({
+      sender: { email: process.env.MAIL_FROM || process.env.SMTP_FROM, name: 'EVID-DGC' },
+      to: [{ email: to }],
+      subject,
+      textContent: text,
+    });
+    await new Promise((resolve, reject) => {
+      const r = https.request('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: { 'api-key': process.env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json', 'content-length': Buffer.byteLength(payload) },
+        timeout: 10000,
+      }, (resp) => {
+        resp.resume();
+        resp.on('end', () => (resp.statusCode >= 200 && resp.statusCode < 300 ? resolve() : reject(new Error('Brevo API status ' + resp.statusCode))));
+      });
+      r.on('timeout', () => r.destroy(new Error('Brevo API timeout')));
+      r.on('error', reject);
+      r.end(payload);
+    });
+    return true;
+  }
+  if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
+    const nodemailer = require('nodemailer');
+    const port = parseInt(process.env.SMTP_PORT, 10) || 587;
+    const transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST, port, secure: port === 465,
+      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+      connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000,
+    });
+    await transporter.sendMail({
+      from: process.env.SMTP_FROM || process.env.SMTP_USER,
+      to,
+      subject,
+      text,
+    });
+    return true;
+  }
+  return false;
+};
+
+// Security notice after any password change/reset. Never blocks the response.
+const sendPasswordChangedNotice = async (to) => {
+  if (!to) return;
+  try {
+    await sendMail({
+      to,
+      subject: 'EVID-DGC: your password was changed',
+      text: 'The password for your EVID-DGC account was just changed.\n\nIf this was you, no action is needed.\n\nIf you did NOT change it, reset your password immediately from the sign-in page ("Forgot password") and contact your administrator.',
+    });
+  } catch (mailErr) {
+    console.error('Password-changed notification email failed:', mailErr.message);
+  }
+};
+
 // Request a password reset token
 const forgotPassword = async (req, res) => {
   try {
@@ -777,69 +861,11 @@ const forgotPassword = async (req, res) => {
       const origin = process.env.PUBLIC_APP_URL || `${req.protocol}://${req.get('host')}`;
       let emailed = false;
       try {
-        if (process.env.RESEND_API_KEY) {
-          // Resend HTTPS API (works on Render free plans). Without a verified domain, Resend only
-          // delivers to the account owner's address; set MAIL_FROM to a verified-domain sender for everyone.
-          const https = require('https');
-          const payload = JSON.stringify({
-            from: process.env.MAIL_FROM || 'EVID-DGC <onboarding@resend.dev>',
-            to: [user.email],
-            subject: 'EVID-DGC password reset',
-            text: `Use this link within 1 hour to reset your password:\n${origin}${resetPath}\n\nIf you did not request this, ignore this email.`,
-          });
-          await new Promise((resolve, reject) => {
-            const r = https.request('https://api.resend.com/emails', {
-              method: 'POST',
-              headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'content-type': 'application/json', 'content-length': Buffer.byteLength(payload) },
-              timeout: 10000,
-            }, (resp) => {
-              resp.resume();
-              resp.on('end', () => (resp.statusCode >= 200 && resp.statusCode < 300 ? resolve() : reject(new Error('Resend API status ' + resp.statusCode))));
-            });
-            r.on('timeout', () => r.destroy(new Error('Resend API timeout')));
-            r.on('error', reject);
-            r.end(payload);
-          });
-          emailed = true;
-        } else if (process.env.BREVO_API_KEY && (process.env.MAIL_FROM || process.env.SMTP_FROM)) {
-          // HTTPS API (works on Render free plans, which block outbound SMTP ports)
-          const https = require('https');
-          const payload = JSON.stringify({
-            sender: { email: process.env.MAIL_FROM || process.env.SMTP_FROM, name: 'EVID-DGC' },
-            to: [{ email: user.email }],
-            subject: 'EVID-DGC password reset',
-            textContent: `Use this link within 1 hour to reset your password:\n${origin}${resetPath}\n\nIf you did not request this, ignore this email.`,
-          });
-          await new Promise((resolve, reject) => {
-            const r = https.request('https://api.brevo.com/v3/smtp/email', {
-              method: 'POST',
-              headers: { 'api-key': process.env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json', 'content-length': Buffer.byteLength(payload) },
-              timeout: 10000,
-            }, (resp) => {
-              resp.resume();
-              resp.on('end', () => (resp.statusCode >= 200 && resp.statusCode < 300 ? resolve() : reject(new Error('Brevo API status ' + resp.statusCode))));
-            });
-            r.on('timeout', () => r.destroy(new Error('Brevo API timeout')));
-            r.on('error', reject);
-            r.end(payload);
-          });
-          emailed = true;
-        } else if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
-          const nodemailer = require('nodemailer');
-          const port = parseInt(process.env.SMTP_PORT, 10) || 587;
-          const transporter = nodemailer.createTransport({
-            host: process.env.SMTP_HOST, port, secure: port === 465,
-            auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-            connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000,
-          });
-          await transporter.sendMail({
-            from: process.env.SMTP_FROM || process.env.SMTP_USER,
-            to: user.email,
-            subject: 'EVID-DGC password reset',
-            text: `Use this link within 1 hour to reset your password:\n${origin}${resetPath}\n\nIf you did not request this, ignore this email.`,
-          });
-          emailed = true;
-        }
+        emailed = await sendMail({
+          to: user.email,
+          subject: 'EVID-DGC password reset',
+          text: `Use this link within 1 hour to reset your password:\n${origin}${resetPath}\n\nIf you did not request this, ignore this email.`,
+        });
       } catch (mailErr) {
         console.error('Password reset email failed:', mailErr.message);
       }
@@ -926,7 +952,7 @@ const changePassword = async (req, res) => {
 
     const { data: account } = (await supabase
       .from('users')
-      .select('id, password_hash')
+      .select('id, email, password_hash')
       .eq('id', user.id)
       .single()) || {};
 
@@ -955,6 +981,8 @@ const changePassword = async (req, res) => {
       timestamp: new Date().toISOString(),
     })) || {};
     if (logError) console.error('Failed to log password change:', logError);
+
+    await sendPasswordChangedNotice(account.email);
 
     res.json({ success: true, message: 'Password updated successfully' });
   } catch (error) {
@@ -1257,6 +1285,8 @@ const resetPassword = async (req, res) => {
       timestamp: new Date().toISOString(),
     })) || {};
     if (logError) console.error('Failed to log password reset completion:', logError);
+
+    await sendPasswordChangedNotice(reset.email);
 
     res.json({ success: true, message: 'Password reset successful. You can now log in.' });
   } catch (error) {
