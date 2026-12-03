@@ -321,7 +321,6 @@
         </div>
     </div>
 
-    <script src="retention-policy-manager.js"></script>
     <script>
         // Initialize page
         document.addEventListener('DOMContentLoaded', function () {
@@ -332,16 +331,35 @@
             updateStats();
         });
 
+        let holdsCache = [];
+        let policiesCache = [];
+        let expiringCache = [];
+
         // Legal Hold Management
         async function loadLegalHolds() {
             try {
                 const response = await fetch('/api/legal-holds');
                 if (!response.ok) throw new Error('Failed to load legal holds (HTTP ' + response.status + ')');
                 const holds = await response.json();
-                renderLegalHolds(Array.isArray(holds) ? holds : []);
+                holdsCache = Array.isArray(holds) ? holds : [];
+                filterLegalHolds();
             } catch (error) {
                 console.error('Error loading legal holds:', error);
             }
+        }
+
+        function filterLegalHolds() {
+            const filter = (document.getElementById('holdStatusFilter') || {}).value || 'all';
+            const now = new Date();
+            let filtered = holdsCache;
+            if (filter === 'active') {
+                filtered = holdsCache.filter(h => h.isActive && (!h.endDate || new Date(h.endDate) >= now));
+            } else if (filter === 'released') {
+                filtered = holdsCache.filter(h => !h.isActive);
+            } else if (filter === 'expired') {
+                filtered = holdsCache.filter(h => h.isActive && h.endDate && new Date(h.endDate) < now);
+            }
+            renderLegalHolds(filtered);
         }
 
         function renderLegalHolds(holds) {
@@ -398,8 +416,10 @@
             try {
                 const response = await fetch('/api/retention-policies');
                 if (!response.ok) throw new Error('Failed to load retention policies (HTTP ' + response.status + ')');
-                const policies = await response.json();
-                renderRetentionPolicies(Array.isArray(policies) ? policies : []);
+                const data = await response.json();
+                const policies = (data && data.policies) || (Array.isArray(data) ? data : []);
+                policiesCache = policies;
+                renderRetentionPolicies(policies);
             } catch (error) {
                 console.error('Error loading retention policies:', error);
             }
@@ -428,23 +448,21 @@
                     </div>
                     <div class="policy-content">
                         <div class="policy-duration">
-                            <span class="duration-number">${policy.retentionDays}</span>
+                            <span class="duration-number">${policy.retention_days}</span>
                             <span class="duration-unit">days</span>
                         </div>
                         <div class="policy-details">
                             <div class="detail-item">
-                                <strong>Evidence Types:</strong>
-                                <span>${policy.evidenceTypes.join(', ')}</span>
+                                <strong>Case Type:</strong>
+                                <span>${policy.case_type || 'General'}</span>
                             </div>
                             <div class="detail-item">
                                 <strong>Jurisdiction:</strong>
                                 <span>${policy.jurisdiction || 'General'}</span>
                             </div>
                             <div class="detail-item">
-                                <strong>Auto-Archive:</strong>
-                                <span class="badge ${policy.autoArchive ? 'enabled' : 'disabled'}">
-                                    ${policy.autoArchive ? 'Enabled' : 'Disabled'}
-                                </span>
+                                <strong>Archive Method:</strong>
+                                <span>${policy.archive_method || 'Standard'}</span>
                             </div>
                         </div>
                     </div>
@@ -459,7 +477,8 @@
                 const response = await fetch(`/api/evidence/expiring?days=${timeframe}`);
                 if (!response.ok) throw new Error('Failed to load expiring evidence (HTTP ' + response.status + ')');
                 const evidence = await response.json();
-                renderExpiringEvidence(Array.isArray(evidence) ? evidence : []);
+                expiringCache = Array.isArray(evidence) ? evidence : [];
+                renderExpiringEvidence(expiringCache);
             } catch (error) {
                 console.error('Error loading expiring evidence:', error);
             }
@@ -524,8 +543,25 @@
             };
 
             try {
-                await retentionManager.createLegalHold(formData);
+                const response = await fetch('/api/legal-holds', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        caseId: formData.caseId,
+                        reason: formData.reason,
+                        legalBasis: formData.legalBasis,
+                        courtOrder: formData.courtOrder || null,
+                        evidenceIds: formData.evidenceIds,
+                        endDate: formData.endDate || null,
+                        notifications: { stakeholders: formData.stakeholders }
+                    })
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Failed to create legal hold');
                 closeModal('createLegalHoldModal');
+                document.getElementById('createLegalHoldForm').reset();
+                document.getElementById('selectedEvidence').innerHTML = '';
+                document.getElementById('selectedStakeholders').innerHTML = '';
                 loadLegalHolds();
                 showNotification('Legal hold created successfully', 'success');
             } catch (error) {
@@ -538,17 +574,24 @@
 
             const formData = {
                 name: document.getElementById('policyName').value,
-                retentionDays: parseInt(document.getElementById('policyRetentionDays').value),
-                jurisdiction: document.getElementById('policyJurisdiction').value,
-                evidenceTypes: getSelectedEvidenceTypes(),
-                legalBasis: document.getElementById('policyLegalBasis').value,
-                autoArchive: document.getElementById('policyAutoArchive').checked
+                retentionDays: parseInt(document.getElementById('policyRetentionDays').value, 10),
+                jurisdiction: document.getElementById('policyJurisdiction').value || null,
+                caseType: getSelectedEvidenceTypes().join(', ') || 'general',
+                archiveMethod: document.getElementById('policyAutoArchive').checked ? 'auto' : 'manual',
+                lawReference: document.getElementById('policyLegalBasis').value || null
             };
 
             try {
-                await retentionManager.createRetentionPolicy(formData);
+                const response = await fetch('/api/retention-policies', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(formData)
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) throw new Error(data.error || 'Failed to create retention policy');
                 closeModal('createPolicyModal');
                 loadRetentionPolicies();
+                updateStats();
                 showNotification('Retention policy created successfully', 'success');
             } catch (error) {
                 showNotification('Error creating retention policy: ' + error.message, 'error');
@@ -556,14 +599,47 @@
         });
 
         // Utility Functions
+        function addChip(containerId, value) {
+            const container = document.getElementById(containerId);
+            const chip = document.createElement('span');
+            chip.className = 'chip';
+            chip.dataset.value = value;
+            chip.textContent = value + ' ';
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.textContent = 'x';
+            remove.onclick = () => chip.remove();
+            chip.appendChild(remove);
+            container.appendChild(chip);
+        }
+
+        document.getElementById('evidenceSearchInput').addEventListener('keydown', function (e) {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            const id = parseInt(this.value.trim(), 10);
+            if (isNaN(id)) { showNotification('Enter a numeric evidence ID, then press Enter', 'error'); return; }
+            addChip('selectedEvidence', String(id));
+            this.value = '';
+        });
+
+        document.getElementById('stakeholderInput').addEventListener('keydown', function (e) {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            const value = this.value.trim();
+            if (!value) return;
+            addChip('selectedStakeholders', value);
+            this.value = '';
+        });
+
         function getSelectedEvidenceIds() {
-            // Implementation for getting selected evidence IDs
-            return [];
+            return Array.from(document.querySelectorAll('#selectedEvidence .chip'))
+                .map(chip => parseInt(chip.dataset.value, 10))
+                .filter(id => !isNaN(id));
         }
 
         function getSelectedStakeholders() {
-            // Implementation for getting selected stakeholders
-            return [];
+            return Array.from(document.querySelectorAll('#selectedStakeholders .chip'))
+                .map(chip => chip.dataset.value);
         }
 
         function getSelectedEvidenceTypes() {
@@ -572,8 +648,165 @@
         }
 
         function showNotification(message, type) {
-            // Implementation for showing notifications
-            console.log(`${type}: ${message}`);
+            const notification = document.createElement('div');
+            notification.textContent = message;
+            notification.style.cssText = `
+                position: fixed; top: 20px; right: 20px; z-index: 1000;
+                padding: 15px 20px; border-radius: 5px; color: white;
+                background: ${type === 'success' ? '#10b981' : '#ef4444'};
+            `;
+            document.body.appendChild(notification);
+            setTimeout(() => notification.remove(), 3500);
+        }
+
+        function viewLegalHoldDetails(holdId) {
+            let hold = holdsCache.find(h => String(h.id) === String(holdId));
+            if (!holdId && !hold) {
+                hold = holdsCache.find(h => h.isActive) || holdsCache[0];
+            }
+            if (!hold) { showNotification('No legal hold found', 'error'); return; }
+
+            document.getElementById('legalHoldDetailsContent').innerHTML = `
+                <div class="hold-details">
+                    <p><strong>Hold ID:</strong> ${hold.id}</p>
+                    <p><strong>Case:</strong> ${hold.caseId || 'N/A'}</p>
+                    <p><strong>Status:</strong> ${hold.isActive ? 'Active' : 'Released'}</p>
+                    <p><strong>Reason:</strong> ${hold.reason || 'N/A'}</p>
+                    <p><strong>Legal Basis:</strong> ${hold.legalBasis || 'N/A'}</p>
+                    <p><strong>Court Order:</strong> ${hold.courtOrder || 'N/A'}</p>
+                    <p><strong>Evidence Items:</strong> ${(hold.evidenceIds || []).join(', ') || 'None linked'}</p>
+                    <p><strong>Start Date:</strong> ${hold.startDate ? new Date(hold.startDate).toLocaleString() : 'N/A'}</p>
+                    <p><strong>End Date:</strong> ${hold.endDate ? new Date(hold.endDate).toLocaleString() : 'N/A'}</p>
+                    <p><strong>Created By:</strong> ${hold.createdBy || 'N/A'}</p>
+                    ${hold.releasedAt ? `<p><strong>Released:</strong> ${new Date(hold.releasedAt).toLocaleString()} (${hold.releaseReason || 'no reason recorded'})</p>` : ''}
+                </div>
+            `;
+            document.getElementById('legalHoldDetailsModal').classList.add('active');
+        }
+
+        async function releaseLegalHold(holdId) {
+            const releaseReason = prompt('Reason for releasing this legal hold:');
+            if (releaseReason === null) return;
+
+            try {
+                const response = await fetch(`/api/legal-holds/${holdId}/release`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ releaseReason: releaseReason || null })
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Failed to release legal hold');
+                loadLegalHolds();
+                showNotification('Legal hold released', 'success');
+            } catch (error) {
+                showNotification('Error releasing legal hold: ' + error.message, 'error');
+            }
+        }
+
+        async function editRetentionPolicy(policyId) {
+            const policy = policiesCache.find(p => String(p.id) === String(policyId));
+            if (!policy) { showNotification('Policy not found', 'error'); return; }
+
+            const name = prompt('Policy name:', policy.name);
+            if (name === null) return;
+            const retentionDays = prompt('Retention period (days):', policy.retention_days);
+            if (retentionDays === null) return;
+            const jurisdiction = prompt('Jurisdiction:', policy.jurisdiction || '');
+            if (jurisdiction === null) return;
+
+            try {
+                const response = await fetch(`/api/retention-policies/${policyId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: name.trim() || policy.name,
+                        retentionDays: parseInt(retentionDays, 10) || policy.retention_days,
+                        jurisdiction: jurisdiction.trim() || null
+                    })
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Failed to update policy');
+                loadRetentionPolicies();
+                showNotification('Policy updated', 'success');
+            } catch (error) {
+                showNotification('Error updating policy: ' + error.message, 'error');
+            }
+        }
+
+        async function deleteRetentionPolicy(policyId) {
+            const policy = policiesCache.find(p => String(p.id) === String(policyId));
+            if (!confirm(`Delete retention policy "${policy ? policy.name : policyId}"?`)) return;
+
+            try {
+                const response = await fetch(`/api/retention-policies/${policyId}`, { method: 'DELETE' });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Failed to delete policy');
+                loadRetentionPolicies();
+                updateStats();
+                showNotification('Policy deleted', 'success');
+            } catch (error) {
+                showNotification('Error deleting policy: ' + error.message, 'error');
+            }
+        }
+
+        async function extendRetention(evidenceId) {
+            const days = prompt('Extend retention by how many days?', '90');
+            if (days === null) return;
+            const parsed = parseInt(days, 10);
+            if (!parsed || parsed <= 0) { showNotification('Enter a positive number of days', 'error'); return; }
+
+            try {
+                const response = await fetch(`/api/evidence/${evidenceId}/extend-retention`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ days: parsed })
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Failed to extend retention');
+                loadExpiringEvidence();
+                showNotification(`Retention extended to ${new Date(data.expiryDate).toLocaleDateString()}`, 'success');
+            } catch (error) {
+                showNotification('Error extending retention: ' + error.message, 'error');
+            }
+        }
+
+        async function archiveEvidence(evidenceId) {
+            if (!confirm(`Archive evidence #${evidenceId}? It will be moved to cold storage.`)) return;
+
+            try {
+                const response = await fetch('/api/evidence/archive', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ evidenceIds: [parseInt(evidenceId, 10)], archiveLocation: 'cold-storage' })
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) throw new Error(data.error || 'Failed to archive evidence');
+                loadExpiringEvidence();
+                showNotification('Evidence archived', 'success');
+            } catch (error) {
+                showNotification('Error archiving evidence: ' + error.message, 'error');
+            }
+        }
+
+        function exportExpiryReport() {
+            if (!expiringCache.length) { showNotification('No expiring evidence to export', 'error'); return; }
+            const rows = [['Evidence ID', 'Title', 'Case ID', 'Expiry Date', 'Days Until Expiry']];
+            expiringCache.forEach(item => rows.push([
+                item.id,
+                (item.title || '').replace(/"/g, '""'),
+                item.caseId || '',
+                item.expiryDate || '',
+                item.daysUntilExpiry
+            ]));
+            const csv = rows.map(r => r.map(c => `"${String(c)}"`).join(',')).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `expiring_evidence_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+            showNotification('Report exported', 'success');
         }
 
         async function updateStats() {
@@ -584,10 +817,10 @@
                     fetch('/api/legal-holds').then(r => r.json()),
                     fetch('/api/evidence/expiring?days=30').then(r => r.json())
                 ]);
-                const policies = Array.isArray(policiesData) ? policiesData : [];
+                const policies = (policiesData && policiesData.policies) || (Array.isArray(policiesData) ? policiesData : []);
                 const expiring = Array.isArray(expiringData) ? expiringData : [];
 
-                document.getElementById('activePoliciesCount').textContent = policies.filter(p => p.isActive).length;
+                document.getElementById('activePoliciesCount').textContent = policies.filter(p => p.is_active !== false).length;
                 document.getElementById('expiringEvidenceCount').textContent = expiring.length;
             } catch (error) {
                 console.error('Error updating stats:', error);

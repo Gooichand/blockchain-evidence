@@ -70,9 +70,12 @@
                 apiGet('/evidence/integrity-scan-status'),
                 apiGet('/custody/recent', { limit: 50 })
             ]);
+            // A failed response (rate limit, network) is unknown, not zero: keep it
+            // null so chips show '—' instead of a misleading 0, and skip the 60s cache.
             const cases = rowsOf(casesResp, ['cases', 'items', 'results']);
-            const evidence = rowsOf(evResp, ['evidence', 'items', 'results']);
-            const anchored = evidence.filter(e => e && (e.blockchain_tx_hash || e.blockchain_status === 'anchored')).length;
+            const evidence = evResp === null ? null : rowsOf(evResp, ['evidence', 'items', 'results']);
+            const anchored = evidence === null ? null
+                : evidence.filter(e => e && (e.blockchain_tx_hash || e.blockchain_status === 'anchored')).length;
             const scan = scanResp && scanResp.data ? scanResp.data : null;
             const lastRun = scan && scan.lastRun ? scan.lastRun : null;
             const verifiedPct = lastRun && lastRun.checked
@@ -82,13 +85,15 @@
             const stats = {
                 cases: cases.length,
                 activeCases: cases.filter(c => c && !/closed|archived/i.test(c.status || '')).length,
-                evidence: evidence.length,
+                evidence: evidence === null ? null : evidence.length,
                 anchored,
                 verifiedPct,
                 lastRun,
                 custody
             };
-            sessionStorage.setItem('invThemeStats', JSON.stringify({ at: Date.now(), stats }));
+            if (evidence !== null) {
+                sessionStorage.setItem('invThemeStats', JSON.stringify({ at: Date.now(), stats }));
+            }
             return stats;
         })().catch(() => null);
         return statsPromise;
@@ -106,9 +111,9 @@
 
     const CHIP_DEFS = {
         cases: { icon: 'folder', label: 'Active Cases', value: s => String(s.activeCases) },
-        evidence: { icon: 'file-text', label: 'Evidence', value: s => String(s.evidence) },
+        evidence: { icon: 'file-text', label: 'Evidence', value: s => (s.evidence === null ? '—' : String(s.evidence)) },
         verified: { icon: 'shield', label: 'Verified', value: s => (s.verifiedPct === null ? '—' : s.verifiedPct + '%') },
-        anchored: { icon: 'link', label: 'Anchored', value: s => String(s.anchored) }
+        anchored: { icon: 'link', label: 'Anchored', value: s => (s.anchored === null ? '—' : String(s.anchored)) }
     };
 
     /* ---------- content-page hero chips ---------- */
@@ -157,7 +162,9 @@
             custEl.className = s.custody.length ? 'hv-ok' : '';
         }
         if (anchorEl) {
-            if (s.evidence === 0) {
+            if (s.evidence === null) {
+                anchorEl.innerHTML = '<i data-lucide="minus-circle"></i>Unknown';
+            } else if (s.evidence === 0) {
                 anchorEl.innerHTML = '<i data-lucide="minus-circle"></i>No evidence';
             } else if (s.anchored === 0) {
                 anchorEl.innerHTML = '<i data-lucide="clock"></i>Pending';

@@ -564,7 +564,6 @@ class PasswordSecurityManager {
         localStorage.setItem(`passwordInfo_${userId}`, JSON.stringify(passwordInfo));
         
         // In production, would hash and store password securely
-        console.log('Password updated for user:', userId);
     }
 
     // Password history management

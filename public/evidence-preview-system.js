@@ -817,7 +817,6 @@ class EvidencePreviewSystem {
 
     showBlockchainProof(proof) {
         // Implementation for showing blockchain proof
-        console.log('Blockchain proof:', proof);
     }
 
     exportMetadata() {

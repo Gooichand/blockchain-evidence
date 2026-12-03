@@ -466,7 +466,6 @@ class TwoFactorAuth {
     // Handle successful verification
     onVerificationSuccess() {
         // Continue with login process
-        console.log('2FA verification successful');
     }
 
     // Check if 2FA verification is required

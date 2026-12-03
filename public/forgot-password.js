@@ -49,11 +49,15 @@ class ForgotPasswordManager {
             submitBtn.disabled = true;
             submitBtn.textContent = 'Sending...';
 
-            // Simulate API call (replace with actual endpoint)
             const response = await this.sendResetEmail(email);
 
             if (response.success) {
-                this.showSuccess('Password reset email sent! Check your inbox.');
+                if (response.resetLink) {
+                    // Demo build: no email provider configured, so the server returns the link.
+                    this.showSuccess('Reset link created (demo mode, no email is sent): ' + window.location.origin + response.resetLink);
+                } else {
+                    this.showSuccess('If that email is registered, a reset link has been sent.');
+                }
                 if (typeof closeForgotPasswordModal === 'function') closeForgotPasswordModal();
                 else { var ov = document.getElementById('forgotPasswordOverlay'); if (ov) ov.classList.remove('active'); }
             } else {
@@ -106,31 +110,22 @@ class ForgotPasswordManager {
     }
 
     async sendResetEmail(email) {
-        // Simulate sending reset email
-        // In production, this would call your backend API
-        return new Promise((resolve) => {
-            setTimeout(() => {
-                // Check if email exists in localStorage (for demo)
-                const userExists = localStorage.getItem('emailUser_' + email);
-                if (userExists) {
-                    // Generate reset token and store it
-                    const resetToken = this.generateResetToken();
-                    const resetData = {
-                        email: email,
-                        token: resetToken,
-                        expires: Date.now() + (15 * 60 * 1000) // 15 minutes
-                    };
-                    localStorage.setItem('resetToken_' + resetToken, JSON.stringify(resetData));
-
-                    // In production, send actual email here
-                    console.log(`Reset link: ${window.location.origin}/reset-password.html?token=${resetToken}`);
-
-                    resolve({ success: true });
-                } else {
-                    resolve({ success: false, error: 'Email not found' });
-                }
-            }, 1000);
-        });
+        // Real request: the server issues a token (and, in this demo build, returns
+        // the link directly since no email provider is configured).
+        try {
+            const res = await fetch('/api/auth/forgot-password', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.success) {
+                return { success: false, error: data.error || 'Failed to process reset request' };
+            }
+            return { success: true, resetLink: data.resetLink || null };
+        } catch (e) {
+            return { success: false, error: 'Network error. Please try again.' };
+        }
     }
 
     async resetPassword(token, newPassword) {

@@ -87,20 +87,13 @@ const exportTimelinePdf = async (req, res) => {
 // Get evidence with expiry information
 const getEvidenceExpiry = async (req, res) => {
   try {
-    const { filter = 'all', wallet } = req.query;
+    const { filter = 'all' } = req.query;
 
-    if (!validateWalletAddress(wallet)) {
-      return res.status(403).json({ error: 'Unauthorized access: Invalid wallet address' });
-    }
+    // Accept an authenticated session or a valid wallet claim (legacy)
+    const actor = await resolveActor(req);
+    const user = actor && actor.user;
 
-    // Verify user exists, is active, and has an authorized role
-    const { data: user, error: userError } = (await supabase
-      .from('users')
-      .select('id, role, is_active')
-      .eq('wallet_address', wallet.toLowerCase())
-      .single()) || {};
-
-    if (userError || !user || !user.is_active) {
+    if (!user || user.is_active === false) {
       return res.status(403).json({ error: 'Unauthorized access' });
     }
 
@@ -537,20 +530,11 @@ const archiveEvidence = async (req, res) => {
 // Check for expiring evidence and send notifications
 const checkExpiry = async (req, res) => {
   try {
-    const { wallet } = req.query;
+    // Accept an authenticated session or a valid wallet claim (legacy)
+    const actor = await resolveActor(req);
+    const user = actor && actor.user;
 
-    if (!validateWalletAddress(wallet)) {
-      return res.status(403).json({ error: 'Unauthorized access: Invalid wallet address' });
-    }
-
-    // Verify user exists, is active, and has an authorized role
-    const { data: user, error: userError } = (await supabase
-      .from('users')
-      .select('id, role, is_active')
-      .eq('wallet_address', wallet.toLowerCase())
-      .single()) || {};
-
-    if (userError || !user || !user.is_active) {
+    if (!user || user.is_active === false) {
       return res.status(403).json({ error: 'Unauthorized access' });
     }
 
@@ -597,6 +581,63 @@ const checkExpiry = async (req, res) => {
   }
 };
 
+// Extend the expiry date of a single evidence item by N days
+const extendRetention = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const safeId = parseInt(id, 10);
+    if (isNaN(safeId)) {
+      return res.status(400).json({ error: 'Invalid evidence ID' });
+    }
+
+    const days = parseInt(req.body && req.body.days, 10);
+    if (!days || days <= 0 || days > 3650) {
+      return res.status(400).json({ error: 'days must be a positive integer up to 3650' });
+    }
+
+    const actor = await resolveActor(req);
+    const user = actor && actor.user;
+    if (!user || user.is_active === false) {
+      return res.status(403).json({ error: 'Unauthorized access' });
+    }
+    if (!['admin', 'evidence_manager', 'legal_professional', 'court_official'].includes(user.role)) {
+      return res.status(403).json({ error: 'Unauthorized: Insufficient role' });
+    }
+
+    const { data: evidence, error: fetchError } = (await supabase
+      .from('evidence')
+      .select('id, title, expiry_date, legal_hold')
+      .eq('id', safeId)
+      .single()) || {};
+    if (fetchError || !evidence) {
+      return res.status(404).json({ error: 'Evidence not found' });
+    }
+
+    const base = evidence.expiry_date && new Date(evidence.expiry_date) > new Date()
+      ? new Date(evidence.expiry_date)
+      : new Date();
+    const newExpiry = new Date(base.getTime() + days * 24 * 60 * 60 * 1000);
+
+    const { error: updateError } = (await supabase
+      .from('evidence')
+      .update({ expiry_date: newExpiry.toISOString() })
+      .eq('id', safeId)) || {};
+    if (updateError) throw updateError;
+
+    await supabase.from('activity_logs').insert({
+      user_id: actor.wallet || 'system',
+      action: 'retention_extended',
+      details: JSON.stringify({ evidence_id: safeId, days, new_expiry: newExpiry.toISOString() }),
+      timestamp: new Date().toISOString(),
+    });
+
+    res.json({ success: true, expiryDate: newExpiry.toISOString() });
+  } catch (error) {
+    console.error('Extend retention error:', error);
+    res.status(500).json({ error: 'Failed to extend retention' });
+  }
+};
+
 module.exports = {
   getRetentionPolicies,
   createRetentionPolicy,
@@ -610,4 +651,5 @@ module.exports = {
   deleteRetentionPolicy,
   getEvidenceExpiring,
   archiveEvidence,
+  extendRetention,
 };

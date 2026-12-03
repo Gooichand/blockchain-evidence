@@ -123,7 +123,7 @@ class EvidenceExporter {
      */
     async checkDownloadPermission() {
         try {
-            const response = await fetch(`/api/user/${this.userWallet}`);
+            const response = await fetch(`/api/users/wallet/${encodeURIComponent(this.userWallet)}`);
             const data = await response.json();
             
             if (!data.user) {

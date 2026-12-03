@@ -64,7 +64,6 @@ class SessionTimeoutManager {
         // Set timeout
         this.resetTimeout();
         
-        console.log(`Session started for ${role}: ${this.sessionTimeout} minutes`);
     }
 
     // Reset timeout on activity

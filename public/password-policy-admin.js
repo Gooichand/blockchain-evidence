@@ -496,7 +496,6 @@ class PasswordPolicyAdmin {
         }
         
         localStorage.setItem('passwordPolicyLogs', JSON.stringify(logs));
-        console.log('Password policy action logged:', logEntry);
     }
 
     // Get policy statistics
