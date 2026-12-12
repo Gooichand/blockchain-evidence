@@ -192,6 +192,8 @@
             }
         }
 
+        let canHandOver = false;
+
         function renderRows(items) {
             const body = document.getElementById('evBody');
             if (!items.length) {
@@ -215,6 +217,7 @@
                     <td>${when}</td>
                     <td style="white-space: nowrap;">
                         <a class="btn btn-sm btn-outline" href="/api/evidence/${ev.id}/preview" target="_blank" rel="noopener">View</a>
+                        ${canHandOver ? `<button class="btn btn-sm btn-primary" type="button" onclick="openHandover(${ev.id}, decodeURIComponent('${encodeURIComponent(title)}'))">Hand over</button>` : ''}
                     </td>
                 </tr>`;
             }).join('');
@@ -233,6 +236,54 @@
             document.querySelectorAll('.sort-ind').forEach(el => {
                 el.textContent = el.dataset.ind === state.sortBy ? (state.sortOrder === 'asc' ? '▲' : '▼') : '';
             });
+        }
+
+        async function openHandover(id, title) {
+            let managers = [];
+            try {
+                const r = await window.apiClient.get('/transfers/recipients', { skipWalletAuth: true });
+                managers = (r.recipients || []).filter(u => u.role === 'evidence_manager');
+            } catch (e) {
+                alert('Could not load the Evidence Managers: ' + (e.message || e));
+                return;
+            }
+            if (!managers.length) { alert('No Evidence Manager account exists yet.'); return; }
+            const wrap = document.createElement('div');
+            wrap.style.cssText = 'position:fixed;inset:0;background:rgba(15,15,20,.55);z-index:4000;display:flex;align-items:center;justify-content:center;';
+            wrap.innerHTML = `
+                <div style="background:#fff;border-radius:14px;max-width:460px;width:92%;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.3);">
+                    <h3 style="margin:0 0 4px;color:#b71c1c;">Hand evidence over</h3>
+                    <p style="margin:0 0 14px;color:#555;font-size:.9rem;">${escapeHtml(title || ('Evidence #' + id))} goes to the Evidence Manager's intake queue. They accept it to take custody, and the handover is written to the custody ledger.</p>
+                    <label style="display:block;font-size:.78rem;font-weight:700;color:#6b7280;margin-bottom:4px;">EVIDENCE MANAGER</label>
+                    <select id="hoWho" class="form-control" style="width:100%;margin-bottom:12px;">
+                        ${managers.map(m => `<option value="${escapeHtml(m.user)}">${escapeHtml(m.name || m.user)}</option>`).join('')}
+                    </select>
+                    <label style="display:block;font-size:.78rem;font-weight:700;color:#6b7280;margin-bottom:4px;">REASON</label>
+                    <textarea id="hoReason" class="form-control" rows="3" style="width:100%;margin-bottom:16px;" placeholder="e.g. Handing over the seized laptop image for storage and examination"></textarea>
+                    <div style="display:flex;gap:10px;justify-content:flex-end;">
+                        <button class="btn btn-outline" type="button" id="hoCancel">Cancel</button>
+                        <button class="btn btn-primary" type="button" id="hoSend">Send to intake</button>
+                    </div>
+                </div>`;
+            document.body.appendChild(wrap);
+            wrap.querySelector('#hoCancel').onclick = () => wrap.remove();
+            wrap.querySelector('#hoSend').onclick = async () => {
+                const btn = wrap.querySelector('#hoSend');
+                const reason = wrap.querySelector('#hoReason').value.trim();
+                if (!reason) { alert('Say why the evidence is being handed over.'); return; }
+                btn.disabled = true;
+                btn.textContent = 'Sending...';
+                try {
+                    await window.apiClient.post(`/evidence/${id}/transfer`, { to_user: wrap.querySelector('#hoWho').value, reason }, { skipWalletAuth: true });
+                    wrap.remove();
+                    alert('Handed over. The Evidence Manager accepts it in the intake queue to take custody.');
+                    await loadEvidence();
+                } catch (e) {
+                    btn.disabled = false;
+                    btn.textContent = 'Send to intake';
+                    alert('Handover failed: ' + (e.message || e));
+                }
+            };
         }
 
         async function loadEvidence() {
@@ -293,7 +344,16 @@
             });
         });
 
+        function roleFromSession() {
+            try {
+                const u = JSON.parse(localStorage.getItem('currentUser') || '""');
+                if (typeof u === 'string') return u;
+                return (u && u.role) || '';
+            } catch (e) { return ''; }
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
+            canHandOver = roleFromSession() === 'investigator';
             lucide.createIcons();
             loadTags();
             loadEvidence();

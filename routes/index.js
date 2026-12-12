@@ -31,6 +31,7 @@ const transferRoutes = require('./transferRoutes');
 const teamRoutes = require('./teamRoutes');
 const checklistRoutes = require('./checklistRoutes');
 const uploadRoutes = require('./uploadRoutes');
+const intakeRoutes = require('./intakeRoutes');
 
 function registerRoutes(app) {
   app.use('/api', healthRoutes);
@@ -67,6 +68,7 @@ function registerRoutes(app) {
   app.use('/api', teamRoutes);
   app.use('/api', checklistRoutes);
   app.use('/api', uploadRoutes);
+  app.use('/api', intakeRoutes);
 }
 
 module.exports = registerRoutes;

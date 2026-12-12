@@ -18,6 +18,7 @@
 
     let evidence = [];
     let incoming = [], outgoing = [];
+    let awaiting = [];
     let analysts = [], legals = [], courts = [], opinions = [], courtRecs = [];
     let search = '';
 
@@ -47,11 +48,19 @@
         const pending = incoming.filter(t => t.status === 'pending');
         const mine = custodyIds();
         const passedOpen = outgoing.filter(t => t.status === 'pending' || t.status === 'accepted');
-        $('heroAwaiting').textContent = pending.length;
+        $('heroAwaiting').textContent = pending.length + awaiting.length;
         $('heroCustody').textContent = mine.length;
         $('heroPassed').textContent = outgoing.filter(t => t.status === 'accepted').length;
 
-        $('incomingList').innerHTML = pending.length ? pending.map(t => {
+        const awaitingHtml = awaiting.map(it => `<div class="cu-transfer">
+                <div class="cu-tr-top"><b>${esc(it.title)}</b><span class="pill pill-wait">Awaiting receipt</span></div>
+                <div class="cu-tr-meta">From ${esc(it.uploader_name || 'Investigator')} &middot; ${esc(when(it.submitted_at))}${it.case_id ? ' &middot; Case ' + esc(it.case_number || it.case_id) : ''}${it.hash ? ' &middot; <span class="mono">' + esc(String(it.hash).slice(0, 14)) + '...</span>' : ''}</div>
+                <div class="cu-tr-reason">${esc(it.case_title || '')}</div>
+                <div class="cu-tr-actions">
+                    <button class="mgr-act alt" type="button" data-verify="${esc(it.id)}"><i data-lucide="search"></i> Verify hash</button>
+                    <button class="mgr-act" type="button" data-receive="${esc(it.id)}"><i data-lucide="inbox"></i> Accept custody</button>
+                </div></div>`).join('');
+        $('incomingList').innerHTML = (awaitingHtml || pending.length) ? awaitingHtml + pending.map(t => {
             const e = byId(t.evidence_id) || {};
             return `<div class="cu-transfer">
                 <div class="cu-tr-top"><b>${esc(titleOf(t.evidence_id))}</b><span class="pill pill-wait">Awaiting you</span></div>
@@ -62,7 +71,7 @@
                     <button class="mgr-act" type="button" data-accept="${esc(t.id)}"><i data-lucide="check"></i> Accept custody</button>
                     <button class="mgr-act alt" type="button" data-decline="${esc(t.id)}"><i data-lucide="x"></i> Decline</button>
                 </div></div>`;
-        }).join('') : empty('inbox', 'Nothing waiting', 'Handovers from Investigators, and returns from Analysts and Legal, show up here');
+        }).join('') : (awaitingHtml ? '' : empty('inbox', 'Nothing waiting', 'Handovers from Investigators, and returns from Analysts and Legal, show up here'));
 
         $('passedList').innerHTML = outgoing.length ? outgoing.slice(0, 10).map(t => {
             const cls = { pending: 'pill-wait', accepted: 'pill-ok', declined: 'pill-danger' }[t.status] || 'pill-mute';
@@ -104,6 +113,7 @@
     function bind() {
         document.querySelectorAll('[data-accept]').forEach(b => b.onclick = () => respond(b.dataset.accept, 'accept'));
         document.querySelectorAll('[data-decline]').forEach(b => b.onclick = () => respond(b.dataset.decline, 'decline'));
+        document.querySelectorAll('[data-receive]').forEach(b => b.onclick = () => receive(b.dataset.receive));
         document.querySelectorAll('[data-verify]').forEach(b => b.onclick = () => verify(b.dataset.verify));
         document.querySelectorAll('[data-pass]').forEach(b => b.onclick = () => openPass(b.dataset.pass));
         document.querySelectorAll('[data-legal]').forEach(b => b.onclick = () => openLegal(b.dataset.legal));
@@ -116,6 +126,14 @@
             toast(action === 'accept' ? 'Custody accepted. The item is now in your custody.' : 'Handover declined.');
             await load();
         } catch (e) { toast('Could not ' + action + ': ' + esc(e.message || e), 'error'); }
+    }
+
+    async function receive(id) {
+        try {
+            await api().post('/intake/' + encodeURIComponent(id) + '/accept', {}, opts);
+            toast('Received. The item is now in your custody.');
+            await load();
+        } catch (e) { toast('Could not receive: ' + esc(e.message || e), 'error'); }
     }
 
     async function verify(id) {
@@ -249,12 +267,13 @@
 
     async function load() {
         try {
-            const [ev, tr, op, cr] = await Promise.all([api().get('/evidence'), api().get('/transfers/mine', opts), api().get('/legal/opinions', opts).catch(() => ({ opinions: [] })), api().get('/court/orders', opts).catch(() => ({ records: [] }))]);
+            const [ev, tr, iq, op, cr] = await Promise.all([api().get('/evidence'), api().get('/transfers/mine', opts), api().get('/intake/queue', opts).catch(() => ({ items: [] })), api().get('/legal/opinions', opts).catch(() => ({ opinions: [] })), api().get('/court/orders', opts).catch(() => ({ records: [] }))]);
             opinions = op.opinions || [];
             courtRecs = cr.records || [];
             evidence = ev.data || ev.evidence || [];
             incoming = tr.incoming || [];
             outgoing = tr.outgoing || [];
+            awaiting = iq.items || [];
         } catch (e) {
             $('evidenceList').innerHTML = empty('alert-circle', 'Could not load', esc(e.message || e));
             return;

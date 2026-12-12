@@ -7,6 +7,7 @@ class ManagerEvidenceDisplay {
     constructor() {
         this.evidence = [];
         this.cases = [];
+        this.awaiting = new Set();
         this.filter = '';
         this.init();
     }
@@ -32,6 +33,13 @@ class ManagerEvidenceDisplay {
                 window.storage.getAllEvidence(),
                 window.storage.getAllCases()
             ]);
+            // Items uploaded by an Investigator that no manager has received yet.
+            try {
+                const iq = await window.apiClient.get('/intake/queue', { skipWalletAuth: true });
+                this.awaiting = new Set(((iq && iq.items) || []).map(i => String(i.id)));
+            } catch (e) {
+                this.awaiting = new Set();
+            }
         } catch (error) {
             console.error('Error loading data:', error);
         }
@@ -99,13 +107,34 @@ class ManagerEvidenceDisplay {
                             <td><span class="pill pill-type">${this.escapeHtml(item.type || 'Unknown')}</span></td>
                             <td><span class="pill ${ok ? 'pill-ok' : 'pill-wait'}">${ok ? 'Anchored' : 'Pending'}</span></td>
                             <td>${this.formatDate(item.timestamp || item.created_at)}</td>
-                            <td><a class="mgr-act" href="evidence-verification.html?id=${encodeURIComponent(item.id)}"><i data-lucide="eye"></i> View</a></td>
+                            <td style="white-space:nowrap">
+                                ${this.awaiting.has(String(item.id))
+                                    ? `<button class="mgr-act" type="button" data-receive="${this.escapeHtml(item.id)}"><i data-lucide="inbox"></i> Receive</button> `
+                                    : ''}
+                                <a class="mgr-act alt" href="evidence-verification.html?id=${encodeURIComponent(item.id)}"><i data-lucide="eye"></i> View</a>
+                            </td>
                         </tr>`;
                     }).join('')}
                 </tbody>
             </table>
         `;
+        container.querySelectorAll('[data-receive]').forEach(btn => {
+            btn.onclick = () => this.receive(btn.dataset.receive, btn);
+        });
         if (window.ManagerTheme) window.ManagerTheme.refreshIcons();
+    }
+
+    async receive(id, btn) {
+        if (btn) btn.disabled = true;
+        try {
+            await window.apiClient.post('/intake/' + encodeURIComponent(id) + '/accept', {}, { skipWalletAuth: true });
+            await this.loadData();
+            this.render();
+        } catch (e) {
+            if (btn) btn.disabled = false;
+            console.error('intake receive failed:', e);
+            alert('Could not receive this evidence: ' + (e.message || e));
+        }
     }
 
     renderCases() {
