@@ -173,8 +173,14 @@
                 console.warn('Backend stats load failed', error);
             }
             try {
-                const tr = await window.apiClient.get('/transfers/mine', { skipWalletAuth: true });
-                const waiting = (tr.incoming || []).filter(t => t.status === 'pending').length;
+                // Awaiting receipt = handovers addressed to me plus uploads no
+                // manager has received yet (the Investigator -> Manager intake).
+                const [tr, iq] = await Promise.all([
+                    window.apiClient.get('/transfers/mine', { skipWalletAuth: true }),
+                    window.apiClient.get('/intake/queue', { skipWalletAuth: true }).catch(() => ({ items: [] })),
+                ]);
+                const waiting = (tr.incoming || []).filter(t => t.status === 'pending').length
+                    + ((iq && iq.items) || []).length;
                 const el = document.getElementById('statPendingIntake');
                 if (el) el.textContent = waiting;
             } catch (error) {
