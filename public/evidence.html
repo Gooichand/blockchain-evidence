@@ -217,10 +217,13 @@
                     <td>${when}</td>
                     <td style="white-space: nowrap;">
                         <a class="btn btn-sm btn-outline" href="/api/evidence/${ev.id}/preview" target="_blank" rel="noopener">View</a>
-                        ${canHandOver ? `<button class="btn btn-sm btn-primary" type="button" onclick="openHandover(${ev.id}, decodeURIComponent('${encodeURIComponent(title)}'))">Hand over</button>` : ''}
+                        ${canHandOver ? `<button class="btn btn-sm btn-primary" type="button" data-handover="${ev.id}" data-handover-title="${escapeHtml(title)}">Hand over</button>` : ''}
                     </td>
                 </tr>`;
             }).join('');
+            body.querySelectorAll('[data-handover]').forEach((btn) => {
+                btn.onclick = () => openHandover(Number(btn.dataset.handover), btn.dataset.handoverTitle || '');
+            });
         }
 
         function renderPagination(p) {
@@ -345,11 +348,22 @@
         });
 
         function roleFromSession() {
+            // currentUser holds the wallet/email key; the user object with the role
+            // lives under evidUser_<key>, which apiClient.getCurrentUser() resolves.
             try {
-                const u = JSON.parse(localStorage.getItem('currentUser') || '""');
-                if (typeof u === 'string') return u;
-                return (u && u.role) || '';
-            } catch (e) { return ''; }
+                const user = (window.apiClient && typeof window.apiClient.getCurrentUser === 'function')
+                    ? window.apiClient.getCurrentUser()
+                    : null;
+                if (user && user.role) return String(user.role).toLowerCase();
+                const raw = localStorage.getItem('currentUser');
+                if (raw) {
+                    try {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && typeof parsed === 'object' && parsed.role) return String(parsed.role).toLowerCase();
+                    } catch (_) { /* currentUser is a plain wallet/email key */ }
+                }
+            } catch (e) { /* fall through to no role */ }
+            return '';
         }
 
         document.addEventListener('DOMContentLoaded', () => {
