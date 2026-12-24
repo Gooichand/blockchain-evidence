@@ -21,7 +21,7 @@
 const cron = require('node-cron');
 const crypto = require('crypto');
 const { supabase } = require('../config');
-const ipfsStorageService = require('./storage/ipfsStorageService');
+const evidenceStorage = require('./storage/evidenceStorage');
 const { isScopedRole, stableUserId, getAccessibleCaseIds } = require('../middleware/caseAccess');
 
 const PAGE = 200;
@@ -31,7 +31,7 @@ let running = false;
 async function fetchEvidencePage(offset, idFilter) {
   let query = supabase
     .from('evidence')
-    .select('id, case_id, hash, ipfs_cid, ipfs_hash, title, name, submitted_by')
+    .select('id, case_id, hash, ipfs_cid, ipfs_hash, blob_name, title, name, submitted_by')
     .not('hash', 'is', null)
     .order('id', { ascending: true })
     .range(offset, offset + PAGE - 1);
@@ -191,9 +191,13 @@ async function runIntegrityScan(opts = {}) {
         checked++;
         let actual = null;
         try {
-          const cid = ev.ipfs_cid || ev.ipfs_hash;
-          if (!cid) throw new Error('No retrievable IPFS copy; item could not be verified');
-          const buf = await ipfsStorageService.getFile(cid);
+          // Step 2: read the copy the download path would serve (Azure Blob when
+          // the switch is on, IPFS otherwise). A row with neither is an error,
+          // never a silent skip.
+          if (!evidenceStorage.hasStoredCopy(ev)) {
+            throw new Error('No retrievable stored copy; item could not be verified');
+          }
+          const buf = await evidenceStorage.readEvidenceBytes(ev);
           actual = crypto.createHash('sha256').update(buf).digest('hex');
         } catch (e) {
           errorCount++;

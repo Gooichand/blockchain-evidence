@@ -7,6 +7,7 @@ const {
 } = require('../services/evidenceHelpers');
 const blockchainService = require('../services/blockchain/blockchainService');
 const ipfsStorageService = require('../services/storage/ipfsStorageService');
+const evidenceStorage = require('../services/storage/evidenceStorage');
 const archiver = require('archiver');
 const crypto = require('crypto');
 const { scopeEvidenceQuery, canAccessEvidence, canAccessCase } = require('../middleware/caseAccess');
@@ -55,8 +56,9 @@ const downloadEvidence = async (req, res) => {
 
     // H3 fix: uploads store the CID in ipfs_cid; the old code read ipfs_hash /
     // storage_ref, which made every download fail with a 500.
-    const cid = evidence.ipfs_cid || evidence.ipfs_hash;
-    if (!cid) {
+    // Step 2 of the Azure move: with EVIDENCE_STORAGE_BACKEND=azure-blob the
+    // bytes come from the Blob copy, and IPFS remains the fallback.
+    if (!evidenceStorage.hasStoredCopy(evidence)) {
       return res.status(404).json({ success: false, error: 'No stored file for this evidence record' });
     }
 
@@ -76,7 +78,7 @@ const downloadEvidence = async (req, res) => {
 
     const watermarkText = generateWatermarkText(verifiedWallet, caseNumber || `EVID-${id}`, new Date());
 
-    let fileBuffer = await ipfsStorageService.getFile(cid);
+    let fileBuffer = await evidenceStorage.readEvidenceBytes(evidence);
 
     // M8: re-verify integrity on every download - recompute SHA-256 over the
     // stored bytes and compare with the hash recorded at intake. The result is
@@ -230,7 +232,7 @@ const bulkExport = async (req, res) => {
 
     for (const evidence of evidenceItems) {
       const watermarkText = generateWatermarkText(verifiedWallet, evidence.case_number, new Date());
-      let fileBuffer = await ipfsStorageService.getFile(evidence.ipfs_cid || evidence.ipfs_hash);
+      let fileBuffer = await evidenceStorage.readEvidenceBytes(evidence);
       let filename = `${evidence.id}_watermarked_${evidence.name || 'evidence'}`;
 
       if (evidence.file_type?.startsWith('image/')) {
@@ -468,12 +470,11 @@ const previewEvidence = async (req, res) => {
       return res.status(415).json({ success: false, error: 'This file type cannot be previewed - use download instead' });
     }
 
-    const cid = evidence.ipfs_cid || evidence.ipfs_hash;
-    if (!cid) {
+    if (!evidenceStorage.hasStoredCopy(evidence)) {
       return res.status(404).json({ success: false, error: 'No stored file for this evidence record' });
     }
 
-    const fileBuffer = await ipfsStorageService.getFile(cid);
+    const fileBuffer = await evidenceStorage.readEvidenceBytes(evidence);
 
     // Integrity re-check on every access (same rule as download)
     const viewHash = crypto.createHash('sha256').update(fileBuffer).digest('hex');
@@ -748,8 +749,11 @@ const courtExport = async (req, res) => {
       let buf = null;
       let sha = null;
       let fetchError = null;
+      let storageSource = null;
       try {
-        buf = await ipfsStorageService.getFile(item.ipfs_cid || item.ipfs_hash);
+        const stored = await evidenceStorage.readEvidenceFile(item);
+        buf = stored.buffer;
+        storageSource = stored.source;
         sha = crypto.createHash('sha256').update(buf).digest('hex');
       } catch (e) {
         fetchError = e.message || 'file fetch failed';
@@ -771,6 +775,8 @@ const courtExport = async (req, res) => {
         recorded_at: item.timestamp || null,
         submitted_by: item.submitted_by || null,
         ipfs_cid: item.ipfs_cid || item.ipfs_hash || null,
+        blob_name: item.blob_name || null,
+        storage_source: storageSource,
         blockchain: {
           tx_hash: item.blockchain_tx_hash || null,
           block_number: item.blockchain_block_number || item.polygon_block_number || null,
