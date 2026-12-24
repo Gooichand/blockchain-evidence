@@ -19,33 +19,38 @@ const MAX_TEXT_IN_RESPONSE = 200000;
 const EXTRACT_ROLES = new Set(['investigator', 'evidence_manager', 'admin', 'super_admin']);
 
 async function loadEvidence(id) {
+  // Only columns the evidence table actually has: it stores file_name, not a
+  // mime type, so the type is derived from the extension below.
   const { data, error } = (await supabase
     .from('evidence')
-    .select('id, case_id, title, name, file_name, file_type, mime_type, hash, ipfs_cid, ipfs_hash, blob_name')
+    .select('id, case_id, title, file_name, hash, ipfs_cid, ipfs_hash, blob_name')
     .eq('id', id)
     .maybeSingle()) || {};
   if (error) throw error;
   return data || null;
 }
 
+const EXTENSION_MIME = {
+  pdf: 'application/pdf',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  tif: 'image/tiff',
+  tiff: 'image/tiff',
+  bmp: 'image/bmp',
+  heic: 'image/heic',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  htm: 'text/html',
+  html: 'text/html',
+};
+
 function mimeOf(evidence) {
-  const raw = evidence.mime_type || evidence.file_type || '';
-  const value = String(raw).split(';')[0].trim().toLowerCase();
-  if (value && value.includes('/')) return value;
-  // Older rows store a bare type ("pdf"); map the ones the reader handles.
-  const byExtension = {
-    pdf: 'application/pdf',
-    jpg: 'image/jpeg',
-    jpeg: 'image/jpeg',
-    png: 'image/png',
-    tif: 'image/tiff',
-    tiff: 'image/tiff',
-    bmp: 'image/bmp',
-    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-  };
-  return byExtension[value] || value;
+  const name = String(evidence.file_name || evidence.title || '');
+  const dot = name.lastIndexOf('.');
+  if (dot === -1) return '';
+  return EXTENSION_MIME[name.slice(dot + 1).toLowerCase()] || '';
 }
 
 const getDocumentText = async (req, res) => {
@@ -147,7 +152,7 @@ const extractDocumentText = async (req, res) => {
       id,
       buffer,
       mimeType,
-      evidence.file_name || evidence.title || evidence.name,
+      evidence.file_name || evidence.title,
     );
 
     const status = result.status === 'done' ? 200 : 502;
