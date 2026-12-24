@@ -131,6 +131,9 @@ app.use('/api/', limiter);
 const { verifySignature } = require('./middleware/verifySignature');
 app.use('/api/', verifySignature);
 
+// 4b. Audit attribution comes from the verified session, not a client header
+app.use('/api/', require('./middleware/sessionAttribution').sessionAttribution);
+
 // 5. All routes
 // SECURITY FIX: Removed duplicate app.use('/api/auth', authRoutes) that created wrong
 // paths like /api/auth/auth/email/login and allowed bypassing verifySignature.
