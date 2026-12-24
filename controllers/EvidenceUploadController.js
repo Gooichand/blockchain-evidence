@@ -318,6 +318,19 @@ const uploadEvidence = async (req, res) => {
       console.error('custody log for upload failed:', custodyErr);
     }
 
+    // Document Intelligence: read the text out of the file in the background.
+    // The upload is already accepted at this point, so a failure here is
+    // recorded on the evidence_document_text row and never reaches the caller.
+    try {
+      const documentText = require('../services/documentText');
+      const evidenceId = results?.database?.id;
+      if (evidenceId) {
+        documentText.scheduleExtraction(evidenceId, file.buffer, file.mimetype, file.originalname);
+      }
+    } catch (textErr) {
+      console.error('document text scheduling failed:', textErr);
+    }
+
     // S10: a chunked-upload session is single-use - remove it once the
     // evidence record exists so its disk copy is freed
     if (uploadSession) {

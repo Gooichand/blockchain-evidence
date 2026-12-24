@@ -641,6 +641,18 @@ const getEvidenceByCase = async (req, res) => {
 
     await attachTags(evidence || []);
 
+    // Document Intelligence status per item, so the case view can show what was
+    // read out of each file without shipping the text itself.
+    try {
+      const documentText = require('../services/documentText');
+      const statusMap = await documentText.getStatusForEvidenceIds((evidence || []).map((e) => e.id));
+      for (const row of evidence || []) {
+        if (statusMap[row.id]) row.document_text = statusMap[row.id];
+      }
+    } catch (textErr) {
+      console.error('document text status attach failed:', textErr.message);
+    }
+
     res.json({ success: true, data: evidence });
   } catch (error) {
     console.error('Get evidence by case error:', error);
