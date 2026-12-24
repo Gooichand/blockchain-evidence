@@ -113,6 +113,38 @@ const globalSearch = async (req, res) => {
       }
     }
 
+    // Document Intelligence: evidence whose stored document text matches the
+    // query. This is how a search finds a name inside a scanned PDF, not just
+    // in its title. Guarded on its own: before the migration runs the table is
+    // absent and search must still answer.
+    try {
+      const { data: textHits, error: textErr } = (await supabase
+        .from('evidence_document_text')
+        .select('evidence_id, page_count, char_count')
+        .textSearch('tsv', q, ftsOpts)
+        .limit(limit)) || {};
+      if (textErr) throw textErr;
+      const textIds = [...new Set((textHits || []).map((r) => r.evidence_id))].filter(
+        (id) => !seen.has(id),
+      );
+      if (textIds.length > 0) {
+        let textEvidenceQ = supabase
+          .from('evidence')
+          .select('id, case_id, title, exhibit_id, file_name, type, hash, timestamp')
+          .in('id', textIds);
+        if (scoped) textEvidenceQ = textEvidenceQ.in('case_id', accessible.map(String));
+        const { data: textEvidence } = await textEvidenceQ;
+        for (const e of textEvidence || []) {
+          if (seen.has(e.id)) continue;
+          e.matched_via = 'document_text';
+          evidence.push(e);
+          seen.add(e.id);
+        }
+      }
+    } catch (textSearchErr) {
+      console.error('Document text search skipped:', textSearchErr.message);
+    }
+
     res.json({
       success: true,
       data: {

@@ -1517,6 +1517,92 @@
             return html;
         }
 
+        // Document Intelligence: the text read out of the file itself.
+        // One line on the card; the text opens in a panel on demand.
+        function renderDocumentText(ev) {
+            const d = ev.document_text;
+            if (!d) return '';
+            if (d.status === 'done') {
+                const pages = Number(d.page_count || 0);
+                const chars = Number(d.char_count || 0);
+                return '<br><small style="color:#475569;"><i data-lucide="file-text" style="width:12px;height:12px;vertical-align:-2px"></i> Text read: ' + pages + ' page' + (pages === 1 ? '' : 's') + ', ' + chars.toLocaleString() + ' characters' + (d.extracted_at ? ' on ' + new Date(d.extracted_at).toLocaleString() : '') + '</small>';
+            }
+            if (d.status === 'pending') {
+                return '<br><small style="color:#b45309;font-weight:600;">Text: reading the file...</small>';
+            }
+            if (d.status === 'failed') {
+                return '<br><small style="color:#b91c1c;font-weight:600;">Text: could not read this file (' + escapeHtml(d.error || 'unknown error') + ')</small>';
+            }
+            if (d.status === 'skipped') {
+                return '<br><small style="color:#6b7280;">Text: not read (' + escapeHtml(d.error || 'file type not supported') + ')</small>';
+            }
+            return '';
+        }
+
+        async function toggleDocumentText(evId) {
+            const panel = document.getElementById('doctext-' + evId);
+            if (!panel) return;
+            if (panel.style.display === 'block') {
+                panel.style.display = 'none';
+                return;
+            }
+            panel.style.display = 'block';
+            panel.innerHTML = '<small style="color:#6b7280;">Loading text...</small>';
+            try {
+                const r = await window.apiClient.get(`/evidence/${evId}/document-text`, { skipWalletAuth: true });
+                const d = r.data || {};
+                if (d.status === 'done') {
+                    panel.innerHTML = `
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                            <small style="color:#6b7280;">Read by ${escapeHtml(d.provider || 'Azure Document Intelligence')} (${escapeHtml(d.model || 'prebuilt-read')}) - ${Number(d.page_count || 0)} page(s), ${Number(d.char_count || 0).toLocaleString()} characters</small>
+                            <span>
+                                <button class="btn btn-sm btn-outline" onclick="copyDocumentText(${evId})">Copy text</button>
+                                <button class="btn btn-sm btn-outline" onclick="extractDocumentText(${evId})">Read again</button>
+                            </span>
+                        </div>
+                        <pre id="doctext-body-${evId}" style="white-space:pre-wrap;word-break:break-word;max-height:340px;overflow:auto;background:#fff7f7;border:1px solid rgba(211,47,47,.18);border-radius:8px;padding:10px;font-size:12px;line-height:1.5;margin:0;">${escapeHtml(d.text || '')}</pre>
+                        ${d.truncated ? '<small style="color:#b45309;">Showing the first 200,000 characters.</small>' : ''}`;
+                } else if (d.status === 'failed') {
+                    panel.innerHTML = `<div style="border:1px solid rgba(185,28,28,.3);background:#fff1f1;border-radius:8px;padding:10px;font-size:12px;color:#b91c1c;">Could not read this file: ${escapeHtml(d.error || 'unknown error')}
+                        <div style="margin-top:8px;"><button class="btn btn-sm btn-outline" onclick="extractDocumentText(${evId})">Try again</button></div></div>`;
+                } else {
+                    panel.innerHTML = `<div style="border:1px solid #e5e7eb;border-radius:8px;padding:10px;font-size:12px;color:#6b7280;">No text read from this file yet${d.configured === false ? ' (Document Intelligence is not configured on this server)' : ''}.
+                        <div style="margin-top:8px;"><button class="btn btn-sm btn-outline" onclick="extractDocumentText(${evId})">Read this document</button></div></div>`;
+                }
+            } catch (e) {
+                panel.innerHTML = '<small style="color:#b91c1c;">Could not load the text: ' + escapeHtml(e.message || String(e)) + '</small>';
+            }
+        }
+
+        async function extractDocumentText(evId) {
+            const panel = document.getElementById('doctext-' + evId);
+            if (panel) {
+                panel.style.display = 'block';
+                panel.innerHTML = '<small style="color:#6b7280;">Reading the document, this can take a few seconds...</small>';
+            }
+            try {
+                const r = await window.apiClient.post(`/evidence/${evId}/document-text/extract`, {}, { skipWalletAuth: true });
+                if (r.success === false) throw new Error(r.error || 'extraction failed');
+                showToast('Text read: ' + (r.data?.page_count || 0) + ' page(s), ' + (r.data?.char_count || 0).toLocaleString() + ' characters', 'success');
+            } catch (e) {
+                showToast('Could not read the document: ' + (e.message || e), 'error');
+            }
+            if (typeof viewCaseDetails === 'function' && currentCaseId) {
+                viewCaseDetails(currentCaseId);
+            }
+        }
+
+        function copyDocumentText(evId) {
+            const el = document.getElementById('doctext-body-' + evId);
+            if (!el) return;
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(el.textContent || '').then(
+                    () => showToast('Text copied', 'success'),
+                    () => showToast('Could not copy', 'error'),
+                );
+            }
+        }
+
         async function loadCaseWorkspace(caseId) {
             const root = document.getElementById('caseWorkspace');
             if (!root) return;
@@ -1574,7 +1660,7 @@
                                 <small style="color:#6b7280;">SHA-256: ${escapeHtml((ev.hash || '').slice(0, 24))}${ev.hash ? '...' : ''}
                                 <button class="btn btn-sm btn-outline" style="padding:2px 6px;" onclick="navigator.clipboard && navigator.clipboard.writeText('${ev.hash || ''}')">Copy</button></small>
                                 ${ev.forensic_metadata && Object.keys(ev.forensic_metadata).length ? '<br><small style="color:#6b7280;">' + ['sourceDevice','deviceMakeModel','deviceSerial','collectedBy','acquisitionMethod'].filter(k => ev.forensic_metadata[k]).map(k => escapeHtml(ev.forensic_metadata[k])).join(' - ') + '</small>' : ''}
-                                ${renderExtractedMeta(ev)}
+                                ${renderExtractedMeta(ev)}${renderDocumentText(ev)}
                                 ${custodians[ev.id] ? '<br><small style="color:#6b7280;">Custodian: ' + escapeHtml(custodians[ev.id].custodian_name || custodians[ev.id].custodian || 'unknown') + (custodians[ev.id].via === 'transfer' ? ' (received by transfer)' : '') + '</small>' : ''}
                             </div>
                             <div>
@@ -1585,10 +1671,12 @@
                                 <button class="btn btn-sm btn-outline" onclick="verifyEvidenceNow(${ev.id}, this)">Verify integrity</button>
                                 <button class="btn btn-sm btn-outline" onclick="openAnalysisRequest(${ev.id}, decodeURIComponent('${encodeURIComponent(ev.title || ev.name || '')}'))">Request analysis</button>
                                 <button class="btn btn-sm btn-outline" onclick="openTagModal(${ev.id})">Tags</button>
+                                <button class="btn btn-sm btn-outline" onclick="toggleDocumentText(${ev.id})">Document text</button>
                                 <button class="btn btn-sm btn-outline" onclick="openTransferModal(${ev.id}, decodeURIComponent('${encodeURIComponent(ev.title || ev.name || '')}'))">Transfer</button>
                             </div>
                         </div>
                         <div id="custody-${ev.id}" style="display:none; margin-top:10px;"></div>
+                        <div id="doctext-${ev.id}" style="display:none; margin-top:10px;"></div>
                     </div>`;
                 }).join('');
 
