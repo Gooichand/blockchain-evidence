@@ -456,7 +456,7 @@
                 '<div class="em-steps">' + itemStepHTML(it) + '</div></div>';
         }).join('');
 
-        wrap.innerHTML = '<div class="em-canvas" style="height:' + (H + 20) + 'px">' +
+        wrap.innerHTML = '<div class="em-canvas" style="width:' + GEO.W + 'px;height:' + (H + 20) + 'px">' +
             '<svg class="em-edges" width="' + GEO.W + '" height="' + (H + 20) + '" viewBox="0 0 ' + GEO.W + ' ' + (H + 20) + '">' +
             '<defs>' +
             '<marker id="emArrowRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#d32f2f"/></marker>' +
