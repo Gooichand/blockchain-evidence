@@ -16,6 +16,46 @@
     <script src="fixed-navbar.js"></script>
     <script src="device-detector.js"></script>
     <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+    <script>
+        /* Role guard, same pattern as the other role pages: no session goes to the
+           login page, and a signed-in account that is not an Investigator goes to
+           its own dashboard. The role is read from the stored user; when the stored
+           record has no role (an older session), the server is asked once. */
+        (function () {
+            var DASH = {
+                investigator: 'dashboard-investigator.html',
+                evidence_manager: 'dashboard-manager.html',
+                forensic_analyst: 'dashboard-analyst.html',
+                analyst: 'dashboard-analyst.html',
+                legal_professional: 'dashboard-legal.html',
+                court_official: 'dashboard-court.html',
+                auditor: 'dashboard-auditor.html',
+                cloud_custodian: 'dashboard-custodian.html',
+                admin: 'admin.html',
+                public_viewer: 'dashboard-public.html'
+            };
+            var account = localStorage.getItem('currentUser');
+            if (!account) { window.location.replace('index.html'); return; }
+            var user = {};
+            try {
+                user = JSON.parse(localStorage.getItem('evidUser_' + account) ||
+                    localStorage.getItem('evidUser_' + String(account).toLowerCase()) || '{}');
+            } catch (_) { user = {}; }
+            var role = String(user.role || '').toLowerCase();
+            if (role) {
+                if (role !== 'investigator') { window.location.replace(DASH[role] || 'index.html'); }
+                return;
+            }
+            /* Stored record has no role: ask the server, then decide. */
+            if (window.apiClient && window.apiClient.getServerCurrentUser) {
+                window.apiClient.getServerCurrentUser().then(function (me) {
+                    if (!me) { window.location.replace('index.html'); return; }
+                    var r = String(me.role || '').toLowerCase();
+                    if (r && r !== 'investigator') { window.location.replace(DASH[r] || 'index.html'); }
+                }).catch(function () { window.location.replace('index.html'); });
+            }
+        })();
+    </script>
     <style>
         /* ---------- Evidence map: red and white, desktop first ---------- */
         .em-canvas, .em-canvas *, .em-stats, .em-stats *, .em-flags, .em-flags *, .em-drawer, .em-drawer * { box-sizing: border-box; }
