@@ -28,6 +28,10 @@ const {
   getIntegrityScanStatus,
 } = require('../controllers/EvidenceVerificationController');
 const {
+  getDocumentText,
+  extractDocumentText,
+} = require('../controllers/documentTextController');
+const {
   getEvidenceExpiry,
   setLegalHold,
   updateAdmissionStatus,
@@ -88,5 +92,8 @@ router.get('/evidence/:id/blockchain-proof', getBlockchainProof);
 router.put('/evidence/:id/legal-hold', requireAuth, setLegalHold);
 router.put('/evidence/:id/extend-retention', requireAuth, extendRetention);
 router.post('/evidence/:id/admission', requireAuth, updateAdmissionStatus);
+// Document Intelligence: the text read out of the stored file
+router.get('/evidence/:id/document-text', requireAuth, getDocumentText);
+router.post('/evidence/:id/document-text/extract', requireAuth, extractDocumentText);
 
 module.exports = router;
