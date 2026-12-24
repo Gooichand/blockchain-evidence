@@ -1,6 +1,11 @@
 const express = require('express');
 const router = express.Router();
-const { exportLimiter, uploadLimiter, verificationLimiter } = require('../middleware/rateLimiters');
+const {
+  exportLimiter,
+  uploadLimiter,
+  verificationLimiter,
+  extractionLimiter,
+} = require('../middleware/rateLimiters');
 const upload = require('../middleware/upload');
 const { uploadEvidence } = require('../controllers/EvidenceUploadController');
 const {
@@ -45,6 +50,7 @@ const { getManagerStats } = require('../controllers/evidenceStatsController');
 const { requireAuth } = require('../middleware/requireAuth');
 const { requireRole } = require('../middleware/authorization');
 const { requireOptionalAuth } = require('../middleware/requireOptionalAuth');
+const { publicEvidenceView } = require('../middleware/publicEvidenceView');
 
 // ── Static paths MUST come before /evidence/:id to avoid param conflicts ────
 
@@ -71,7 +77,12 @@ router.post(
 );
 router.get('/evidence/compare', requireAuth, compareEvidence);
 router.get('/evidence/verification-history', getVerificationHistory);
-router.post('/evidence/verify-integrity', verificationLimiter, verifyIntegrity);
+router.post(
+  '/evidence/verify-integrity',
+  publicEvidenceView,
+  verificationLimiter,
+  verifyIntegrity,
+);
 router.post('/evidence/verification-certificate', requireAuth, generateVerificationCertificate);
 router.post('/evidence/comparison-report', createComparisonReport);
 // M5: integrity alerts from the scheduled/on-demand scans (static paths)
@@ -101,6 +112,11 @@ router.put('/evidence/:id/extend-retention', requireAuth, extendRetention);
 router.post('/evidence/:id/admission', requireAuth, updateAdmissionStatus);
 // Document Intelligence: the text read out of the stored file
 router.get('/evidence/:id/document-text', requireAuth, getDocumentText);
-router.post('/evidence/:id/document-text/extract', requireAuth, extractDocumentText);
+router.post(
+  '/evidence/:id/document-text/extract',
+  requireAuth,
+  extractionLimiter,
+  extractDocumentText,
+);
 
 module.exports = router;
