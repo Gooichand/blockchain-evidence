@@ -13,10 +13,12 @@
     <script src="config.js"></script>
     <script src="api-client.js"></script>
     <script src="storage.js"></script>
+    <script src="fixed-navbar.js"></script>
     <script src="device-detector.js"></script>
     <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
     <style>
         /* ---------- Evidence map: red and white, desktop first ---------- */
+        .em-canvas, .em-canvas *, .em-stats, .em-stats *, .em-flags, .em-flags *, .em-drawer, .em-drawer * { box-sizing: border-box; }
         .em-toolbar { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
         .em-toolbar .field { display: flex; flex-direction: column; gap: 4px; }
         .em-toolbar label { font-size: 12px; font-weight: 600; color: #666; }
