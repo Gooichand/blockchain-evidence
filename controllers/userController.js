@@ -98,8 +98,13 @@ const getUserByWallet = async (req, res) => {
       return res.status(401).json({ success: false, error: 'Authentication required' });
     }
 
-    const safeColumns =
-      'id, wallet_address, email, full_name, role, department, jurisdiction, badge_number, auth_type, is_active, created_at';
+    // Anonymous callers (the wallet sign-in flow) get identity and role only.
+    // Contact details and profile fields stay behind a session: a wallet
+    // address is public on chain, so anything else here was free PII.
+    const signedIn = Boolean(req.jwtUser || req.authenticatedWallet);
+    const safeColumns = signedIn
+      ? 'id, wallet_address, email, full_name, role, department, jurisdiction, badge_number, auth_type, is_active, created_at'
+      : 'id, wallet_address, role, auth_type, is_active';
 
     const query = supabase.from('users').select(safeColumns).eq('is_active', true);
 
