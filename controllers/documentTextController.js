@@ -128,6 +128,23 @@ const extractDocumentText = async (req, res) => {
       return res.status(403).json({ success: false, error: 'You do not have access to this case' });
     }
 
+    // Already read once: answer from the stored result instead of paying Azure
+    // for the same pages again.
+    const existing = await documentText.getForEvidence(id);
+    if (existing && existing.status === 'done') {
+      return res.json({
+        success: true,
+        data: {
+          evidence_id: id,
+          status: 'done',
+          page_count: existing.page_count || 0,
+          char_count: existing.char_count || 0,
+          error: null,
+          cached: true,
+        },
+      });
+    }
+
     const mimeType = mimeOf(evidence);
     if (!docIntelligence.supportsMimeType(mimeType)) {
       return res.status(400).json({
