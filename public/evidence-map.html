@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evidence Map | EVID-DGC</title>
+    <link rel="icon" href="favicon.png?v=2" type="image/png">
+    <link rel="shortcut icon" href="favicon.png?v=2" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="responsive-improvements.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="config.js"></script>
+    <script src="api-client.js"></script>
+    <script src="storage.js"></script>
+    <script src="device-detector.js"></script>
+    <script>if (!DeviceDetector.isDesktopAllowed()) { window.location.replace('desktop-only.html'); }</script>
+    <style>
+        /* ---------- Evidence map: red and white, desktop first ---------- */
+        .em-toolbar { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+        .em-toolbar .field { display: flex; flex-direction: column; gap: 4px; }
+        .em-toolbar label { font-size: 12px; font-weight: 600; color: #666; }
+        .em-toolbar select { min-width: 420px; }
+        .em-toolbar .spacer { flex: 1; }
+
+        .em-legend { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid #f3e8e8; }
+        .em-legend .lg { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: #4b5563; }
+        .em-legend .sw { width: 26px; height: 0; border-top-width: 2px; border-top-style: solid; display: inline-block; }
+        .em-legend .sw.red { border-color: #d32f2f; }
+        .em-legend .sw.dark { border-color: #8e1414; border-top-width: 3px; }
+        .em-legend .sw.amber { border-color: #b45309; border-top-style: dashed; }
+        .em-legend .sw.grey { border-color: #b9b4b4; border-top-style: dotted; }
+        .em-legend .sw.dup { border-color: #6d28d9; border-top-style: dashed; }
+
+        .em-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+        .em-stat { background: #fff; border: 1px solid #f0e2e2; border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; box-shadow: 0 4px 14px rgba(120, 20, 20, .05); }
+        .em-stat .ic { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: rgba(211, 47, 47, .08); color: #b71c1c; flex: none; }
+        .em-stat .ic.warn { background: #fef3c7; color: #92400e; }
+        .em-stat .ic.ok { background: #e7f6ec; color: #157a41; }
+        .em-stat .num { font-size: 1.25rem; font-weight: 800; line-height: 1.1; color: #231f20; }
+        .em-stat .lbl { font-size: .74rem; color: #6b7280; }
+
+        .em-map-card .card-body { padding: 18px 20px 20px !important; overflow-x: auto; }
+        .em-canvas { position: relative; width: 1310px; margin: 0 auto; }
+        .em-canvas svg.em-edges { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+        .em-node { position: absolute; }
+        .em-person { width: 260px; background: #fff; border: 1px solid #efdcdc; border-radius: 16px; padding: 12px 14px; box-shadow: 0 10px 26px rgba(120, 20, 20, .08); }
+        .em-person.is-focus { border-color: #d32f2f; box-shadow: 0 0 0 3px rgba(211, 47, 47, .12), 0 12px 30px rgba(120, 20, 20, .14); }
+        .em-person .who { display: flex; align-items: center; gap: 10px; }
+        .em-person .av { width: 38px; height: 38px; border-radius: 12px; background: linear-gradient(135deg, #b71c1c, #d32f2f); color: #fff; font-weight: 800; font-size: .85rem; display: flex; align-items: center; justify-content: center; flex: none; }
+        .em-person .nm { font-weight: 750; font-size: .95rem; color: #231f20; line-height: 1.2; }
+        .em-person .rl { font-size: .72rem; color: #8a1c1c; font-weight: 650; text-transform: capitalize; }
+        .em-person .meta { margin-top: 8px; font-size: .74rem; color: #6b7280; display: flex; flex-direction: column; gap: 3px; }
+        .em-person .meta b { color: #231f20; font-weight: 700; }
+
+        .em-item { width: 880px; background: #fff; border: 1px solid #efe2e2; border-left: 4px solid #d9c4c4; border-radius: 16px; padding: 10px 14px 12px; box-shadow: 0 6px 18px rgba(120, 20, 20, .06); cursor: pointer; transition: box-shadow .15s ease, border-color .15s ease, transform .15s ease; }
+        .em-item:hover, .em-item.is-focus { border-color: #d8a9a9; box-shadow: 0 12px 28px rgba(120, 20, 20, .12); transform: translateY(-1px); }
+        .em-item.em-attention { border-color: #e8c48a; border-left-color: #d9a44a; background: linear-gradient(180deg, #fffdf7, #fff); }
+        .em-item.em-handed { border-left-color: #7fbf95; }
+        .em-item .row1 { display: flex; align-items: center; gap: 10px; }
+        .em-ord { width: 24px; height: 24px; border-radius: 8px; background: #fbe9e9; color: #a41f1f; font-weight: 800; font-size: .72rem; display: flex; align-items: center; justify-content: center; flex: none; }
+        .em-exh { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .7rem; font-weight: 700; color: #a41f1f; background: #fdeaea; border: 1px solid #f3c9c9; padding: 2px 7px; border-radius: 6px; flex: none; }
+        .em-fn { font-weight: 750; font-size: .88rem; color: #231f20; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 330px; }
+        .em-chips { display: flex; gap: 6px; margin-left: auto; flex: none; }
+        .em-chip { display: inline-flex; align-items: center; gap: 5px; font-size: .68rem; font-weight: 650; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+        .em-chip svg { width: 12px; height: 12px; }
+        .em-chip.ok { background: #e7f6ec; color: #157a41; border: 1px solid #bfe6cd; }
+        .em-chip.warn { background: #fef3c7; color: #92400e; border: 1px solid #f3dca6; }
+        .em-chip.bad { background: #fdeaea; color: #a41f1f; border: 1px solid #f3c9c9; }
+        .em-chip.neutral { background: #f4f4f6; color: #4b5563; border: 1px solid #e3e5ea; }
+        .em-item .row2 { display: flex; align-items: center; gap: 12px; margin: 6px 0 8px; font-size: .72rem; color: #6b7280; }
+        .em-item .row2 .hash { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #7a1b1b; }
+        .em-item .row2 .sep { color: #d9cfcf; }
+
+        .em-steps { display: flex; align-items: flex-start; gap: 0; overflow: hidden; }
+        .em-step { display: flex; align-items: flex-start; flex: 1 1 0; min-width: 0; }
+        .em-step .dotwrap { display: flex; flex-direction: column; align-items: center; flex: none; width: 26px; }
+        .em-step .dot { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: .64rem; font-weight: 800; border: 1.5px solid #f0c9c9; background: #fff; color: #a41f1f; flex: none; }
+        .em-step .dot.red { background: linear-gradient(135deg, #b71c1c, #d32f2f); border-color: #a41f1f; color: #fff; }
+        .em-step .dot.green { background: #e7f6ec; border-color: #9fd6b4; color: #157a41; }
+        .em-step .dot.grey { background: #f4f4f6; border-color: #ddd; color: #6b7280; }
+        .em-step .txt { padding: 0 8px 0 5px; min-width: 0; }
+        .em-step .act { font-size: .69rem; font-weight: 700; color: #231f20; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .em-step .when { font-size: .6rem; color: #9ca3af; white-space: nowrap; }
+        .em-step .line { flex: 1 1 auto; height: 2px; background: #f1dede; margin-top: 9px; min-width: 8px; }
+
+        .em-edge-label { position: absolute; transform: translate(-100%, -50%); background: #fff; border: 1px solid #f0dcdc; border-radius: 999px; padding: 2px 9px; font-size: .64rem; font-weight: 700; color: #8a1c1c; white-space: nowrap; box-shadow: 0 2px 8px rgba(120, 20, 20, .08); pointer-events: none; max-width: 168px; overflow: hidden; text-overflow: ellipsis; }
+        .em-edge-label.amber { border-color: #f0d8a8; color: #92400e; background: #fffdf6; }
+        .em-edge-label.green { border-color: #bfe6cd; color: #157a41; background: #f7fdf9; }
+        .em-edge-label.dup { border-color: #ddd0f5; color: #5b21b6; background: #fbf8ff; }
+
+        .em-flags { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .em-flag { display: flex; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid #f0e2e2; background: #fff; }
+        .em-flag .ic { width: 32px; height: 32px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex: none; }
+        .em-flag.warn .ic { background: #fef3c7; color: #92400e; }
+        .em-flag.bad .ic { background: #fdeaea; color: #a41f1f; }
+        .em-flag.ok .ic { background: #e7f6ec; color: #157a41; }
+        .em-flag .tt { font-weight: 750; font-size: .84rem; color: #231f20; }
+        .em-flag .ds { font-size: .76rem; color: #6b7280; margin-top: 2px; }
+
+        .em-table { width: 100%; border-collapse: collapse; }
+        .em-table th { text-align: left; font-size: .68rem; letter-spacing: .04em; text-transform: uppercase; color: #9a8f8f; padding: 8px 10px; border-bottom: 1px solid #f3e8e8; white-space: nowrap; }
+        .em-table td { padding: 9px 10px; border-bottom: 1px solid #faf3f3; font-size: .8rem; color: #333; vertical-align: top; }
+        .em-table tr:hover td { background: #fffafa; }
+        .em-table .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .7rem; color: #7a1b1b; }
+        .em-act { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; }
+        .em-act svg { width: 13px; height: 13px; color: #a41f1f; }
+        .em-empty { padding: 40px; text-align: center; color: #6b7280; }
+        .em-note { font-size: .78rem; color: #6b7280; line-height: 1.6; }
+        .em-note b { color: #231f20; }
+        .em-note ul { margin: 6px 0 0 18px; padding: 0; }
+        .em-note li { margin-bottom: 3px; }
+
+        /* detail drawer */
+        .em-drawer { position: fixed; top: 0; right: 0; height: 100vh; width: 420px; background: #fff; border-left: 1px solid #f0dcdc; box-shadow: -20px 0 50px rgba(60, 10, 10, .18); transform: translateX(105%); transition: transform .22s ease; z-index: 9000; display: flex; flex-direction: column; }
+        .em-drawer.open { transform: translateX(0); }
+        .em-drawer header { padding: 16px 18px; border-bottom: 1px solid #f3e8e8; display: flex; align-items: flex-start; gap: 10px; }
+        .em-drawer header h3 { margin: 0; font-size: 1rem; color: #231f20; }
+        .em-drawer header .sub { font-size: .74rem; color: #6b7280; margin-top: 2px; }
+        .em-drawer .x { margin-left: auto; border: 0; background: #fbe9e9; color: #a41f1f; width: 30px; height: 30px; border-radius: 9px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .em-drawer .body { padding: 16px 18px 30px; overflow-y: auto; }
+        .em-kv { display: grid; grid-template-columns: 120px 1fr; gap: 6px 10px; font-size: .78rem; }
+        .em-kv dt { color: #8a8f98; }
+        .em-kv dd { margin: 0; color: #231f20; word-break: break-word; }
+        .em-kv dd.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .72rem; color: #7a1b1b; }
+        .em-drawer h4 { font-size: .74rem; text-transform: uppercase; letter-spacing: .06em; color: #9a8f8f; margin: 18px 0 8px; }
+        .em-chain { display: flex; flex-direction: column; gap: 8px; }
+        .em-chain .ce { border: 1px solid #f3e8e8; border-radius: 10px; padding: 8px 10px; font-size: .76rem; }
+        .em-chain .ce .t { font-weight: 700; color: #231f20; }
+        .em-chain .ce .m { color: #6b7280; font-size: .72rem; margin-top: 2px; }
+        .em-chain .ce .h { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .66rem; color: #9a8f8f; margin-top: 3px; }
+        .em-chain .ce.broken { border-color: #f0b4b4; background: #fff7f7; }
+        @media (max-width: 1360px) {
+            .em-canvas { transform-origin: top left; }
+        }
+    </style>
+    <link rel="stylesheet" href="investigator-theme.css">
+</head>
+
+<body>
+    <!-- Navbar injected by fixed-navbar.js -->
+
+    <div class="container">
+        <div class="hero-section inv-hero" data-inv-chips="cases,evidence,verified,anchored">
+            <div>
+                <h1>Evidence Map</h1>
+                <p>Who held what, in what order, for one case - built only from that case's own record</p>
+            </div>
+            <svg class="fp-deco" style="right:-10px;bottom:-60px;width:170px;height:170px" viewBox="0 0 200 200" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <circle cx="100" cy="100" r="20" stroke-dasharray="40 26"/>
+                <circle cx="100" cy="100" r="32" stroke-dasharray="54 36" transform="rotate(27 100 100)"/>
+                <circle cx="100" cy="100" r="44" stroke-dasharray="68 46" transform="rotate(54 100 100)"/>
+                <circle cx="100" cy="100" r="56" stroke-dasharray="82 56" transform="rotate(81 100 100)"/>
+                <circle cx="100" cy="100" r="68" stroke-dasharray="96 66" transform="rotate(108 100 100)"/>
+                <circle cx="100" cy="100" r="80" stroke-dasharray="110 76" transform="rotate(135 100 100)"/>
+                <circle cx="100" cy="100" r="9" stroke-dasharray="20 12"/>
+            </svg>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+            <div class="card-body" style="padding-top:16px !important">
+                <div class="em-toolbar">
+                    <div class="field">
+                        <label for="emCase">Case</label>
+                        <select id="emCase" class="form-control">
+                            <option value="">Loading cases...</option>
+                        </select>
+                    </div>
+                    <button id="emRefresh" class="btn btn-outline" type="button"><i data-lucide="refresh-cw"></i> Refresh</button>
+                    <button id="emOpenCase" class="btn btn-outline" type="button"><i data-lucide="external-link"></i> Open case file</button>
+                    <div class="spacer"></div>
+                    <span class="em-chip neutral" id="emStamp" style="padding:6px 12px">Not loaded</span>
+                </div>
+                <div class="em-legend">
+                    <span class="lg"><span class="sw red"></span> Uploaded into the case</span>
+                    <span class="lg"><span class="sw dark"></span> Handover accepted</span>
+                    <span class="lg"><span class="sw amber"></span> No handover recorded</span>
+                    <span class="lg"><span class="sw grey"></span> Verified or downloaded</span>
+                    <span class="lg"><span class="sw dup"></span> Same hash on two items</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+            <div class="card-body" style="padding-top:16px !important">
+                <div class="em-stats" id="emStats">
+                    <div class="em-empty">Loading...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card em-map-card" style="margin-bottom:16px">
+            <div class="card-header">
+                <h2><i data-lucide="share-2"></i> Custody map</h2>
+                <p id="emMapSub">People on the left, the items they handled on the right. Numbers on each item are its custody order.</p>
+            </div>
+            <div class="card-body">
+                <div id="emMap"><div class="em-empty">Select a case to load its map.</div></div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+            <div class="card-header">
+                <h2><i data-lucide="alert-triangle"></i> Custody state</h2>
+                <p>What stands out at a glance, computed from this case's evidence and ledger</p>
+            </div>
+            <div class="card-body">
+                <div class="em-flags" id="emFlags"></div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+            <div class="card-header">
+                <h2><i data-lucide="list-ordered"></i> Custody sequence</h2>
+                <p>Every ledger entry for this case, oldest first, with the hash chain it was written into</p>
+            </div>
+            <div class="card-body">
+                <div id="emLedger"><div class="em-empty">No ledger loaded.</div></div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom:24px">
+            <div class="card-header">
+                <h2><i data-lucide="info"></i> About this map</h2>
+            </div>
+            <div class="card-body">
+                <div class="em-note">
+                    Every node and line here is read from this case's own records: the evidence table, the custody ledger and the per-item custodian record. Nothing is drawn that the case does not hold.
+                    <ul>
+                        <li><b>People</b> are the accounts that appear in the custody ledger or as an item's current custodian, with the role recorded on their ledger entry.</li>
+                        <li><b>Links</b> are the ledger actions between a person and an item, and the accepted handovers between two people. An item still held by the account that uploaded it shows as <b>no handover recorded</b>.</li>
+                        <li><b>Custody order</b> is the ledger sequence per item, numbered left to right, with the hash chain checked link by link.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <aside class="em-drawer" id="emDrawer" aria-hidden="true">
+        <header>
+            <div>
+                <h3 id="emDrawerTitle">Details</h3>
+                <div class="sub" id="emDrawerSub"></div>
+            </div>
+            <button class="x" id="emDrawerClose" type="button" aria-label="Close"><i data-lucide="x"></i></button>
+        </header>
+        <div class="body" id="emDrawerBody"></div>
+    </aside>
+
+    <script src="footer.js"></script>
+    <script src="investigator-theme.js"></script>
+    <script src="evidence-map.js"></script>
+</body>
+
+</html>

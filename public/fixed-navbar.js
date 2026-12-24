@@ -380,7 +380,8 @@ class FixedNavbarManager {
             'investigator': [
                 { label: 'Dashboard', icon: 'home', href: 'dashboard-investigator.html' },
                 { label: 'Cases', icon: 'folder', href: 'cases.html' },
-                { label: 'Evidence', icon: 'file-text', href: 'evidence.html' }
+                { label: 'Evidence', icon: 'file-text', href: 'evidence.html' },
+                { label: 'Evidence Map', icon: 'share-2', href: 'evidence-map.html' }
             ],
             'forensic_analyst': [
                 { label: 'Dashboard', icon: 'home', href: 'dashboard-analyst.html' },
