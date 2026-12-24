@@ -16,9 +16,11 @@ const WIDE_ROLES = [
   'legal_professional',
   'court_official',
   'auditor',
-  'forensic_analyst',
-  'cloud_custodian',
 ];
+// Analysts and the cloud custodian are deliberately NOT wide: an analyst sees
+// only evidence assigned to them (their own submissions and cases they are on),
+// and the custodian works through /api/custodian/* per closed case. Their
+// dashboards do not call the generic case/evidence routes.
 
 /** Stable per-user identifier matching what controllers store in created_by / submitted_by. */
 function stableUserId(user) {
