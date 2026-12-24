@@ -53,4 +53,28 @@ const schemas = {
   }),
 };
 
-module.exports = { validate, schemas };
+// Password policy, shared by registration, change-password and reset-password.
+// The reset flow used to accept 8 characters with no complexity, so a reset
+// could set a weaker password than registration allows.
+function passwordPolicyError(password) {
+  if (typeof password !== 'string' || password.length < 10) {
+    return 'Password must be at least 10 characters long';
+  }
+  if (!/[a-z]/.test(password)) return 'Password must include a lowercase letter';
+  if (!/[A-Z]/.test(password)) return 'Password must include an uppercase letter';
+  if (!/\d/.test(password)) return 'Password must include a number';
+  if (!/[^A-Za-z0-9]/.test(password)) return 'Password must include a symbol';
+  return null;
+}
+
+function enforcePasswordPolicy(field = 'newPassword') {
+  return (req, res, next) => {
+    const value = req.body ? req.body[field] : undefined;
+    if (value === undefined) return next();
+    const problem = passwordPolicyError(value);
+    if (problem) return res.status(400).json({ success: false, error: problem });
+    next();
+  };
+}
+
+module.exports = { validate, schemas, passwordPolicyError, enforcePasswordPolicy };
