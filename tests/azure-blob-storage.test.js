@@ -182,8 +182,8 @@ describe('blob adapter', () => {
     const call = mockUploadCalls[0];
     expect(call.options.conditions).toEqual({ ifNoneMatch: '*' });
     expect(call.options.blobHTTPHeaders.blobContentType).toBe('text/plain');
-    expect(call.options.blobHTTPHeaders.blobContentMD5).toBe(
-      crypto.createHash('md5').update(payload).digest('base64'),
+    expect(Buffer.from(call.options.blobHTTPHeaders.blobContentMD5)).toEqual(
+      crypto.createHash('md5').update(payload).digest(),
     );
     expect(call.options.metadata.sha256).toBe(sha256);
     expect(call.options.metadata.caseid).toBe('3');

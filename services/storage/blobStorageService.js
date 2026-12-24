@@ -192,7 +192,8 @@ class BlobStorageService {
       const response = await blockBlob.uploadData(fileBuffer, {
         blobHTTPHeaders: {
           blobContentType: contentType,
-          blobContentMD5: crypto.createHash('md5').update(fileBuffer).digest('base64'),
+          // The SDK wants raw bytes here, not the base64 string Azure puts on the wire.
+          blobContentMD5: new Uint8Array(crypto.createHash('md5').update(fileBuffer).digest()),
         },
         metadata: {
           sha256,
