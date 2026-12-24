@@ -43,6 +43,7 @@ const {
 } = require('../controllers/retentionController');
 const { getManagerStats } = require('../controllers/evidenceStatsController');
 const { requireAuth } = require('../middleware/requireAuth');
+const { requireRole } = require('../middleware/authorization');
 const { requireOptionalAuth } = require('../middleware/requireOptionalAuth');
 
 // ── Static paths MUST come before /evidence/:id to avoid param conflicts ────
@@ -61,7 +62,13 @@ router.get('/evidence/manager-stats', requireAuth, getManagerStats);
 // Evidence verification (static paths)
 router.get('/evidence/expiry', requireAuth, getEvidenceExpiry);
 router.get('/evidence/expiring', requireOptionalAuth, getEvidenceExpiring);
-router.post('/evidence/archive', requireOptionalAuth, archiveEvidence);
+// SECURITY: archiving evidence is a state change on the evidence record.
+// It must require a verified session and a role that owns retention.
+router.post(
+  '/evidence/archive',
+  requireRole('evidence_manager', 'legal_professional', 'court_official', 'admin'),
+  archiveEvidence,
+);
 router.get('/evidence/compare', requireAuth, compareEvidence);
 router.get('/evidence/verification-history', getVerificationHistory);
 router.post('/evidence/verify-integrity', verificationLimiter, verifyIntegrity);
