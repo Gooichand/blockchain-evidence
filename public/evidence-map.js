@@ -289,7 +289,7 @@
     }
 
     /* ---------------- map ---------------- */
-    const GEO = { W: 1300, PW: 260, PH: 120, IX: 420, IW: 880, IH: 132, GAP: 12 };
+    const GEO = { W: 1260, PW: 260, PH: 120, IX: 420, IW: 840, IH: 132, GAP: 12 };
 
     function ortho(x0, y0, x1, y1, tx) {
         const r = 10, s = y1 >= y0 ? 1 : -1;
