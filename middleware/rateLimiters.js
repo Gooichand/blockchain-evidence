@@ -145,6 +145,20 @@ const chunkInitLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+// Document Intelligence extraction. Every call that reaches Azure bills pages,
+// so a user cannot re-run the same document over and over to spend the quota.
+const extractionLimiter = rateLimit({
+  keyGenerator: userOrIpKey,
+  windowMs: 60 * 60 * 1000,
+  max: parseInt(process.env.RATE_LIMIT_EXTRACTION_MAX, 10) || 20,
+  message: {
+    success: false,
+    error: 'Document reading limit reached. Maximum 20 extractions per hour.',
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 // Verification rate limiting
 const verificationLimiter = rateLimit({
   keyGenerator: userOrIpKey,
@@ -187,5 +201,6 @@ module.exports = {
   uploadLimiter,
   chunkInitLimiter,
   verificationLimiter,
+  extractionLimiter,
   analystLimiter,
 };
