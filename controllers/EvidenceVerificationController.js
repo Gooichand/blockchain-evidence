@@ -90,6 +90,12 @@ const verifyEvidenceHash = async (req, res) => {
         hash: verification.databaseHash,
         blockchainVerified: verification.blockchainVerified,
         ipfsVerified: verification.ipfsVerified,
+        // Which stored copy answered, and whether each copy that exists matches
+        // the intake hash. With EVIDENCE_STORAGE_BACKEND=azure-blob the blob is
+        // the copy the download path serves, so its result decides validity.
+        storageSource: verification.storageSource,
+        storageVerified: verification.storageVerified,
+        blobVerified: verification.blobVerified,
         explorerUrl: evidence.blockchain_tx_hash
           ? blockchainService.getExplorerUrl(evidence.blockchain_tx_hash)
           : null,
