@@ -50,7 +50,24 @@ const authLimiter = rateLimit({
   message: { success: false, error: 'Too many authentication attempts. Please try again in a moment.' },
   standardHeaders: true,
   legacyHeaders: false,
-  skipFailedRequests: true,
+});
+
+// Per-IP cap on credential endpoints. Failed attempts MUST count: the whole
+// point is to slow down guessing. The previous limiter set skipFailedRequests,
+// so a wrong password was never counted and an attacker could guess for ever
+// from one address (proved on the live site: 8 bad logins, no throttle).
+// Account lockout still applies on top of this; this one stops spraying across
+// many accounts from a single source.
+const loginIpLimiter = rateLimit({
+  keyGenerator: ipFallbackKey,
+  windowMs: 15 * 60 * 1000,
+  max: parseInt(process.env.RATE_LIMIT_LOGIN_IP_MAX, 10) || 20,
+  message: {
+    success: false,
+    error: 'Too many sign-in attempts from this network. Please wait 15 minutes and try again.',
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
 });
 
 // General API rate limiting
@@ -159,6 +176,7 @@ const adminConsoleLimiter = rateLimit({
 
 module.exports = {
   authLimiter,
+  loginIpLimiter,
   adminConsoleLimiter,
   limiter,
   adminLimiter,
