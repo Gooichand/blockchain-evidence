@@ -118,6 +118,8 @@ function initializeApp() {
     if (savedUser && sessionRejected) {
       localStorage.removeItem('authToken');
       localStorage.removeItem('currentUser');
+      localStorage.removeItem('evidUser_' + savedUser);
+      localStorage.removeItem('evidUser_' + savedUser.toLowerCase());
       sessionStorage.removeItem('evidDgcReturn');
       sessionStorage.removeItem('evidDashboardAttempt');
     } else if (savedUser) {
@@ -150,6 +152,8 @@ function initializeApp() {
           if (attempted && Date.now() - attempted < 15000) {
             localStorage.removeItem('authToken');
             localStorage.removeItem('currentUser');
+            localStorage.removeItem('evidUser_' + savedUser);
+            localStorage.removeItem('evidUser_' + savedUser.toLowerCase());
             sessionStorage.removeItem('evidDashboardAttempt');
           } else {
             sessionStorage.setItem('evidDashboardAttempt', String(Date.now()));
