@@ -124,7 +124,7 @@ cd blockchain-evidence
 npm install
 cp .env.example .env
 npm run migrate
-npm start</code></pre><button class="doc-copy-btn" onclick="navigator.clipboard.writeText(this.parentElement.querySelector('code').textContent)"><i data-lucide="copy"></i></button></div>
+npm start</code></pre><button class="doc-copy-btn" data-act="copyChildText" data-act-args='["code"]'><i data-lucide="copy"></i></button></div>
               <p>The server will start on port 10000. Access the application at <code>http://localhost:10000</code>.</p>
               <div class="doc-callout doc-callout-tip">
                 <i data-lucide="lightbulb"></i>
@@ -434,7 +434,7 @@ npm start</code></pre><button class="doc-copy-btn" onclick="navigator.clipboard.
     event EvidenceStored(bytes32 indexed hash, string ipfsCID, uint256 timestamp);
     function storeEvidence(bytes32 _hash, string memory _ipfsCID) public { ... }
     function verifyEvidence(bytes32 _hash) public view returns (bool) { ... }
-}</code></pre><button class="doc-copy-btn" onclick="navigator.clipboard.writeText(this.parentElement.querySelector('code').textContent)"><i data-lucide="copy"></i></button></div>
+}</code></pre><button class="doc-copy-btn" data-act="copyChildText" data-act-args='["code"]'><i data-lucide="copy"></i></button></div>
               <h2>Network Details</h2>
               <p>Deployed on Polygon Amoy testnet (chain ID: 0x13882). Contract address: <code>0x39453ED8CF79Fe56150fe1E8348e75894e3dD9e3</code>.</p>
             </div>
@@ -709,7 +709,7 @@ npm start</code></pre><button class="doc-copy-btn" onclick="navigator.clipboard.
               <div class="doc-code-block"><pre><code>POST /api/auth/login
 Content-Type: application/json
 
-{ "email": "user@example.com", "password": "your-password" }</code></pre><button class="doc-copy-btn" onclick="navigator.clipboard.writeText(this.parentElement.querySelector('code').textContent)"><i data-lucide="copy"></i></button></div>
+{ "email": "user@example.com", "password": "your-password" }</code></pre><button class="doc-copy-btn" data-act="copyChildText" data-act-args='["code"]'><i data-lucide="copy"></i></button></div>
               <h2>Wallet Authentication</h2>
               <p>Connect your MetaMask wallet and sign a message to authenticate. The signature is verified against the blockchain.</p>
             </div>
@@ -758,13 +758,13 @@ Content-Type: application/json
   "success": true,
   "data": { /* response payload */ },
   "timestamp": "2026-03-15T10:30:00Z"
-}</code></pre><button class="doc-copy-btn" onclick="navigator.clipboard.writeText(this.parentElement.querySelector('code').textContent)"><i data-lucide="copy"></i></button></div>
+}</code></pre><button class="doc-copy-btn" data-act="copyChildText" data-act-args='["code"]'><i data-lucide="copy"></i></button></div>
               <h2>Error Response</h2>
               <div class="doc-code-block"><pre><code>{
   "success": false,
   "error": { "code": "EVID_NOT_FOUND", "message": "Evidence not found" },
   "timestamp": "2026-03-15T10:30:00Z"
-}</code></pre><button class="doc-copy-btn" onclick="navigator.clipboard.writeText(this.parentElement.querySelector('code').textContent)"><i data-lucide="copy"></i></button></div>
+}</code></pre><button class="doc-copy-btn" data-act="copyChildText" data-act-args='["code"]'><i data-lucide="copy"></i></button></div>
             </div>
           `
         },
@@ -785,11 +785,11 @@ Content-Type: application/json
   headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
   body: JSON.stringify({ caseId: 'CASE-001', description: 'Evidence file', fileHash: sha256Hash })
 });
-const result = await response.json();</code></pre><button class="doc-copy-btn" onclick="navigator.clipboard.writeText(this.parentElement.querySelector('code').textContent)"><i data-lucide="copy"></i></button></div>
+const result = await response.json();</code></pre><button class="doc-copy-btn" data-act="copyChildText" data-act-args='["code"]'><i data-lucide="copy"></i></button></div>
               <h2>Python</h2>
               <div class="doc-code-block"><pre><code>import requests
 headers = {'Authorization': f'Bearer {token}'}
-response = requests.post('/api/evidence', json={'caseId': 'CASE-001', 'description': 'Evidence file'}, headers=headers)</code></pre><button class="doc-copy-btn" onclick="navigator.clipboard.writeText(this.parentElement.querySelector('code').textContent)"><i data-lucide="copy"></i></button></div>
+response = requests.post('/api/evidence', json={'caseId': 'CASE-001', 'description': 'Evidence file'}, headers=headers)</code></pre><button class="doc-copy-btn" data-act="copyChildText" data-act-args='["code"]'><i data-lucide="copy"></i></button></div>
             </div>
           `
         }
@@ -1202,7 +1202,7 @@ class DocumentationManager {
             <span class="dc-divider">|</span>
             <span><i data-lucide="calendar"></i> ${item.lastUpdated}</span>
             <button class="dc-bookmark-btn ${this.state.bookmarks.some(b => b.folder === folderId && b.item === itemId) ? 'bookmarked' : ''}" data-folder="${folderId}" data-item="${itemId}" title="Bookmark this page"><i data-lucide="bookmark"></i></button>
-            <button class="dc-share-btn" onclick="navigator.clipboard.writeText(window.location.href.split('#')[0] + '#documentation'); if(typeof lucide !== 'undefined') lucide.createIcons();" title="Copy link"><i data-lucide="share-2"></i></button>
+            <button class="dc-share-btn" data-act="copyPageLink" data-act-args='["#documentation"]' title="Copy link"><i data-lucide="share-2"></i></button>
           </div>
         </div>
         <div class="doc-content-body">${item.content}</div>
@@ -1263,9 +1263,9 @@ class DocumentationManager {
 
     const pdfContent = encodeURIComponent(`EVID-DGC: ${folder.title} - ${folder.items.find(i => i.id === itemId)?.title}`);
     html += `<div class="dc-nav-actions">
-      <button class="dc-action-btn" onclick="alert('PDF download initiated')" title="Download PDF"><i data-lucide="file-down"></i><span>PDF</span></button>
-      <button class="dc-action-btn" onclick="window.print()" title="Print"><i data-lucide="printer"></i><span>Print</span></button>
-      <button class="dc-action-btn" onclick="alert('Evidence report generated')" title="Evidence Report"><i data-lucide="file-text"></i><span>Report</span></button>
+      <button class="dc-action-btn" data-act="alertText" data-act-args='["PDF download initiated"]' title="Download PDF"><i data-lucide="file-down"></i><span>PDF</span></button>
+      <button class="dc-action-btn" data-act="printPage" title="Print"><i data-lucide="printer"></i><span>Print</span></button>
+      <button class="dc-action-btn" data-act="alertText" data-act-args='["Evidence report generated"]' title="Evidence Report"><i data-lucide="file-text"></i><span>Report</span></button>
     </div>`;
     return html;
   }

@@ -1178,9 +1178,9 @@ class QAManager {
                 <button class="qa-helpful-btn ${helpful === 'no' ? 'voted' : ''}" data-id="${q.id}" data-vote="no"><i data-lucide="thumbs-down"></i> No</button>
               </div>
               <div class="qa-actions">
-                <button class="qa-action-btn" onclick="navigator.clipboard.writeText(window.location.href.split('#')[0]+'#faq')" title="Copy link"><i data-lucide="link"></i></button>
-                <button class="qa-action-btn" onclick="window.print()" title="Print"><i data-lucide="printer"></i></button>
-                <button class="qa-action-btn" onclick="navigator.clipboard.writeText('${q.question.replace(/'/g, "\\'")}')" title="Share"><i data-lucide="share-2"></i></button>
+                <button class="qa-action-btn" data-act="copyPageLink" data-act-args='["#faq"]' title="Copy link"><i data-lucide="link"></i></button>
+                <button class="qa-action-btn" data-act="printPage" title="Print"><i data-lucide="printer"></i></button>
+                <button class="qa-action-btn" data-act="copyText" data-act-args='${JSON.stringify([q.question]).replace(/'/g, "\\u0027")}' title="Share"><i data-lucide="share-2"></i></button>
               </div>
             </div>
           </div>

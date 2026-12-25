@@ -93,7 +93,7 @@ class HelpCenter {
             ` : `
                 <div class="search-results">
                     ${results.map(result => `
-                        <div class="search-result-item" onclick="showHelpSection('${result.section}')">
+                        <div class="search-result-item" data-act="showHelpSection" data-act-args='["${result.section}"]'>
                             <h3>${this.highlightText(result.title, query)}</h3>
                             <p class="result-section">${this.getSectionName(result.section)}</p>
                             <p class="result-excerpt">${this.getExcerpt(result.content, query)}</p>
@@ -179,7 +179,7 @@ class HelpCenter {
             item.classList.remove('active');
         });
         
-        const navItem = document.querySelector(`[onclick="showHelpSection('${sectionId}')"]`);
+        const navItem = document.querySelector(`[data-act="showHelpSection"][data-act-args*='"${sectionId}"']`);
         if (navItem) {
             navItem.classList.add('active');
         }

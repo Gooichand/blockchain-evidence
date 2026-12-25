@@ -95,35 +95,72 @@ function handlerBinder(handlers) {
 }
 
 
-// Delegated handler for pages that rebuild their buttons. A converted button
-// carries data-act="fnName" and optional data-act-args='[json]'; the function
-// is looked up on window and called with the element as `this`, exactly like an
-// inline handler was, so a re-render keeps working without rebinding.
+// Delegated handler for pages that rebuild their buttons. A converted control
+// carries data-act="fnName" (or a dotted "obj.method") and optional
+// data-act-args='[json]'. A plain name is looked up on window and called with
+// the element as `this`, exactly like an inline handler was; a dotted name is
+// looked up on its object and called with that object as `this`, so a
+// re-render keeps working without rebinding. data-act-change binds the same way
+// on change, data-act-event appends the event object, and an argument of
+// "@self", "@checked" or "@value" resolves to the element or its state.
 const DISPATCHER = `
 window.printPage = function () { window.print(); };
 window.removeClosest = function (selector) {
   var el = this && this.closest ? this.closest(selector) : null;
   if (el) el.remove();
 };
-document.addEventListener('click', function (event) {
-  var el = event.target && event.target.closest ? event.target.closest('[data-act]') : null;
-  if (!el) return;
-  var fn = window[el.getAttribute('data-act')];
+window.removeAncestor = function (levels) {
+  var el = this;
+  for (var i = 0; el && i < (levels || 1); i += 1) el = el.parentElement;
+  if (el) el.remove();
+};
+window.goTo = function (url) { window.location.href = url; };
+window.reloadPage = function () { window.location.reload(); };
+window.alertText = function (message) { window.alert(message); };
+window.copyText = function (text) {
+  if (navigator.clipboard && text !== undefined && text !== null) navigator.clipboard.writeText(String(text));
+};
+window.copyPageLink = function (hash) {
+  if (navigator.clipboard) navigator.clipboard.writeText(window.location.href.split('#')[0] + (hash || ''));
+};
+window.copyChildText = function (selector) {
+  var el = this && this.querySelector ? this.querySelector(selector) : null;
+  if (el && navigator.clipboard) navigator.clipboard.writeText(el.textContent);
+};
+function __evidInvoke(el, path, event) {
+  var parts = String(path || '').split('.');
+  var owner = el;
+  var fn = null;
+  if (parts.length === 1) {
+    fn = window[parts[0]];
+  } else {
+    owner = window;
+    for (var i = 0; i < parts.length - 1; i += 1) owner = owner ? owner[parts[i]] : null;
+    fn = owner ? owner[parts[parts.length - 1]] : null;
+  }
   if (typeof fn !== 'function') return;
   var args = [];
   try { args = JSON.parse(el.getAttribute('data-act-args') || '[]'); } catch (_) { args = []; }
-  var out = fn.apply(el, args);
+  if (!Array.isArray(args)) args = [args];
+  args = args.map(function (a) {
+    if (a === '@self') return el;
+    if (a === '@checked') return !!el.checked;
+    if (a === '@value') return el.value;
+    return a;
+  });
+  if (el.hasAttribute('data-act-event')) args.push(event);
+  var out = fn.apply(owner, args);
   if (out === false) { event.preventDefault(); event.stopPropagation(); }
+}
+document.addEventListener('click', function (event) {
+  var el = event.target && event.target.closest ? event.target.closest('[data-act]') : null;
+  if (!el) return;
+  __evidInvoke(el, el.getAttribute('data-act'), event);
 });
 document.addEventListener('change', function (event) {
   var el = event.target && event.target.closest ? event.target.closest('[data-act-change]') : null;
   if (!el) return;
-  var fn = window[el.getAttribute('data-act-change')];
-  if (typeof fn !== 'function') return;
-  var args = [];
-  try { args = JSON.parse(el.getAttribute('data-act-args') || '[]'); } catch (_) { args = [event]; }
-  var out = fn.apply(el, args);
-  if (out === false) { event.preventDefault(); event.stopPropagation(); }
+  __evidInvoke(el, el.getAttribute('data-act-change'), event);
 });
 `;
 

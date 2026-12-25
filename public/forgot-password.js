@@ -26,7 +26,7 @@ class ForgotPasswordManager {
             const forgotLink = document.createElement('div');
             forgotLink.className = 'forgot-password-link';
             forgotLink.innerHTML = `
-                <a href="#" onclick="showForgotPasswordModal()" class="text-blue-600 hover:text-blue-800 text-sm">
+                <a href="#" data-act="showForgotPasswordModal" class="text-blue-600 hover:text-blue-800 text-sm">
                     Forgot your password?
                 </a>
             `;

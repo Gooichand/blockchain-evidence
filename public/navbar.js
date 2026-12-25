@@ -61,7 +61,7 @@ class NavbarManager {
                     </div>
                     <div class="navbar-right">
                         ${this.renderUserInfo()}
-                        <button class="logout-btn" onclick="navbarManager.logout()">
+                        <button class="logout-btn" data-act="navbarManager.logout">
                             <i data-lucide="log-out"></i>
                             <span>Logout</span>
                         </button>
@@ -92,7 +92,7 @@ class NavbarManager {
         return `
             <div class="role-nav-items">
                 ${roleNavItems.map(item => `
-                    <a href="${item.href}" class="nav-item" onclick="navbarManager.navigateTo('${item.href}', event)">
+                    <a href="${item.href}" class="nav-item" data-act="navbarManager.navigateTo" data-act-args='["${item.href}"]' data-act-event>
                         <i data-lucide="${item.icon}"></i>
                         <span>${item.label}</span>
                     </a>

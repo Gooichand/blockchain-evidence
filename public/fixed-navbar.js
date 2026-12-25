@@ -321,14 +321,14 @@ class FixedNavbarManager {
                             <img src="logo-icon-sm.png?v=2" alt="EVID-DGC" class="brand-logo-img" style="height:36px;width:auto;max-width:none;object-fit:contain;vertical-align:middle;flex:none;margin-right:8px">
                             <span>EVID-DGC</span>
                         </a>
-                        <button class="mobile-menu-toggle" onclick="fixedNavbarManager.toggleMobileMenu()">
+                        <button class="mobile-menu-toggle" data-act="fixedNavbarManager.toggleMobileMenu">
                             <i data-lucide="menu"></i>
                         </button>
                         ${this.renderRoleNavigation()}
                     </div>
                     <div class="navbar-right">
                         ${this.renderUserInfo()}
-                        <button class="logout-btn" onclick="fixedNavbarManager.logout()">
+                        <button class="logout-btn" data-act="fixedNavbarManager.logout">
                             <i data-lucide="log-out"></i>
                             <span>Logout</span>
                         </button>
@@ -357,7 +357,7 @@ class FixedNavbarManager {
         return `
             <div class="role-nav-items">
                 ${roleNavItems.map(item => `
-                    <a href="${item.href}" class="nav-item" onclick="fixedNavbarManager.navigateTo('${item.href}', event)">
+                    <a href="${item.href}" class="nav-item" data-act="fixedNavbarManager.navigateTo" data-act-args='["${item.href}"]' data-act-event>
                         <i data-lucide="${item.icon}"></i>
                         <span>${item.label}</span>
                     </a>

@@ -270,7 +270,7 @@ class AccountSettings {
                     </div>
                 </div>
                 ${!session.current ? `
-                    <button class="btn btn-outline btn-sm" onclick="accountSettings.terminateSession(${session.id})">
+                    <button class="btn btn-outline btn-sm" data-act="accountSettings.terminateSession" data-act-args='[${session.id}]'>
                         <i data-lucide="log-out"></i>
                         End Session
                     </button>
@@ -454,7 +454,7 @@ function showSettingsTab(tabName) {
     
     // Show selected tab
     document.getElementById(tabName + '-tab').classList.add('active');
-    document.querySelector(`[onclick="showSettingsTab('${tabName}')"]`).classList.add('active');
+    document.querySelector(`[data-act="showSettingsTab"][data-act-args*='"${tabName}"']`).classList.add('active');
 }
 
 // Global functions
