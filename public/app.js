@@ -109,7 +109,18 @@ function initializeApp() {
     // The JWT is memory-only now, so it is absent after a reload while the
     // httpOnly cookie still authenticates. That is not a signed-out state.
     const authToken = localStorage.getItem("authToken");
-    if (savedUser) {
+    // A server bounce (?auth=required) means the session behind the cached
+    // profile is gone. Redirecting back into the dashboard from here is what
+    // made index <-> dashboard loop forever, so a bounced load clears the
+    // stale record and stays on the landing page instead.
+    const authParam = new URLSearchParams(window.location.search).get('auth');
+    const sessionRejected = authParam === 'required' || authParam === 'expired' || authParam === 'disabled';
+    if (savedUser && sessionRejected) {
+      localStorage.removeItem('authToken');
+      localStorage.removeItem('currentUser');
+      sessionStorage.removeItem('evidDgcReturn');
+      sessionStorage.removeItem('evidDashboardAttempt');
+    } else if (savedUser) {
       if (authToken && isTokenExpired(authToken)) {
         // Stale session: clear it instead of redirecting into a server bounce
         // (protected page -> /?auth=required -> back here), which looked like a glitch.
@@ -132,8 +143,19 @@ function initializeApp() {
         const path = window.location.pathname.split('/').pop() || '/';
         const landingPages = ['/', 'index.html', 'dashboard.html', 'login.html'];
         if (landingPages.includes(path)) {
-          window.location.href = dashboardUrl;
-          return;
+          // One bounce is enough evidence that the session is not usable: if we
+          // already tried this seconds ago, drop the stale profile rather than
+          // sending the browser round the loop again.
+          const attempted = Number(sessionStorage.getItem('evidDashboardAttempt') || 0);
+          if (attempted && Date.now() - attempted < 15000) {
+            localStorage.removeItem('authToken');
+            localStorage.removeItem('currentUser');
+            sessionStorage.removeItem('evidDashboardAttempt');
+          } else {
+            sessionStorage.setItem('evidDashboardAttempt', String(Date.now()));
+            window.location.href = dashboardUrl;
+            return;
+          }
         }
       }
       }
