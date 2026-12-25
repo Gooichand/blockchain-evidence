@@ -52,7 +52,6 @@ app.use(
         defaultSrc: ["'self'"],
         scriptSrc: [
           "'self'",
-          "'unsafe-inline'",
           "'wasm-unsafe-eval'",
           "https://cdnjs.cloudflare.com",
           "https://unpkg.com",
@@ -61,7 +60,10 @@ app.use(
         ],
         mediaSrc: ["'self'", "blob:"],
         workerSrc: ["'self'"],
-        scriptSrcAttr: ["'unsafe-inline'"],
+        // Inline event handlers are gone from every page (they are delegated
+        // to data-act and bound by middleware/cspNonce.js), so neither
+        // script-src nor script-src-attr needs 'unsafe-inline' any more.
+        scriptSrcAttr: ["'none'"],
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         fontSrc: ["'self'", "https://fonts.gstatic.com"],
         imgSrc: ["'self'", "data:", "https://vkqswulxmuuganmjqumb.supabase.co"],
