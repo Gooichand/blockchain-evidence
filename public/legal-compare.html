@@ -72,7 +72,7 @@
             T.icons(); T.initTilt && T.initTilt();
         }
         document.addEventListener('DOMContentLoaded', function () {
-            if (!localStorage.getItem('currentUser') || !localStorage.getItem('authToken')) { window.location.href = 'index.html'; return; }
+            /* session is verified by the server (httpOnly cookie); the JWT is memory-only */
             $('disc').textContent = L.DISCLAIMER + ' Section numbers can differ in scope between old and new law, so compare the actual text.';
             $('chips').innerHTML = CH.map(function (c) { return '<button type="button" class="lg-chip' + (c[0] === act ? ' on' : '') + '" data-a="' + c[0] + '">' + esc(c[1]) + '</button>'; }).join('');
             document.querySelectorAll('[data-a]').forEach(function (b) { b.onclick = function () { act = b.dataset.a; document.querySelectorAll('[data-a]').forEach(function (x) { x.classList.toggle('on', x === b); }); render(); }; });

@@ -85,7 +85,7 @@
             T.icons();
         }
         document.addEventListener('DOMContentLoaded', function () {
-            if (!localStorage.getItem('currentUser') || !localStorage.getItem('authToken')) { window.location.href = 'index.html'; return; }
+            /* session is verified by the server (httpOnly cookie); the JWT is memory-only */
             $('disc').textContent = 'A personal reminder list, saved in this browser only. It is not a court calendar and does not replace the official cause list. Always confirm dates with the court.';
             load();
             $('hAdd').onclick = function () {

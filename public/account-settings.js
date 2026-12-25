@@ -12,10 +12,7 @@ class AccountSettings {
     }
 
     async loadCurrentUser() {
-        if (!localStorage.getItem('authToken')) {
-            window.location.href = 'index.html';
-            return;
-        }
+        /* session is verified by the server (httpOnly cookie); the JWT is memory-only */
 
         this.currentUser = window.apiClient.getCurrentUser();
         if (!this.currentUser) {

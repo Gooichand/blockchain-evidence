@@ -485,10 +485,7 @@
 
         async function initializeDashboard() {
             try {
-                if (!localStorage.getItem('authToken')) {
-                    window.location.href = 'index.html';
-                    return;
-                }
+                /* session is verified by the server (httpOnly cookie); the JWT is memory-only */
 
                 const userAccount = localStorage.getItem('currentUser');
                 let userData = null;

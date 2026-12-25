@@ -191,11 +191,8 @@
 
         async function initializePage() {
             try {
-                if (!localStorage.getItem('authToken')) {
-                    alert('Please log in first');
-                    window.location.href = 'index.html';
-                    return;
-                }
+                // Session is verified by the server (httpOnly cookie); the JWT
+                // is memory-only, so this check bounced signed-in people.
 
                 currentUser = window.apiClient.getCurrentUser();
 

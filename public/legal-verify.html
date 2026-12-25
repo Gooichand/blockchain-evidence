@@ -79,7 +79,7 @@
             busy = false; T.icons(); T.initTilt && T.initTilt();
         }
         document.addEventListener('DOMContentLoaded', async function () {
-            if (!localStorage.getItem('currentUser') || !localStorage.getItem('authToken')) { window.location.href = 'index.html'; return; }
+            /* session is verified by the server (httpOnly cookie); the JWT is memory-only */
             $('disc').textContent = 'Checks the file against the hash stored in the system. A match shows the file is unchanged since it was recorded. It does not prove how the file was obtained. ' + L.DISCLAIMER;
             try { var r = await window.apiClient.get('/evidence'); list = r.data || r.evidence || []; } catch (e) { list = []; }
             $('fEv').innerHTML = '<option value="">Select evidence...</option>' + list.map(function (e) { return '<option value="' + esc(e.id) + '">#' + esc(e.id) + ' - ' + esc(e.title || e.file_name || 'Untitled') + '</option>'; }).join('');

@@ -130,7 +130,7 @@
             render();
         }
         document.addEventListener('DOMContentLoaded', async function () {
-            if (!localStorage.getItem('currentUser') || !localStorage.getItem('authToken')) { window.location.href = 'index.html'; return; }
+            /* session is verified by the server (httpOnly cookie); the JWT is memory-only */
             try { var u = JSON.parse(localStorage.getItem('evidUser_' + localStorage.getItem('currentUser')) || '{}'); $('fName').value = (u.fullName || u.full_name || '') ; } catch (e) {}
             $('fDate').value = new Date().toISOString().slice(0, 10);
             try { var r = await api().get('/evidence'); list = r.data || r.evidence || []; } catch (e) { list = []; }

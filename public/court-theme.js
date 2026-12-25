@@ -29,7 +29,8 @@
         document.body.appendChild(el); setTimeout(function () { el.remove(); }, 5200);
     }
     function guard() {
-        if (!localStorage.getItem('currentUser') || !localStorage.getItem('authToken')) { window.location.href = 'index.html'; return false; }
+        /* session is verified by the server (httpOnly cookie); the JWT is memory-only */
+        return true;
         return true;
     }
     function empty(icon, t, s) { return '<div class="mgr-empty"><div class="me-ic"><i data-lucide="' + icon + '"></i></div><b>' + t + '</b><span>' + s + '</span></div>'; }

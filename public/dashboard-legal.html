@@ -101,7 +101,7 @@
             window.location.href = 'legal-research.html?q=' + encodeURIComponent($('quickQ').value.trim());
         });
         document.addEventListener('DOMContentLoaded', async function () {
-            if (!localStorage.getItem('currentUser') || !localStorage.getItem('authToken')) { window.location.href = 'index.html'; return; }
+            /* session is verified by the server (httpOnly cookie); the JWT is memory-only */
             var results = await Promise.all([
                 T.loadWorkload().catch(function (e) { return { err: e }; }),
                 window.apiClient.get('/legal/opinions', T.OPTS).catch(function () { return null; }),

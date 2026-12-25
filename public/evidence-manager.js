@@ -282,7 +282,7 @@
     }
 
     document.addEventListener('DOMContentLoaded', async () => {
-        if (!localStorage.getItem('currentUser') || !localStorage.getItem('authToken')) { window.location.href = 'index.html'; return; }
+        /* session is verified by the server (httpOnly cookie); the JWT is memory-only */
         $('searchEvidence').addEventListener('input', (e) => { search = e.target.value.trim().toLowerCase(); render(); });
         $('refreshBtn').addEventListener('click', load);
         $('passForm').addEventListener('submit', submitPass);

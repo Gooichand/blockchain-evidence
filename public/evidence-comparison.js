@@ -22,9 +22,8 @@ class EvidenceComparisonTool {
         // S12 crash fix: currentUser is a plain string (wallet or email), not
         // JSON - JSON.parse threw on every load for email sessions. Access is
         // enforced server-side per evidence item; here we only need a session.
-        if (!localStorage.getItem('authToken')) {
-            window.location.href = 'index.html';
-        }
+        // Session is verified by the server (httpOnly cookie); the JWT is
+        // memory-only, so checking localStorage here bounced signed-in people.
     }
 
     setupEventListeners() {

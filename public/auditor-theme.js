@@ -101,7 +101,8 @@
     }
 
     function guard() {
-        if (!localStorage.getItem('currentUser') || !localStorage.getItem('authToken')) { window.location.href = 'index.html'; return false; }
+        /* session is verified by the server (httpOnly cookie); the JWT is memory-only */
+        return true;
         return true;
     }
     function loading(id) { var n = document.getElementById(id); if (n) n.innerHTML = '<div class="mgr-loading"><div class="spinner"></div><p>Loading...</p></div>'; }
