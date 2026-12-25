@@ -1,3 +1,35 @@
+(function () {
+  if (window.__evidTokenStoreInstalled) return;
+  window.__evidTokenStoreInstalled = true;
+  var KEY = 'authToken';
+  var memory = null;
+  var getItem = Storage.prototype.getItem;
+  var setItem = Storage.prototype.setItem;
+  var removeItem = Storage.prototype.removeItem;
+
+  Storage.prototype.getItem = function (key) {
+    if (key === KEY) return memory;
+    return getItem.call(this, key);
+  };
+  Storage.prototype.setItem = function (key, value) {
+    if (key === KEY) {
+      memory = value == null ? null : String(value);
+      return;
+    }
+    return setItem.call(this, key, value);
+  };
+  Storage.prototype.removeItem = function (key) {
+    if (key === KEY) {
+      memory = null;
+      return;
+    }
+    return removeItem.call(this, key);
+  };
+
+  // Remove any copy an older build left on disk.
+  try { removeItem.call(window.localStorage, KEY); } catch (_) {}
+})();
+
 /**
  * EVID-DGC API Client
  * Centralized, secure API communication with JWT + optional wallet signing
