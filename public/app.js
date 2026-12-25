@@ -6,14 +6,21 @@
 (function authStatusNotice() {
   function run() {
     try {
-      const authParam = new URLSearchParams(window.location.search).get('auth');
       const messages = {
         required: { text: 'Please log in to access the requested page.', variant: 'info' },
         expired: { text: 'Your session has expired. Please log in again.', variant: 'warning' },
         denied: { text: 'You do not have permission to view that page.', variant: 'error' },
         disabled: { text: 'Your account has been disabled. Contact an administrator.', variant: 'error' }
       };
-      if (!authParam || !messages[authParam]) return;
+      // The bounce can pass through more than one navigation (desk -> server
+      // redirect -> landing page), so the reason is carried in sessionStorage
+      // as well: the notice must survive to the page the person actually lands
+      // on, not flash on an intermediate one.
+      const fromUrl = new URLSearchParams(window.location.search).get('auth');
+      const carried = sessionStorage.getItem('evidAuthNotice');
+      const authParam = fromUrl && messages[fromUrl] ? fromUrl : (carried && messages[carried] ? carried : null);
+      if (!authParam) return;
+      sessionStorage.removeItem('evidAuthNotice');
       const msg = messages[authParam];
       window.__evidAuthNotice = authParam;
       localStorage.removeItem('authToken');
@@ -150,6 +157,7 @@ function initializeApp() {
     const authParam = new URLSearchParams(window.location.search).get('auth');
     const sessionRejected = authParam === 'required' || authParam === 'expired' || authParam === 'disabled';
     if (savedUser && sessionRejected) {
+      try { sessionStorage.setItem('evidAuthNotice', authParam); } catch (_) {}
       localStorage.removeItem('authToken');
       localStorage.removeItem('currentUser');
       localStorage.removeItem('evidUser_' + savedUser);
@@ -184,6 +192,7 @@ function initializeApp() {
           // sending the browser round the loop again.
           const attempted = Number(sessionStorage.getItem('evidDashboardAttempt') || 0);
           if (attempted && Date.now() - attempted < 15000) {
+            try { sessionStorage.setItem('evidAuthNotice', 'required'); } catch (_) {}
             localStorage.removeItem('authToken');
             localStorage.removeItem('currentUser');
             localStorage.removeItem('evidUser_' + savedUser);
