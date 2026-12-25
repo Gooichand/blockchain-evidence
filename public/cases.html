@@ -244,7 +244,7 @@
                 body.innerHTML = `<tr><td colspan="8" class="state-box error">
                     <i data-lucide="alert-triangle"></i>
                     <p>Could not load cases: ${escapeHtml(e.message || e)}</p>
-                    <button class="btn btn-sm btn-primary" data-act="loadCases">Retry</button></td></tr>`;
+                    <button class="btn btn-sm btn-primary" onclick="loadCases()">Retry</button></td></tr>`;
                 lucide.createIcons();
             }
         }
