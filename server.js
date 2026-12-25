@@ -120,6 +120,9 @@ app.use(require('./middleware/requestId'));
 //    pages are authorized (401/403 or safe redirect) before any HTML is served.
 const { protectPage } = require('./middleware/authorization');
 app.use(protectPage);
+// HTML is served through the nonce stamper so the CSP can drop 'unsafe-inline'
+// from script-src; everything else falls through to express.static.
+app.use(require('./middleware/cspNonce').cspNonce);
 app.use(express.static(path.join(__dirname, 'public')));
 
 // 3. General rate limiter - applied to all API routes
