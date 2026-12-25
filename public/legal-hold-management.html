@@ -391,11 +391,11 @@
                             </span>
                         </div>
                         <div class="hold-actions">
-                            <button class="btn btn-sm btn-outline" onclick="viewLegalHoldDetails('${hold.id}')">
+                            <button class="btn btn-sm btn-outline" data-act="viewLegalHoldDetails" data-act-args='["${hold.id}"]'>
                                 View Details
                             </button>
                             ${hold.isActive ? `
-                                <button class="btn btn-sm btn-danger" onclick="releaseLegalHold('${hold.id}')">
+                                <button class="btn btn-sm btn-danger" data-act="releaseLegalHold" data-act-args='["${hold.id}"]'>
                                     Release Hold
                                 </button>
                             ` : ''}
@@ -450,10 +450,10 @@
                     <div class="policy-header">
                         <h3>${policy.name}</h3>
                         <div class="policy-actions">
-                            <button class="btn btn-sm btn-outline" onclick="editRetentionPolicy('${policy.id}')">
+                            <button class="btn btn-sm btn-outline" data-act="editRetentionPolicy" data-act-args='["${policy.id}"]'>
                                 Edit
                             </button>
-                            <button class="btn btn-sm btn-danger" onclick="deleteRetentionPolicy('${policy.id}')">
+                            <button class="btn btn-sm btn-danger" data-act="deleteRetentionPolicy" data-act-args='["${policy.id}"]'>
                                 Delete
                             </button>
                         </div>
@@ -515,10 +515,10 @@
                             ${item.daysUntilExpiry <= 0 ? 'EXPIRED' : `${item.daysUntilExpiry} days left`}
                         </div>
                         <div class="expiry-actions">
-                            <button class="btn btn-sm btn-outline" onclick="extendRetention('${item.id}')">
+                            <button class="btn btn-sm btn-outline" data-act="extendRetention" data-act-args='["${item.id}"]'>
                                 Extend
                             </button>
-                            <button class="btn btn-sm btn-primary" onclick="archiveEvidence('${item.id}')">
+                            <button class="btn btn-sm btn-primary" data-act="archiveEvidence" data-act-args='["${item.id}"]'>
                                 Archive
                             </button>
                         </div>
