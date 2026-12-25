@@ -1,3 +1,35 @@
+(function () {
+  if (window.__evidTokenStoreInstalled) return;
+  window.__evidTokenStoreInstalled = true;
+  var KEY = 'authToken';
+  var memory = null;
+  var getItem = Storage.prototype.getItem;
+  var setItem = Storage.prototype.setItem;
+  var removeItem = Storage.prototype.removeItem;
+
+  Storage.prototype.getItem = function (key) {
+    if (key === KEY) return memory;
+    return getItem.call(this, key);
+  };
+  Storage.prototype.setItem = function (key, value) {
+    if (key === KEY) {
+      memory = value == null ? null : String(value);
+      return;
+    }
+    return setItem.call(this, key, value);
+  };
+  Storage.prototype.removeItem = function (key) {
+    if (key === KEY) {
+      memory = null;
+      return;
+    }
+    return removeItem.call(this, key);
+  };
+
+  // Remove any copy an older build left on disk.
+  try { removeItem.call(window.localStorage, KEY); } catch (_) {}
+})();
+
 // lenis-smooth-scroll
 let lenis = null;
 
@@ -74,9 +106,11 @@ function initializeApp() {
       }
     }
     const savedUser = localStorage.getItem("currentUser");
+    // The JWT is memory-only now, so it is absent after a reload while the
+    // httpOnly cookie still authenticates. That is not a signed-out state.
     const authToken = localStorage.getItem("authToken");
-    if (savedUser && authToken) {
-      if (isTokenExpired(authToken)) {
+    if (savedUser) {
+      if (authToken && isTokenExpired(authToken)) {
         // Stale session: clear it instead of redirecting into a server bounce
         // (protected page -> /?auth=required -> back here), which looked like a glitch.
         localStorage.removeItem('authToken');
