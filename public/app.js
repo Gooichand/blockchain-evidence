@@ -1,3 +1,37 @@
+// ── Auth Status Notice ──
+// A bounced load (?auth=required, expired, denied, disabled) lands here: tell
+// the person why in the site's own alert and clean the URL. Registered before
+// anything else in this file runs, so an error further down cannot swallow it,
+// and it covers the case where the document is already parsed.
+(function authStatusNotice() {
+  function run() {
+    try {
+      const authParam = new URLSearchParams(window.location.search).get('auth');
+      const messages = {
+        required: { text: 'Please log in to access the requested page.', variant: 'info' },
+        expired: { text: 'Your session has expired. Please log in again.', variant: 'warning' },
+        denied: { text: 'You do not have permission to view that page.', variant: 'error' },
+        disabled: { text: 'Your account has been disabled. Contact an administrator.', variant: 'error' }
+      };
+      if (!authParam || !messages[authParam]) return;
+      const msg = messages[authParam];
+      window.__evidAuthNotice = authParam;
+      localStorage.removeItem('authToken');
+      localStorage.removeItem('currentUser');
+      sessionStorage.removeItem('evidDgcReturn');
+      try { window.history.replaceState({}, '', window.location.pathname); } catch (_) {}
+      setTimeout(function () {
+        if (typeof window.showAlert === 'function') window.showAlert(msg.text, msg.variant);
+      }, 300);
+    } catch (_) { /* a notice must never break the page */ }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', run);
+  } else {
+    run();
+  }
+})();
+
 (function () {
   if (window.__evidTokenStoreInstalled) return;
   window.__evidTokenStoreInstalled = true;
@@ -2108,30 +2142,4 @@ document.addEventListener("DOMContentLoaded", function () {
       ticking = false;
     });
   });
-});
-
-// ── Auth Status Notice ──
-// A bounced load (?auth=required, expired, denied, disabled) lands here: tell
-// the person why in the site's own alert and clean the URL. This runs on its
-// own listener rather than inside initializeApp, because one error earlier in
-// that function used to swallow the notice and leave a bare login form.
-document.addEventListener('DOMContentLoaded', function () {
-  try {
-    const authParam = new URLSearchParams(window.location.search).get('auth');
-    const messages = {
-      required: { text: 'Please log in to access the requested page.', variant: 'info' },
-      expired: { text: 'Your session has expired. Please log in again.', variant: 'warning' },
-      denied: { text: 'You do not have permission to view that page.', variant: 'error' },
-      disabled: { text: 'Your account has been disabled. Contact an administrator.', variant: 'error' }
-    };
-    if (!authParam || !messages[authParam]) return;
-    const msg = messages[authParam];
-    localStorage.removeItem('authToken');
-    localStorage.removeItem('currentUser');
-    sessionStorage.removeItem('evidDgcReturn');
-    try { window.history.replaceState({}, '', window.location.pathname); } catch (_) {}
-    setTimeout(function () {
-      if (typeof showAlert === 'function') showAlert(msg.text, msg.variant);
-    }, 300);
-  } catch (_) { /* a notice must never break the page */ }
 });
