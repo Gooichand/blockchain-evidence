@@ -100,6 +100,7 @@ function handlerBinder(handlers) {
 // is looked up on window and called with the element as `this`, exactly like an
 // inline handler was, so a re-render keeps working without rebinding.
 const DISPATCHER = `
+window.printPage = function () { window.print(); };
 window.removeClosest = function (selector) {
   var el = this && this.closest ? this.closest(selector) : null;
   if (el) el.remove();
