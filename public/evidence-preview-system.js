@@ -73,7 +73,7 @@ class EvidencePreviewSystem {
         const modal = document.createElement('div');
         modal.className = 'evidence-preview-modal';
         modal.innerHTML = `
-            <div class="preview-modal-overlay" onclick="evidencePreview.closePreview()"></div>
+            <div class="preview-modal-overlay" data-act="evidencePreview.closePreview"></div>
             <div class="preview-modal-container">
                 <div class="preview-modal-header">
                     <div class="preview-header-info">
@@ -111,7 +111,7 @@ class EvidencePreviewSystem {
                                 <i class="icon-download">⬇️</i>
                             </button>
                         </div>
-                        <button class="preview-close" onclick="evidencePreview.closePreview()">✕</button>
+                        <button class="preview-close" data-act="evidencePreview.closePreview">✕</button>
                     </div>
                 </div>
                 <div class="preview-modal-body">
@@ -248,7 +248,7 @@ class EvidencePreviewSystem {
                                     <div class="unsupported-icon">❓</div>
                                     <h3>Preview Not Available</h3>
                                     <p>This file format is not supported for preview.</p>
-                                    <button class="preview-btn download-btn" onclick="evidencePreview.downloadEvidence()">
+                                    <button class="preview-btn download-btn" data-act="evidencePreview.downloadEvidence">
                                         <i class="icon-download">⬇️</i> Download to View
                                     </button>
                                 </div>
@@ -316,13 +316,13 @@ class EvidencePreviewSystem {
                         <div class="info-section">
                             <h3>Actions</h3>
                             <div class="action-buttons">
-                                <button class="action-btn verify-btn" onclick="evidencePreview.verifyIntegrity()">
+                                <button class="action-btn verify-btn" data-act="evidencePreview.verifyIntegrity">
                                     🔍 Verify Integrity
                                 </button>
-                                <button class="action-btn blockchain-btn" onclick="evidencePreview.viewBlockchainProof()">
+                                <button class="action-btn blockchain-btn" data-act="evidencePreview.viewBlockchainProof">
                                     ⛓️ Blockchain Proof
                                 </button>
-                                <button class="action-btn export-btn" onclick="evidencePreview.exportMetadata()">
+                                <button class="action-btn export-btn" data-act="evidencePreview.exportMetadata">
                                     📊 Export Metadata
                                 </button>
                             </div>

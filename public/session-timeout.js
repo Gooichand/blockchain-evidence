@@ -258,11 +258,11 @@ class SessionTimeoutManager {
                     </div>
                     <p>Click "Stay Logged In" to extend your session.</p>
                     <div class="modal-actions">
-                        <button class="btn btn-primary" onclick="sessionManager.extendSession()">
+                        <button class="btn btn-primary" data-act="sessionManager.extendSession">
                             <i data-lucide="refresh-cw"></i>
                             Stay Logged In
                         </button>
-                        <button class="btn btn-outline" onclick="sessionManager.handleSessionTimeout()">
+                        <button class="btn btn-outline" data-act="sessionManager.handleSessionTimeout">
                             <i data-lucide="log-out"></i>
                             Logout Now
                         </button>
@@ -288,7 +288,7 @@ class SessionTimeoutManager {
                     <p>Your session has expired for security reasons.</p>
                     <p>You will be redirected to the login page.</p>
                     <div class="modal-actions">
-                        <button class="btn btn-primary" onclick="window.location.href='index.html'">
+                        <button class="btn btn-primary" data-act="goTo" data-act-args='["index.html"]'>
                             <i data-lucide="log-in"></i>
                             Login Again
                         </button>

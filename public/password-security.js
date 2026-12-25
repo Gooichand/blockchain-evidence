@@ -302,8 +302,8 @@ class PasswordSecurityManager {
         warning.innerHTML = `
             <div class="warning-content">
                 <i data-lucide="alert-triangle"></i>
-                <span>Your password expires in ${daysRemaining} days. <a href="#" onclick="passwordManager.showChangePasswordModal()">Change now</a></span>
-                <button onclick="this.parentElement.parentElement.remove()">&times;</button>
+                <span>Your password expires in ${daysRemaining} days. <a href="#" data-act="passwordManager.showChangePasswordModal">Change now</a></span>
+                <button data-act="removeAncestor" data-act-args='[2]'>&times;</button>
             </div>
         `;
         document.body.appendChild(warning);
@@ -327,7 +327,7 @@ class PasswordSecurityManager {
             <div class="modal-content">
                 <div class="modal-header">
                     <h2>🔐 Change Password</h2>
-                    <button class="modal-close" onclick="passwordManager.closeChangePasswordModal()">&times;</button>
+                    <button class="modal-close" data-act="passwordManager.closeChangePasswordModal">&times;</button>
                 </div>
                 <div class="modal-body">
                     <form id="change-password-form">
@@ -339,11 +339,11 @@ class PasswordSecurityManager {
                             <label for="new-password">New Password</label>
                             <div class="password-input-group">
                                 <input type="password" id="new-password" class="form-control" required>
-                                <button type="button" class="btn btn-outline btn-sm" onclick="passwordManager.generatePassword()">
+                                <button type="button" class="btn btn-outline btn-sm" data-act="passwordManager.generatePassword">
                                     <i data-lucide="refresh-cw"></i>
                                     Generate
                                 </button>
-                                <button type="button" class="btn btn-outline btn-sm" onclick="passwordManager.togglePasswordVisibility('new-password')">
+                                <button type="button" class="btn btn-outline btn-sm" data-act="passwordManager.togglePasswordVisibility" data-act-args='${actArgs("new-password")}'>
                                     <i data-lucide="eye"></i>
                                 </button>
                             </div>
@@ -360,7 +360,7 @@ class PasswordSecurityManager {
                                 <i data-lucide="save"></i>
                                 Change Password
                             </button>
-                            <button type="button" class="btn btn-outline" onclick="passwordManager.closeChangePasswordModal()">
+                            <button type="button" class="btn btn-outline" data-act="passwordManager.closeChangePasswordModal">
                                 Cancel
                             </button>
                         </div>
@@ -385,7 +385,7 @@ class PasswordSecurityManager {
                         <p>Your password has expired and must be changed for security reasons.</p>
                         <p>You cannot continue until you set a new password.</p>
                     </div>
-                    <button class="btn btn-primary" onclick="passwordManager.showChangePasswordModal(); passwordManager.closeExpiredModal();">
+                    <button class="btn btn-primary" data-act="openPasswordChangeFromExpired">
                         <i data-lucide="key"></i>
                         Change Password Now
                     </button>
@@ -678,6 +678,12 @@ const passwordManager = new PasswordSecurityManager();
 // Export for use in other modules
 if (typeof window !== 'undefined') {
     window.passwordManager = passwordManager;
+
+    // Open the change-password modal and close the expiry notice in one action.
+    window.openPasswordChangeFromExpired = function () {
+        passwordManager.showChangePasswordModal();
+        passwordManager.closeExpiredModal();
+    };
 }
 
 if (typeof module !== 'undefined' && module.exports) {

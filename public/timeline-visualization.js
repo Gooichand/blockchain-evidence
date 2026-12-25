@@ -256,7 +256,7 @@ function updateMobileTimeline(evidence) {
         const color = getTypeColor(evidenceType);
         
         return `
-            <div class="mobile-timeline-item" style="border-left: 4px solid ${color}; padding: 15px; margin: 10px 0; background: white; border-radius: 4px;" onclick="showEvidenceDetails(${item.id})">
+            <div class="mobile-timeline-item" style="border-left: 4px solid ${color}; padding: 15px; margin: 10px 0; background: white; border-radius: 4px;" data-act="showEvidenceDetails" data-act-args='${actArgs(item.id)}'>
                 <h4>${item.title}</h4>
                 <p><strong>Type:</strong> ${evidenceType}</p>
                 <p><strong>Date:</strong> ${new Date(item.timestamp).toLocaleString()}</p>
@@ -288,8 +288,8 @@ function showEvidenceDetails(evidenceId) {
             <p><strong>Status:</strong> ${evidence.status}</p>
             
             <div style="margin-top: 15px;">
-                <button onclick="downloadEvidence(${evidence.id})" class="btn btn-primary">Download</button>
-                <button onclick="verifyEvidence(${evidence.id})" class="btn btn-secondary">Verify</button>
+                <button data-act="downloadEvidence" data-act-args='${actArgs(evidence.id)}' class="btn btn-primary">Download</button>
+                <button data-act="verifyEvidence" data-act-args='${actArgs(evidence.id)}' class="btn btn-secondary">Verify</button>
             </div>
         </div>
     `;

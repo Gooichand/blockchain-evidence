@@ -82,7 +82,7 @@ class ErrorHandler {
         toast.innerHTML = `
             <i data-lucide="${icon}"></i>
             <span>${message}</span>
-            <button onclick="this.parentElement.remove()" aria-label="Close notification">
+            <button data-act="removeAncestor" data-act-args='[1]' aria-label="Close notification">
                 <i data-lucide="x"></i>
             </button>
         `;
@@ -114,7 +114,7 @@ class ErrorHandler {
         errorBoundary.innerHTML = `
             <h3>Something went wrong</h3>
             <p>An error occurred in ${componentName}. Please try refreshing the page.</p>
-            <button class="retry-button" onclick="window.location.reload()">
+            <button class="retry-button" data-act="window.location.reload">
                 Refresh Page
             </button>
             <details style="margin-top: 1rem; text-align: left;">

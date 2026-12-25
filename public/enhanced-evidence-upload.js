@@ -167,7 +167,7 @@ class EvidenceUploader {
                         <div class="file-name">${file.name}</div>
                         <div class="file-details">${this.formatFileSize(file.size)} • ${this.allowedFormats[file.type].ext}</div>
                     </div>
-                    <button type="button" class="remove-file" onclick="evidenceUploader.clearFileInput()">✕</button>
+                    <button type="button" class="remove-file" data-act="evidenceUploader.clearFileInput">✕</button>
                 </div>
             `;
         }
@@ -299,7 +299,7 @@ class EvidenceUploader {
             <div class="toast-content">
                 <span class="toast-icon">${type === 'error' ? '❌' : type === 'success' ? '✅' : 'ℹ️'}</span>
                 <span class="toast-message">${message}</span>
-                <button class="toast-close" onclick="this.parentElement.parentElement.remove()">✕</button>
+                <button class="toast-close" data-act="removeAncestor" data-act-args='[2]'>✕</button>
             </div>
         `;
 
@@ -333,4 +333,5 @@ class EvidenceUploader {
 let evidenceUploader;
 document.addEventListener('DOMContentLoaded', () => {
     evidenceUploader = new EvidenceUploader();
+    window.evidenceUploader = evidenceUploader;
 });

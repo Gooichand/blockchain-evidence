@@ -447,6 +447,31 @@
     <script>
         let currentUser = null;
 
+        // Argument list for a delegated action (see middleware/cspNonce.js).
+        function actArgs() {
+            return JSON.stringify([].slice.call(arguments)).replace(/'/g, '\\u0027');
+        }
+
+        // Close the modal the clicked control sits in, then open a case.
+        function closeAndViewCase(caseId, el) {
+            var modal = el && el.closest ? el.closest('.modal') : null;
+            if (modal) modal.remove();
+            viewCaseDetails(caseId);
+        }
+
+        // Drop one file from the upload queue and repaint it.
+        function removeQueueItem(index) {
+            evQueue.splice(index, 1);
+            renderUploadQueue();
+        }
+
+        // Close the case modal and open the add-evidence modal for that case.
+        function addEvidenceFromModal(caseId, el) {
+            var modal = el && el.closest ? el.closest('.modal') : null;
+            if (modal) modal.remove();
+            addEvidence(caseId);
+        }
+
         document.addEventListener('DOMContentLoaded', function () {
             lucide.createIcons();
             initializeDashboard();
@@ -591,8 +616,8 @@
                                 <p><strong>Case Number:</strong> ${escapeHtml(c.case_number || ('CASE-' + c.id))}</p>
                                 <p><strong>Date:</strong> ${new Date(c.created_date || c.created_at || Date.now()).toLocaleDateString()}</p>
                                 <div class="case-actions" style="margin-top: 15px;">
-                                    <button class="btn btn-sm btn-primary" onclick="viewCaseDetails('${c.id}')">View Details</button>
-                                    <button class="btn btn-sm btn-outline" onclick="addEvidence('${c.id}')">Add Evidence</button>
+                                    <button class="btn btn-sm btn-primary" data-act="viewCaseDetails" data-act-args='${actArgs(c.id)}'>View Details</button>
+                                    <button class="btn btn-sm btn-outline" data-act="addEvidence" data-act-args='${actArgs(c.id)}'>Add Evidence</button>
                                 </div>
                             </div>
                         `).join('');
@@ -667,7 +692,7 @@
                                 Detected: ${new Date(a.detected_at).toLocaleString()} (${escapeHtml(a.check_source || 'scan')})
                             </div>
                         </div>
-                        <button class="btn btn-sm btn-outline" onclick="acknowledgeIntegrityAlert(${a.id})">Acknowledge</button>
+                        <button class="btn btn-sm btn-outline" data-act="acknowledgeIntegrityAlert" data-act-args='${actArgs(a.id)}'>Acknowledge</button>
                     </div>
                 </div>
             `).join('');
@@ -744,7 +769,7 @@
                     <div class="modal-content">
                         <div class="modal-header">
                             <h3><i data-lucide="folder" style="width:15px;height:15px;vertical-align:-2px"></i> Case Details - ${escapeHtml(caseData.case_number || caseData.id)}</h3>
-                            <button class="modal-close" onclick="this.closest('.modal').remove()">
+                            <button class="modal-close" data-act="removeClosest" data-act-args='[".modal"]'>
                                 <i data-lucide="x"></i>
                             </button>
                         </div>
@@ -767,9 +792,9 @@
                             <div id="caseWorkspace"><div class="no-data">Loading evidence, custody and notes...</div></div>
                         </div>
                         <div class="modal-actions">
-                            <button onclick="downloadCaseReport('${caseData.id}')" class="btn btn-outline">Report (PDF)</button>
-                            <button onclick="addEvidence('${caseData.id}')" class="btn btn-primary">Add Evidence</button>
-                            <button onclick="this.closest('.modal').remove()" class="btn btn-outline">Close</button>
+                            <button data-act="downloadCaseReport" data-act-args='${actArgs(caseData.id)}' class="btn btn-outline">Report (PDF)</button>
+                            <button data-act="addEvidence" data-act-args='${actArgs(caseData.id)}' class="btn btn-primary">Add Evidence</button>
+                            <button data-act="removeClosest" data-act-args='[".modal"]' class="btn btn-outline">Close</button>
                         </div>
                     </div>
                 `;
@@ -796,7 +821,7 @@
                         <strong>Case actions</strong>
                         <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;">
                             ${transitions.map(t => `
-                                <button class="btn btn-sm btn-outline" onclick="changeCaseStatus('${caseId}', '${t.to_status.status_code}', '${escapeHtml(t.transition_name || t.to_status.status_name)}')">
+                                <button class="btn btn-sm btn-outline" data-act="changeCaseStatus" data-act-args='${actArgs(caseId, t.to_status.status_code, t.transition_name || t.to_status.status_name)}'>
                                     ${escapeHtml(t.transition_name || t.to_status.status_name)}
                                 </button>`).join('')}
                         </div>
@@ -814,7 +839,7 @@
                 <div class="modal-content" style="max-width:440px;">
                     <div class="modal-header">
                         <h3>${escapeHtml(label)}</h3>
-                        <button class="modal-close" onclick="this.closest('.modal').remove()"><i data-lucide="x"></i></button>
+                        <button class="modal-close" data-act="removeClosest" data-act-args='[".modal"]'><i data-lucide="x"></i></button>
                     </div>
                     <div class="modal-body">
                         <div class="form-group">
@@ -824,7 +849,7 @@
                     </div>
                     <div class="modal-actions">
                         <button class="btn btn-primary" id="statusConfirm">Confirm</button>
-                        <button class="btn btn-outline" onclick="this.closest('.modal').remove()">Cancel</button>
+                        <button class="btn btn-outline" data-act="removeClosest" data-act-args='[".modal"]'>Cancel</button>
                     </div>
                 </div>`;
             document.body.appendChild(modal);
@@ -853,7 +878,7 @@
                 <div class="modal-content">
                     <div class="modal-header">
                         <h3><i data-lucide="upload" style="width:15px;height:15px;vertical-align:-2px"></i> Add Evidence to ${caseId}</h3>
-                        <button class="modal-close" onclick="this.closest('.modal').remove()">
+                        <button class="modal-close" data-act="removeClosest" data-act-args='[".modal"]'>
                             <i data-lucide="x"></i>
                         </button>
                     </div>
@@ -915,10 +940,10 @@
                         </form>
                     </div>
                     <div class="modal-actions">
-                        <button id="evSubmitBtn" onclick="submitEvidence('${caseId}')" class="btn btn-primary">
+                        <button id="evSubmitBtn" data-act="submitEvidence" data-act-args='${actArgs(caseId)}' class="btn btn-primary">
                             <i data-lucide="upload"></i> Upload Evidence
                         </button>
-                        <button onclick="this.closest('.modal').remove()" class="btn btn-outline">Cancel</button>
+                        <button data-act="removeClosest" data-act-args='[".modal"]' class="btn btn-outline">Cancel</button>
                     </div>
                 </div>
             `;
@@ -935,7 +960,7 @@
                 <div class="modal-content" style="max-width:860px;">
                     <div class="modal-header">
                         <h3>\uD83D\uDC41 ${escapeHtml(name || 'Evidence #' + id)}</h3>
-                        <button class="modal-close" onclick="closePreviewModal(this)"><i data-lucide="x"></i></button>
+                        <button class="modal-close" data-act="closePreviewModal" data-act-args='${actArgs("@self")}'><i data-lucide="x"></i></button>
                     </div>
                     <div class="modal-body" id="previewBody" style="text-align:center; min-height:120px;">
                         <p style="color:#666;">Loading preview...</p>
@@ -951,7 +976,7 @@
                 if (!r.ok) {
                     const j = await r.json().catch(() => ({}));
                     body.innerHTML = `<p style="color:#b91c1c;">${escapeHtml(j.error || ('Preview failed (HTTP ' + r.status + ')'))}</p>
-                        <p><button class="btn btn-outline" onclick="downloadEvidenceFile(${id})">Download instead</button></p>`;
+                        <p><button class="btn btn-outline" data-act="downloadEvidenceFile" data-act-args='${actArgs(id)}'>Download instead</button></p>`;
                     return;
                 }
                 const integrity = r.headers.get('X-Integrity-Verified');
@@ -1142,9 +1167,9 @@
                         <div class="evq-status ${it.stateCls || ''}">${escapeHtml(it.status)}</div>
                     </div>
                     <div class="evq-bar"><div class="evq-bar-fill" style="width:${it.progress || 0}%"></div></div>
-                    ${it.needsConfirm ? `<button class="evq-confirm" onclick="confirmDangerousUpload(${i}, window.__evCaseId)">Upload anyway - I confirm this is evidence</button>` : ''}
-                    ${it.done && it.stateCls === 'err' && !it.needsConfirm ? `<button class="evq-confirm" onclick="retryQueueItem(${i})">Retry - already-sent chunks are kept</button>` : ''}
-                    ${it.done ? '' : `<button class="evq-remove" onclick="evQueue.splice(${i},1); renderUploadQueue();" title="Remove">&times;</button>`}
+                    ${it.needsConfirm ? `<button class="evq-confirm" data-act="confirmDangerousUpload" data-act-args='${actArgs(i, window.__evCaseId)}'>Upload anyway - I confirm this is evidence</button>` : ''}
+                    ${it.done && it.stateCls === 'err' && !it.needsConfirm ? `<button class="evq-confirm" data-act="retryQueueItem" data-act-args='${actArgs(i)}'>Retry - already-sent chunks are kept</button>` : ''}
+                    ${it.done ? '' : `<button class="evq-remove" data-act="removeQueueItem" data-act-args='${actArgs(i)}' title="Remove">&times;</button>`}
                 </div>`).join('');
         }
 
@@ -1404,14 +1429,14 @@
                 ? current.map(t => `
                     <span class="ev-tag-chip" style="background:${escapeHtml(t.color)}22; color:${escapeHtml(t.color)}; border:1px solid ${escapeHtml(t.color)}55;">
                         ${escapeHtml(t.name)}
-                        <button class="ev-tag-x" onclick="removeTagFromEvidence(${t.id})" title="Remove tag">&times;</button>
+                        <button class="ev-tag-x" data-act="removeTagFromEvidence" data-act-args='${actArgs(t.id)}' title="Remove tag">&times;</button>
                     </span>`).join('')
                 : '<small style="color:#6b7280;">No tags yet.</small>';
 
             const available = all.filter(t => !currentIds.has(t.id));
             document.getElementById('tagModalAvailable').innerHTML = available.length
                 ? available.map(t => `
-                    <button class="ev-tag-chip ev-tag-add" style="background:${escapeHtml(t.color)}11; color:${escapeHtml(t.color)}; border:1px dashed ${escapeHtml(t.color)}88;" onclick="addTagToEvidence(${t.id})" title="${escapeHtml(t.category || 'general')} - used ${t.usage_count || 0}x">
+                    <button class="ev-tag-chip ev-tag-add" style="background:${escapeHtml(t.color)}11; color:${escapeHtml(t.color)}; border:1px dashed ${escapeHtml(t.color)}88;" data-act="addTagToEvidence" data-act-args='${actArgs(t.id)}' title="${escapeHtml(t.category || 'general')} - used ${t.usage_count || 0}x">
                         + ${escapeHtml(t.name)}
                     </button>`).join('')
                 : '<small style="color:#6b7280;">Every existing tag is already applied. Create a new one below.</small>';
@@ -1556,18 +1581,18 @@
                         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
                             <small style="color:#6b7280;">Read by ${escapeHtml(d.provider || 'Azure Document Intelligence')} (${escapeHtml(d.model || 'prebuilt-read')}) - ${Number(d.page_count || 0)} page(s), ${Number(d.char_count || 0).toLocaleString()} characters</small>
                             <span>
-                                <button class="btn btn-sm btn-outline" onclick="copyDocumentText(${evId})">Copy text</button>
-                                <button class="btn btn-sm btn-outline" onclick="extractDocumentText(${evId})">Read again</button>
+                                <button class="btn btn-sm btn-outline" data-act="copyDocumentText" data-act-args='${actArgs(evId)}'>Copy text</button>
+                                <button class="btn btn-sm btn-outline" data-act="extractDocumentText" data-act-args='${actArgs(evId)}'>Read again</button>
                             </span>
                         </div>
                         <pre id="doctext-body-${evId}" style="white-space:pre-wrap;word-break:break-word;max-height:340px;overflow:auto;background:#fff7f7;border:1px solid rgba(211,47,47,.18);border-radius:8px;padding:10px;font-size:12px;line-height:1.5;margin:0;">${escapeHtml(d.text || '')}</pre>
                         ${d.truncated ? '<small style="color:#b45309;">Showing the first 200,000 characters.</small>' : ''}`;
                 } else if (d.status === 'failed') {
                     panel.innerHTML = `<div style="border:1px solid rgba(185,28,28,.3);background:#fff1f1;border-radius:8px;padding:10px;font-size:12px;color:#b91c1c;">Could not read this file: ${escapeHtml(d.error || 'unknown error')}
-                        <div style="margin-top:8px;"><button class="btn btn-sm btn-outline" onclick="extractDocumentText(${evId})">Try again</button></div></div>`;
+                        <div style="margin-top:8px;"><button class="btn btn-sm btn-outline" data-act="extractDocumentText" data-act-args='${actArgs(evId)}'>Try again</button></div></div>`;
                 } else {
                     panel.innerHTML = `<div style="border:1px solid #e5e7eb;border-radius:8px;padding:10px;font-size:12px;color:#6b7280;">No text read from this file yet${d.configured === false ? ' (Document Intelligence is not configured on this server)' : ''}.
-                        <div style="margin-top:8px;"><button class="btn btn-sm btn-outline" onclick="extractDocumentText(${evId})">Read this document</button></div></div>`;
+                        <div style="margin-top:8px;"><button class="btn btn-sm btn-outline" data-act="extractDocumentText" data-act-args='${actArgs(evId)}'>Read this document</button></div></div>`;
                 }
             } catch (e) {
                 panel.innerHTML = '<small style="color:#b91c1c;">Could not load the text: ' + escapeHtml(e.message || String(e)) + '</small>';
@@ -1658,21 +1683,21 @@
                                 <strong>#${ev.id} ${escapeHtml(ev.title || ev.name || 'Untitled')}</strong> ${exhibitBadge} ${badge}<br>
                                 ${tagChips ? `<div style="margin:4px 0;">${tagChips}</div>` : ''}
                                 <small style="color:#6b7280;">SHA-256: ${escapeHtml((ev.hash || '').slice(0, 24))}${ev.hash ? '...' : ''}
-                                <button class="btn btn-sm btn-outline" style="padding:2px 6px;" onclick="navigator.clipboard && navigator.clipboard.writeText('${ev.hash || ''}')">Copy</button></small>
+                                <button class="btn btn-sm btn-outline" style="padding:2px 6px;" data-act="copyText" data-act-args='${actArgs(ev.hash || "")}'>Copy</button></small>
                                 ${ev.forensic_metadata && Object.keys(ev.forensic_metadata).length ? '<br><small style="color:#6b7280;">' + ['sourceDevice','deviceMakeModel','deviceSerial','collectedBy','acquisitionMethod'].filter(k => ev.forensic_metadata[k]).map(k => escapeHtml(ev.forensic_metadata[k])).join(' - ') + '</small>' : ''}
                                 ${renderExtractedMeta(ev)}${renderDocumentText(ev)}
                                 ${custodians[ev.id] ? '<br><small style="color:#6b7280;">Custodian: ' + escapeHtml(custodians[ev.id].custodian_name || custodians[ev.id].custodian || 'unknown') + (custodians[ev.id].via === 'transfer' ? ' (received by transfer)' : '') + '</small>' : ''}
                             </div>
                             <div>
-                                <button class="btn btn-sm btn-primary" onclick="previewEvidence(${ev.id}, decodeURIComponent('${encodeURIComponent(ev.title || ev.name || '')}'), '${escapeHtml(ev.file_type || '')}')">Preview</button>
-                                <button class="btn btn-sm btn-outline" onclick="downloadEvidenceFile(${ev.id})">Download</button>
-                                <button class="btn btn-sm btn-outline" onclick="downloadEvidenceReport(${ev.id})">Report</button>
-                                <button class="btn btn-sm btn-outline" onclick="toggleCustody(${ev.id})">Custody</button>
-                                <button class="btn btn-sm btn-outline" onclick="verifyEvidenceNow(${ev.id}, this)">Verify integrity</button>
-                                <button class="btn btn-sm btn-outline" onclick="openAnalysisRequest(${ev.id}, decodeURIComponent('${encodeURIComponent(ev.title || ev.name || '')}'))">Request analysis</button>
-                                <button class="btn btn-sm btn-outline" onclick="openTagModal(${ev.id})">Tags</button>
-                                <button class="btn btn-sm btn-outline" onclick="toggleDocumentText(${ev.id})">Document text</button>
-                                <button class="btn btn-sm btn-outline" onclick="openTransferModal(${ev.id}, decodeURIComponent('${encodeURIComponent(ev.title || ev.name || '')}'))">Transfer</button>
+                                <button class="btn btn-sm btn-primary" data-act="previewEvidence" data-act-args='${actArgs(ev.id, ev.title || ev.name || "", ev.file_type || "")}'>Preview</button>
+                                <button class="btn btn-sm btn-outline" data-act="downloadEvidenceFile" data-act-args='${actArgs(ev.id)}'>Download</button>
+                                <button class="btn btn-sm btn-outline" data-act="downloadEvidenceReport" data-act-args='${actArgs(ev.id)}'>Report</button>
+                                <button class="btn btn-sm btn-outline" data-act="toggleCustody" data-act-args='${actArgs(ev.id)}'>Custody</button>
+                                <button class="btn btn-sm btn-outline" data-act="verifyEvidenceNow" data-act-args='${actArgs(ev.id, "@self")}'>Verify integrity</button>
+                                <button class="btn btn-sm btn-outline" data-act="openAnalysisRequest" data-act-args='${actArgs(ev.id, ev.title || ev.name || "")}'>Request analysis</button>
+                                <button class="btn btn-sm btn-outline" data-act="openTagModal" data-act-args='${actArgs(ev.id)}'>Tags</button>
+                                <button class="btn btn-sm btn-outline" data-act="toggleDocumentText" data-act-args='${actArgs(ev.id)}'>Document text</button>
+                                <button class="btn btn-sm btn-outline" data-act="openTransferModal" data-act-args='${actArgs(ev.id, ev.title || ev.name || "")}'>Transfer</button>
                             </div>
                         </div>
                         <div id="custody-${ev.id}" style="display:none; margin-top:10px;"></div>
@@ -1704,7 +1729,7 @@
                         <div style="padding:6px 0;border-bottom:1px solid #f3f4f6;display:flex;justify-content:space-between;align-items:center;gap:8px;">
                             <div><strong>${escapeHtml(m.name || m.user)}</strong>
                                 <span style="color:#6b7280;font-size:12px;"> - ${escapeHtml(String(m.case_role || '').replace(/_/g, ' '))}${m.system_role ? ' (' + escapeHtml(m.system_role.replace(/_/g, ' ')) + ')' : ''}</span></div>
-                            ${team.can_manage ? `<button class="btn btn-sm btn-outline" onclick="removeTeamMember(${caseId}, '${escapeHtml(m.user)}')">Remove</button>` : ''}
+                            ${team.can_manage ? `<button class="btn btn-sm btn-outline" data-act="removeTeamMember" data-act-args='${actArgs(caseId, m.user)}'>Remove</button>` : ''}
                         </div>`).join('')}
                 </div>
                 ${team.can_manage ? `
@@ -1716,7 +1741,7 @@
                         <option value="analyst">analyst</option>
                         <option value="viewer">viewer</option>
                     </select>
-                    <button class="btn btn-primary btn-sm" onclick="addTeamMember(${caseId})">Add to team</button>
+                    <button class="btn btn-primary btn-sm" data-act="addTeamMember" data-act-args='${actArgs(caseId)}'>Add to team</button>
                 </div>` : ''}`;
 
             const phaseIcons = { identify: 'search', collect: 'download', acquire: 'hard-drive', preserve: 'lock' };
@@ -1729,10 +1754,10 @@
                         ${checklist.items.filter(i => i.phase === p).map(i => `
                             <div style="padding:5px 0 5px 8px;border-bottom:1px solid #f9fafb;">
                                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;">
-                                    <input type="checkbox" ${i.done ? 'checked' : ''} onchange="toggleChecklistItem(${caseId}, '${i.key}', this.checked)">
+                                    <input type="checkbox" ${i.done ? 'checked' : ''} data-act-change="toggleChecklistItem" data-act-args='${actArgs(caseId, i.key, "@checked")}'>
                                     <span style="${i.done ? 'text-decoration:line-through;color:#9ca3af;' : ''}">${escapeHtml(i.label)}</span>
                                 </label>
-                                ${i.valueLabel ? `<input type="text" class="form-control" style="margin:4px 0 2px 24px;font-size:12px;padding:4px 8px;max-width:420px;" placeholder="${escapeHtml(i.valueLabel)}" value="${escapeHtml(i.value || '')}" onchange="saveChecklistValue(${caseId}, '${i.key}', this.value)">` : ''}
+                                ${i.valueLabel ? `<input type="text" class="form-control" style="margin:4px 0 2px 24px;font-size:12px;padding:4px 8px;max-width:420px;" placeholder="${escapeHtml(i.valueLabel)}" value="${escapeHtml(i.value || '')}" data-act-change="saveChecklistValue" data-act-args='${actArgs(caseId, i.key, "@value")}'>` : ''}
                                 ${i.done && i.done_by ? `<small style="color:#9ca3af;margin-left:24px;">done by ${escapeHtml(i.done_by)}${i.done_at ? ' - ' + new Date(i.done_at).toLocaleString() : ''}</small>` : ''}
                             </div>`).join('')}
                     </div>`).join('')}
@@ -1749,7 +1774,7 @@
                 </div>
                 <div style="display:flex; gap:8px; margin-top:8px;">
                     <input type="text" id="newCaseComment" class="form-control" placeholder="Comment - mention a teammate with @Their Name or @user_58" style="flex:1;">
-                    <button class="btn btn-primary btn-sm" onclick="addCaseComment(${caseId})">Comment</button>
+                    <button class="btn btn-primary btn-sm" data-act="addCaseComment" data-act-args='${actArgs(caseId)}'>Comment</button>
                 </div>`;
 
             root.innerHTML = `
@@ -1759,7 +1784,7 @@
                 <div id="caseNotesList">${notesHtml}</div>
                 <div style="display:flex; gap:8px; margin-top:8px;">
                     <input type="text" id="newCaseNote" class="form-control" placeholder="Add a timestamped note to this case" style="flex:1;">
-                    <button class="btn btn-primary btn-sm" onclick="addCaseNote(${caseId})">Add note</button>
+                    <button class="btn btn-primary btn-sm" data-act="addCaseNote" data-act-args='${actArgs(caseId)}'>Add note</button>
                 </div>
                 ${reqHtml}
                 ${checklistHtml}
@@ -1834,7 +1859,7 @@
                 <div class="modal-content">
                     <div class="modal-header">
                         <h3><i data-lucide="microscope" style="width:15px;height:15px;vertical-align:-2px"></i> Request forensic analysis - evidence #${evidenceId}</h3>
-                        <button class="modal-close" onclick="this.closest('.modal').remove()"><i data-lucide="x"></i></button>
+                        <button class="modal-close" data-act="removeClosest" data-act-args='[".modal"]'><i data-lucide="x"></i></button>
                     </div>
                     <div class="modal-body">
                         <p><strong>${escapeHtml(title)}</strong></p>
@@ -1858,8 +1883,8 @@
                         <textarea id="analysisNotes" class="form-control" rows="3" placeholder="What should the analyst look for?"></textarea>
                     </div>
                     <div class="modal-actions">
-                        <button class="btn btn-primary" onclick="submitAnalysisRequest(${evidenceId}, this)">Send request</button>
-                        <button class="btn btn-outline" onclick="this.closest('.modal').remove()">Cancel</button>
+                        <button class="btn btn-primary" data-act="submitAnalysisRequest" data-act-args='${actArgs(evidenceId, "@self")}'>Send request</button>
+                        <button class="btn btn-outline" data-act="removeClosest" data-act-args='[".modal"]'>Cancel</button>
                     </div>
                 </div>`;
             document.body.appendChild(modal);
@@ -1906,7 +1931,7 @@
             toast.innerHTML = `
                 <div class="toast-content">
                     <span class="toast-message"></span>
-                    <button onclick="this.parentElement.parentElement.remove()" class="toast-close">
+                    <button data-act="removeAncestor" data-act-args='[2]' class="toast-close">
                         <i data-lucide="x"></i>
                     </button>
                 </div>
@@ -1946,7 +1971,7 @@
                 <div class="modal-content" style="max-width:520px;">
                     <div class="modal-header">
                         <h3><i data-lucide="folder" style="width:15px;height:15px;vertical-align:-2px"></i> New Case</h3>
-                        <button class="modal-close" onclick="this.closest('.modal').remove()"><i data-lucide="x"></i></button>
+                        <button class="modal-close" data-act="removeClosest" data-act-args='[".modal"]'><i data-lucide="x"></i></button>
                     </div>
                     <div class="modal-body">
                         <div class="form-group">
@@ -1987,7 +2012,7 @@
                     </div>
                     <div class="modal-actions">
                         <button class="btn btn-primary" id="newCaseSubmit">Create Case</button>
-                        <button class="btn btn-outline" onclick="this.closest('.modal').remove()">Cancel</button>
+                        <button class="btn btn-outline" data-act="removeClosest" data-act-args='[".modal"]'>Cancel</button>
                     </div>
                 </div>`;
             document.body.appendChild(modal);
@@ -2043,13 +2068,13 @@
                 <div class="modal-content">
                     <div class="modal-header">
                         <h3><i data-lucide="upload" style="width:15px;height:15px;vertical-align:-2px"></i> Upload Evidence - Select Case</h3>
-                        <button class="modal-close" onclick="this.closest('.modal').remove()"><i data-lucide="x"></i></button>
+                        <button class="modal-close" data-act="removeClosest" data-act-args='[".modal"]'><i data-lucide="x"></i></button>
                     </div>
                     <div class="modal-body">
                         <p style="margin-bottom:12px; color:#666;">Choose the case this evidence belongs to:</p>
                         <div style="display:flex; flex-direction:column; gap:8px; max-height:340px; overflow-y:auto;">
                             ${cases.map(c => `
-                                <button class="btn btn-outline" style="text-align:left;" onclick="this.closest('.modal').remove(); addEvidence('${c.id}')">
+                                <button class="btn btn-outline" style="text-align:left;" data-act="addEvidenceFromModal" data-act-args='${actArgs(c.id, "@self")}'>
                                     <strong>${escapeHtml(c.case_number || ('CASE-' + c.id))}</strong> · ${escapeHtml(c.title || 'Untitled')}
                                 </button>`).join('')}
                         </div>
@@ -2069,7 +2094,7 @@
                 <div class="modal-content" style="max-width:640px;">
                     <div class="modal-header">
                         <h3>\uD83D\uDD0D Global Search</h3>
-                        <button class="modal-close" onclick="this.closest('.modal').remove()"><i data-lucide="x"></i></button>
+                        <button class="modal-close" data-act="removeClosest" data-act-args='[".modal"]'><i data-lucide="x"></i></button>
                     </div>
                     <div class="modal-body">
                         <div class="form-group" style="display:flex;gap:8px;">
@@ -2084,7 +2109,6 @@
             const input = modal.querySelector('#caseSearchInput');
             const resultsBox = modal.querySelector('#caseSearchResults');
             input.focus();
-            const closeAnd = (fn) => `this.closest('.modal').remove(); ${fn}`;
             const runSearch = async () => {
                 const term = input.value.trim();
                 if (!term) return;
@@ -2103,14 +2127,14 @@
                     }
                     if (cases.length) {
                         html += `<h4 style="margin:10px 0 6px;">Cases (${cases.length})</h4>` + cases.map(c => `
-                            <button class="btn btn-outline" style="display:block;width:100%;text-align:left;margin-bottom:8px;" onclick="${closeAnd(`viewCaseDetails('${c.id}')`)}">
+                            <button class="btn btn-outline" style="display:block;width:100%;text-align:left;margin-bottom:8px;" data-act="closeAndViewCase" data-act-args='${actArgs(c.id, "@self")}'>
                                 <strong>${escapeHtml(c.case_number || ('CASE-' + c.id))}</strong> - ${escapeHtml(c.title || 'Untitled')}
                                 <span style="color:#6b7280;font-size:12px;"> ${escapeHtml(c.case_type || '')} ${escapeHtml(c.jurisdiction || '')}</span>
                             </button>`).join('');
                     }
                     if (evidence.length) {
                         html += `<h4 style="margin:10px 0 6px;">Evidence (${evidence.length})</h4>` + evidence.map(ev => `
-                            <button class="btn btn-outline" style="display:block;width:100%;text-align:left;margin-bottom:8px;" onclick="${closeAnd(`viewCaseDetails('${ev.case_id}')`)}">
+                            <button class="btn btn-outline" style="display:block;width:100%;text-align:left;margin-bottom:8px;" data-act="closeAndViewCase" data-act-args='${actArgs(ev.case_id, "@self")}'>
                                 ${ev.exhibit_id ? `<span class="exhibit-badge">${escapeHtml(ev.exhibit_id)}</span> ` : ''}<strong>#${ev.id} ${escapeHtml(ev.title || 'Untitled')}</strong>
                                 <span style="color:#6b7280;font-size:12px;"> ${escapeHtml(ev.file_name || '')}${ev.matched_via === 'tag' ? ' - matched by tag' : ''}</span><br>
                                 <small style="color:#9ca3af;">SHA-256: ${escapeHtml((ev.hash || '').slice(0, 20))}...</small>
@@ -2118,7 +2142,7 @@
                     }
                     if (notes.length) {
                         html += `<h4 style="margin:10px 0 6px;">Notes (${notes.length})</h4>` + notes.map(n => `
-                            <button class="btn btn-outline" style="display:block;width:100%;text-align:left;margin-bottom:8px;" onclick="${closeAnd(`viewCaseDetails('${n.case_id}')`)}">
+                            <button class="btn btn-outline" style="display:block;width:100%;text-align:left;margin-bottom:8px;" data-act="closeAndViewCase" data-act-args='${actArgs(n.case_id, "@self")}'>
                                 ${escapeHtml((n.content || '').slice(0, 120))}${(n.content || '').length > 120 ? '...' : ''}<br>
                                 <small style="color:#6b7280;">${escapeHtml(n.author_name || 'unknown')} - ${new Date(n.created_at).toLocaleString()}${n.evidence_id ? ' - on evidence #' + n.evidence_id : ''}</small>
                             </button>`).join('');
@@ -2198,7 +2222,7 @@
                 <div class="modal-content" style="max-width:520px;">
                     <div class="modal-header">
                         <h3><i data-lucide="repeat" style="width:15px;height:15px;vertical-align:-2px"></i> Transfer evidence #${evidenceId}</h3>
-                        <button class="modal-close" onclick="this.closest('.modal').remove()"><i data-lucide="x"></i></button>
+                        <button class="modal-close" data-act="removeClosest" data-act-args='[".modal"]'><i data-lucide="x"></i></button>
                     </div>
                     <div class="modal-body">
                         <p style="color:#666;font-size:13px;margin-bottom:12px;">${escapeHtml(title || '')} - the recipient must accept before custody moves. Both sides are recorded in the hash-chained custody log.</p>
@@ -2247,7 +2271,7 @@
                 <div class="modal-content" style="max-width:640px;">
                     <div class="modal-header">
                         <h3><i data-lucide="repeat" style="width:15px;height:15px;vertical-align:-2px"></i> Evidence Transfers</h3>
-                        <button class="modal-close" onclick="this.closest('.modal').remove()"><i data-lucide="x"></i></button>
+                        <button class="modal-close" data-act="removeClosest" data-act-args='[".modal"]'><i data-lucide="x"></i></button>
                     </div>
                     <div class="modal-body" id="transfersBody"><div class="no-data">Loading transfers...</div></div>
                 </div>`;
@@ -2307,14 +2331,14 @@
                     <div class="modal-content">
                         <div class="modal-header">
                             <h3>Generate case report (PDF)</h3>
-                            <button class="modal-close" onclick="this.closest('.modal').remove()"><i data-lucide="x"></i></button>
+                            <button class="modal-close" data-act="removeClosest" data-act-args='[".modal"]'><i data-lucide="x"></i></button>
                         </div>
                         <div class="modal-body">
                             <p style="color:#666;margin-bottom:12px;">Signed PDF with case details, evidence hashes, blockchain links, custody timeline, notes and a verifiable report hash.</p>
                             ${cases.map(c => `
                                 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border:1px solid #eee;border-radius:8px;margin-bottom:8px;">
                                     <div><strong>${escapeHtml(c.title || 'Untitled')}</strong><br><small style="color:#888;">${escapeHtml(c.case_number || ('Case #' + c.id))}</small></div>
-                                    <button class="btn btn-sm btn-primary" onclick="downloadCaseReport('${c.id}')">Download PDF</button>
+                                    <button class="btn btn-sm btn-primary" data-act="downloadCaseReport" data-act-args='${actArgs(c.id)}'>Download PDF</button>
                                 </div>`).join('')}
                         </div>
                     </div>`;

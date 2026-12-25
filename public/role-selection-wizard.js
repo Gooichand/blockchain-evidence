@@ -101,11 +101,11 @@ class RoleSelectionWizard {
                 </div>
                 
                 <div class="wizard-footer">
-                    <button class="btn btn-outline" onclick="roleWizard.skip()">
+                    <button class="btn btn-outline" data-act="roleWizard.skip">
                         <i data-lucide="skip-forward"></i>
                         Skip & Use Default
                     </button>
-                    <button class="btn btn-primary" id="proceedBtn" onclick="roleWizard.proceed()" disabled>
+                    <button class="btn btn-primary" id="proceedBtn" data-act="roleWizard.proceed" disabled>
                         <i data-lucide="arrow-right"></i>
                         Proceed to Dashboard
                     </button>
@@ -124,7 +124,7 @@ class RoleSelectionWizard {
 
     renderRoleCard(role) {
         return `
-            <div class="role-card" data-role="${role.id}" onclick="roleWizard.selectRole('${role.id}')">
+            <div class="role-card" data-role="${role.id}" data-act="roleWizard.selectRole" data-act-args='${actArgs(role.id)}'>
                 <div class="role-icon">
                     <i data-lucide="${role.icon}"></i>
                 </div>
@@ -295,7 +295,7 @@ class RoleSelectionWizard {
             <div class="error-content">
                 <i data-lucide="alert-circle"></i>
                 <span>${message}</span>
-                <button onclick="this.parentElement.parentElement.remove()">
+                <button data-act="removeAncestor" data-act-args='[2]'>
                     <i data-lucide="x"></i>
                 </button>
             </div>

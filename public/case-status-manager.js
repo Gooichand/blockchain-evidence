@@ -261,7 +261,7 @@ class CaseStatusManager {
             <div class="modal-content">
                 <div class="modal-header">
                     <h3>Change Case Status</h3>
-                    <button class="modal-close" onclick="this.closest('.modal').remove()">
+                    <button class="modal-close" data-act="removeClosest" data-act-args='[".modal"]'>
                         <i data-lucide="x"></i>
                     </button>
                 </div>
@@ -288,7 +288,7 @@ class CaseStatusManager {
                                 <i data-lucide="check"></i>
                                 Update Status
                             </button>
-                            <button type="button" class="btn btn-outline" onclick="this.closest('.modal').remove()">
+                            <button type="button" class="btn btn-outline" data-act="removeClosest" data-act-args='[".modal"]'>
                                 Cancel
                             </button>
                         </div>
@@ -347,7 +347,7 @@ class CaseStatusManager {
             <div class="modal-content">
                 <div class="modal-header">
                     <h3>Assign Case</h3>
-                    <button class="modal-close" onclick="this.closest('.modal').remove()">
+                    <button class="modal-close" data-act="removeClosest" data-act-args='[".modal"]'>
                         <i data-lucide="x"></i>
                     </button>
                 </div>
@@ -385,7 +385,7 @@ class CaseStatusManager {
                                 <i data-lucide="user-plus"></i>
                                 Assign Case
                             </button>
-                            <button type="button" class="btn btn-outline" onclick="this.closest('.modal').remove()">
+                            <button type="button" class="btn btn-outline" data-act="removeClosest" data-act-args='[".modal"]'>
                                 Cancel
                             </button>
                         </div>
@@ -453,7 +453,7 @@ class CaseStatusManager {
             <div class="modal-content large">
                 <div class="modal-header">
                     <h3>Case Details: ${caseData.title}</h3>
-                    <button class="modal-close" onclick="this.closest('.modal').remove()">
+                    <button class="modal-close" data-act="removeClosest" data-act-args='[".modal"]'>
                         <i data-lucide="x"></i>
                     </button>
                 </div>
@@ -555,7 +555,7 @@ class CaseStatusManager {
             </div>
             <div class="pagination-controls">
                 <button class="btn btn-outline" ${page <= 1 ? 'disabled' : ''} 
-                    onclick="caseStatusManager.loadPage(${page - 1})">
+                    data-act="caseStatusManager.loadPage" data-act-args='${actArgs(page - 1)}'>
                     <i data-lucide="chevron-left"></i>
                     Previous
                 </button>
@@ -563,7 +563,7 @@ class CaseStatusManager {
                     ${this.generatePageNumbers(page, pages)}
                 </span>
                 <button class="btn btn-outline" ${page >= pages ? 'disabled' : ''} 
-                    onclick="caseStatusManager.loadPage(${page + 1})">
+                    data-act="caseStatusManager.loadPage" data-act-args='${actArgs(page + 1)}'>
                     Next
                     <i data-lucide="chevron-right"></i>
                 </button>
@@ -589,7 +589,7 @@ class CaseStatusManager {
         for (let i = start; i <= end; i++) {
             pages.push(`
                 <button class="page-btn ${i === currentPage ? 'active' : ''}" 
-                    onclick="caseStatusManager.loadPage(${i})">
+                    data-act="caseStatusManager.loadPage" data-act-args='${actArgs(i)}'>
                     ${i}
                 </button>
             `);
@@ -628,7 +628,7 @@ class CaseStatusManager {
             <div class="alert-content">
                 <i data-lucide="${type === 'success' ? 'check-circle' : 'alert-circle'}"></i>
                 <span>${message}</span>
-                <button onclick="this.parentElement.parentElement.remove()">
+                <button data-act="removeAncestor" data-act-args='[2]'>
                     <i data-lucide="x"></i>
                 </button>
             </div>
@@ -652,4 +652,5 @@ class CaseStatusManager {
 let caseStatusManager;
 document.addEventListener('DOMContentLoaded', () => {
     caseStatusManager = new CaseStatusManager();
+    window.caseStatusManager = caseStatusManager;
 });

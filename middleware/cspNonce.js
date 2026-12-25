@@ -104,6 +104,11 @@ function handlerBinder(handlers) {
 // on change, data-act-event appends the event object, and an argument of
 // "@self", "@checked" or "@value" resolves to the element or its state.
 const DISPATCHER = `
+// Argument list for data-act-args: JSON that survives a single-quoted
+// attribute, so a value containing an apostrophe cannot break the markup.
+window.actArgs = function () {
+  return JSON.stringify([].slice.call(arguments)).replace(/'/g, '\\u0027');
+};
 window.printPage = function () { window.print(); };
 window.removeClosest = function (selector) {
   var el = this && this.closest ? this.closest(selector) : null;
@@ -124,7 +129,8 @@ window.copyPageLink = function (hash) {
   if (navigator.clipboard) navigator.clipboard.writeText(window.location.href.split('#')[0] + (hash || ''));
 };
 window.copyChildText = function (selector) {
-  var el = this && this.querySelector ? this.querySelector(selector) : null;
+  var scope = this && this.parentElement ? this.parentElement : this;
+  var el = scope && scope.querySelector ? scope.querySelector(selector) : null;
   if (el && navigator.clipboard) navigator.clipboard.writeText(el.textContent);
 };
 function __evidInvoke(el, path, event) {

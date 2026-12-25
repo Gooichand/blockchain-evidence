@@ -109,7 +109,7 @@ class EvidenceTagging {
                 <span class="tag-badge" style="background-color: ${tag.color}">
                     ${tag.name}
                 </span>
-                <button onclick="evidenceTagging.selectTag(${tag.id})" class="btn-select-tag">
+                <button data-act="evidenceTagging.selectTag" data-act-args='${actArgs(tag.id)}' class="btn-select-tag">
                     Select
                 </button>
             </div>
@@ -136,7 +136,7 @@ class EvidenceTagging {
         selectedContainer.innerHTML = selectedTagsArray.map(tag => `
             <span class="selected-tag" style="background-color: ${tag.color}">
                 ${tag.name}
-                <button onclick="evidenceTagging.selectTag(${tag.id})" class="remove-tag">×</button>
+                <button data-act="evidenceTagging.selectTag" data-act-args='${actArgs(tag.id)}' class="remove-tag">×</button>
             </span>
         `).join('');
     }
@@ -239,7 +239,7 @@ class EvidenceTagging {
                     ${this.renderEvidenceTags(item.evidence_tags || [])}
                 </div>
                 <div class="evidence-actions">
-                    <button onclick="evidenceTagging.showTagModal(${item.id})" class="btn-tag">
+                    <button data-act="evidenceTagging.showTagModal" data-act-args='${actArgs(item.id)}' class="btn-tag">
                         Add Tags
                     </button>
                 </div>

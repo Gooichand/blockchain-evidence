@@ -651,6 +651,22 @@
 
     <script>
         let currentAdmin = null;
+
+        // Argument list for a delegated action (see middleware/cspNonce.js).
+        function actArgs() {
+            return JSON.stringify([].slice.call(arguments)).replace(/'/g, '\\u0027');
+        }
+
+        // Close the debug banner and forget that it was dismissed.
+        function closeDebugBanner() {
+            var el = this;
+            for (var i = 0; i < 2 && el; i += 1) el = el.parentElement;
+            if (el) el.remove();
+            localStorage.removeItem('evidDebug');
+        }
+
+        function userPrevPage() { if (userPage > 0) { userPage -= 1; loadUsers(); } }
+        function userNextPage() { userPage += 1; loadUsers(); }
         let allUsers = [];
         let userPage = 0;
         const USER_PAGE_SIZE = 20;
@@ -730,8 +746,8 @@
                 + '  <h2 style="margin:0 0 8px;color:#fff;">EVID-DGC could not connect to the workspace.</h2>'
                 + '  <p style="margin:0 0 16px;color:#9e9eb0;">' + (message || 'The application failed to initialize within the expected time. This may be due to network issues, server unavailability, or a configuration problem.') + '</p>'
                 + '  <div style="display:flex;gap:12px;justify-content:center;margin-bottom:16px;">'
-                + '    <button onclick="location.reload()" style="background:#dc2626;color:#fff;border:none;padding:10px 24px;border-radius:8px;cursor:pointer;font-size:14px;">Retry</button>'
-                + '    <button onclick="window.location.href=\'index.html\'" style="background:transparent;color:#e0e0e0;border:1px solid #3a3a4a;padding:10px 24px;border-radius:8px;cursor:pointer;font-size:14px;">Return to Home</button>'
+                + '    <button data-act="reloadPage" style="background:#dc2626;color:#fff;border:none;padding:10px 24px;border-radius:8px;cursor:pointer;font-size:14px;">Retry</button>'
+                + '    <button data-act="goTo" data-act-args=\'["index.html"]\' style="background:transparent;color:#e0e0e0;border:1px solid #3a3a4a;padding:10px 24px;border-radius:8px;cursor:pointer;font-size:14px;">Return to Home</button>'
                 + '  </div>'
                 + '  <details style="text-align:left;background:#1a1a22;border:1px solid #2a2a3a;border-radius:8px;padding:12px;max-height:200px;overflow:auto;">'
                 + '    <summary style="cursor:pointer;color:#9e9eb0;font-size:13px;">Technical Details</summary>'
@@ -784,7 +800,7 @@
                 panel.innerHTML = ''
                     + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">'
                     + '  <strong style="color:#dc2626;">EVID-DGC Dev Diagnostics</strong>'
-                    + '  <button onclick="this.parentElement.parentElement.remove();localStorage.removeItem(\'evidDebug\');" style="background:none;border:none;color:#7a7a8a;cursor:pointer;font-size:14px;">✕</button>'
+                    + '  <button data-act="closeDebugBanner" style="background:none;border:none;color:#7a7a8a;cursor:pointer;font-size:14px;">✕</button>'
                     + '</div>'
                     + '<table style="width:100%;border-collapse:collapse;">'
                     + '  <tr><td style="color:#7a7a8a;">URL</td><td style="text-align:right;word-break:break-all;">' + window.location.href + '</td></tr>'
@@ -965,7 +981,7 @@
                 el.innerHTML = '<div class="panel-empty" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px;text-align:center;color:#7a7a8a;"><i data-lucide="inbox" style="width:36px;height:36px;margin-bottom:12px;opacity:0.6;"></i><p style="margin:0 0 8px;">No Data</p><p style="margin:0;font-size:13px;">' + (opts?.message || 'There are no records to display.') + '</p></div>';
                 if (typeof lucide !== 'undefined') lucide.createIcons();
             } else if (isError) {
-                el.innerHTML = '<div class="panel-error" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px;text-align:center;color:#e0e0e0;"><i data-lucide="alert-triangle" style="width:36px;height:36px;margin-bottom:12px;color:#dc2626;"></i><p style="margin:0 0 8px;">Failed to Load</p><p style="margin:0 0 12px;font-size:13px;color:#9e9eb0;">' + (opts?.message || 'An unexpected error occurred.') + '</p>' + (opts?.retryAction ? '<button onclick="' + opts.retryAction + '" style="background:#dc2626;color:#fff;border:none;padding:8px 18px;border-radius:6px;cursor:pointer;">' + (opts.retryLabel || 'Retry') + '</button>' : '') + '</div>';
+                el.innerHTML = '<div class="panel-error" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px;text-align:center;color:#e0e0e0;"><i data-lucide="alert-triangle" style="width:36px;height:36px;margin-bottom:12px;color:#dc2626;"></i><p style="margin:0 0 8px;">Failed to Load</p><p style="margin:0 0 12px;font-size:13px;color:#9e9eb0;">' + (opts?.message || 'An unexpected error occurred.') + '</p>' + (opts?.retryAction ? '<button data-act="' + String(opts.retryAction).replace(/\(\)\s*$/, '') + '" style="background:#dc2626;color:#fff;border:none;padding:8px 18px;border-radius:6px;cursor:pointer;">' + (opts.retryLabel || 'Retry') + '</button>' : '') + '</div>';
                 if (typeof lucide !== 'undefined') lucide.createIcons();
             } else {
                 // 'loaded' — content already rendered by caller
@@ -1028,7 +1044,7 @@
             }
             const dot = isHealth ? '<span class="status-dot ' + stateClass + '"></span>' : '';
             return `
-                <button type="button" class="kpi-card" onclick="gotoTab('${item.target}')">
+                <button type="button" class="kpi-card" data-act="gotoTab" data-act-args='${actArgs(item.target)}'>
                     <span class="kpi-card-icon"><i data-lucide="${item.icon}"></i></span>
                     <span class="kpi-card-value">${value}</span>
                     <span class="kpi-card-label">${item.label}</span>
@@ -1215,7 +1231,7 @@
                             <summary>View deployment instructions</summary>
                             <p class="mono-id">Run migrations/add-admin-control-center.sql in the Supabase SQL editor, then retry.</p>
                         </details>
-                        <button class="btn btn-sm btn-outline" onclick="loadAlerts()"><i data-lucide="refresh-cw"></i> Retry connection</button>
+                        <button class="btn btn-sm btn-outline" data-act="loadAlerts"><i data-lucide="refresh-cw"></i> Retry connection</button>
                     </div>
                 </div>`;
                 body.innerHTML = html;
@@ -1234,7 +1250,7 @@
                 return;
             }
             container.innerHTML = countLabel + alerts.slice(0, 5).map(renderAlertRow).join('') +
-                (alerts.length > 5 ? '<div class="panel-footer-link"><button type="button" class="panel-link" onclick="gotoTab(\'security\')">View all alerts &rarr;</button></div>' : '');
+                (alerts.length > 5 ? '<div class="panel-footer-link"><button type="button" class="panel-link" data-act="gotoTab" data-act-args=\'["security"]\'>View all alerts &rarr;</button></div>' : '');
             if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
@@ -1249,9 +1265,9 @@
             if (a.user_wallet) refs.push('<span class="mono-id">' + shortId(a.user_wallet) + '</span>');
             const actions = [];
             if (a.status === 'open' || a.status === 'acknowledged' || a.status === 'in_progress') {
-                if (a.status === 'open') actions.push('<button class="btn btn-sm btn-outline" onclick="alertAction(' + a.id + ',\'acknowledge\')">Acknowledge</button>');
-                actions.push('<button class="btn btn-sm btn-outline" onclick="alertAction(' + a.id + ',\'escalate\')">Escalate</button>');
-                actions.push('<button class="btn btn-sm btn-danger" onclick="alertAction(' + a.id + ',\'resolve\')">Resolve</button>');
+                if (a.status === 'open') actions.push('<button class="btn btn-sm btn-outline" data-act="alertAction" data-act-args=\'[' + a.id + ',"acknowledge"]\'>Acknowledge</button>');
+                actions.push('<button class="btn btn-sm btn-outline" data-act="alertAction" data-act-args=\'[' + a.id + ',"escalate"]\'>Escalate</button>');
+                actions.push('<button class="btn btn-sm btn-danger" data-act="alertAction" data-act-args=\'[' + a.id + ',"resolve"]\'>Resolve</button>');
             }
             return `
                 <div class="cc-alert-row ${sevClass}">
@@ -1528,7 +1544,7 @@
                     <td>${e.hash ? '<span class="mono-id">' + shortHash(e.hash) + '</span>' : '—'}</td>
                     <td>${fmtTime(e.timestamp)}</td>
                     <td>${e.submitted_by ? '<span class="mono-id">' + shortId(e.submitted_by) + '</span>' : '—'}</td>
-                    <td><button class="btn btn-sm btn-outline" onclick="openEvidenceReview(${e.id})">Review</button></td>
+                    <td><button class="btn btn-sm btn-outline" data-act="openEvidenceReview" data-act-args='${actArgs(e.id)}'>Review</button></td>
                 </tr>`;
             }).join('');
         }
@@ -1556,7 +1572,7 @@
                 <div class="modal-content large">
                     <div class="modal-header">
                         <h3>Evidence Review — #${evidence.id}</h3>
-                        <button class="modal-close" onclick="this.closest('.modal').remove()"><i data-lucide="x"></i></button>
+                        <button class="modal-close" data-act="removeClosest" data-act-args='[".modal"]'><i data-lucide="x"></i></button>
                     </div>
                     <div class="modal-body">
                         <div class="ev-detail-grid">
@@ -1578,12 +1594,12 @@
                         </div>
                     </div>
                     <div class="modal-actions">
-                        <button class="btn btn-sm btn-success" onclick="submitAdmission(${evidence.id},'approved')">Approve</button>
-                        <button class="btn btn-sm btn-outline" onclick="submitAdmission(${evidence.id},'needs_correction')">Request Correction</button>
-                        <button class="btn btn-sm btn-outline" onclick="submitAdmission(${evidence.id},'on_hold')">On Hold</button>
-                        <button class="btn btn-sm btn-outline" onclick="setLegalHoldOnEvidence(${evidence.id})">Legal Hold</button>
-                        <button class="btn btn-sm btn-warning" onclick="submitAdmission(${evidence.id},'escalate')">Escalate</button>
-                        <button class="btn btn-sm btn-danger" onclick="submitAdmission(${evidence.id},'rejected')">Reject</button>
+                        <button class="btn btn-sm btn-success" data-act="submitAdmission" data-act-args='${actArgs(evidence.id, "approved")}'>Approve</button>
+                        <button class="btn btn-sm btn-outline" data-act="submitAdmission" data-act-args='${actArgs(evidence.id, "needs_correction")}'>Request Correction</button>
+                        <button class="btn btn-sm btn-outline" data-act="submitAdmission" data-act-args='${actArgs(evidence.id, "on_hold")}'>On Hold</button>
+                        <button class="btn btn-sm btn-outline" data-act="setLegalHoldOnEvidence" data-act-args='${actArgs(evidence.id)}'>Legal Hold</button>
+                        <button class="btn btn-sm btn-warning" data-act="submitAdmission" data-act-args='${actArgs(evidence.id, "escalate")}'>Escalate</button>
+                        <button class="btn btn-sm btn-danger" data-act="submitAdmission" data-act-args='${actArgs(evidence.id, "rejected")}'>Reject</button>
                     </div>
                 </div>`;
             document.body.appendChild(modal);
@@ -1776,13 +1792,13 @@
                     <td><span class="status-badge ${user.is_active ? 'status-active' : 'status-inactive'}">${user.is_active ? 'Active' : 'Inactive'}</span></td>
                     <td class="text-muted">${user.last_activity ? fmtTime(user.last_activity) : '—'}</td>
                     <td class="action-buttons">
-                        <button class="btn btn-sm btn-outline" onclick="openUserProfile(${JSON.stringify(userId)})" title="View profile"><i data-lucide="eye"></i> Profile</button>
+                        <button class="btn btn-sm btn-outline" data-act="openUserProfile" data-act-args='${actArgs(JSON.stringify(userId))}' title="View profile"><i data-lucide="eye"></i> Profile</button>
                         ${isSelf ? '<span class="text-muted">Current Admin</span>' : `
-                            ${!isAdmin ? `<button class="btn btn-sm btn-warning" onclick="makeAdmin(${userId}, '${escapeAttr(user.full_name || 'user')}')" title="Make Admin"><i data-lucide="shield-plus"></i> Make Admin</button>` : ''}
-                            <button class="btn btn-sm btn-outline" onclick="openRoleChange(${userId})" title="Request role change"><i data-lucide="user-cog"></i> Role</button>
+                            ${!isAdmin ? `<button class="btn btn-sm btn-warning" data-act="makeAdmin" data-act-args='${actArgs(userId, user.full_name || "user")}' title="Make Admin"><i data-lucide="shield-plus"></i> Make Admin</button>` : ''}
+                            <button class="btn btn-sm btn-outline" data-act="openRoleChange" data-act-args='${actArgs(userId)}' title="Request role change"><i data-lucide="user-cog"></i> Role</button>
                             ${user.is_active
-                                ? `<button class="btn btn-sm btn-danger" onclick="deactivateUser(${userId}, '${escapeAttr(user.full_name || 'user')}')" title="Deactivate User"><i data-lucide="user-x"></i> Deactivate</button>`
-                                : `<button class="btn btn-sm btn-success" onclick="reactivateUser(${userId}, '${escapeAttr(user.full_name || 'user')}')" title="Reactivate User"><i data-lucide="user-check"></i> Reactivate</button>`}
+                                ? `<button class="btn btn-sm btn-danger" data-act="deactivateUser" data-act-args='${actArgs(userId, user.full_name || "user")}' title="Deactivate User"><i data-lucide="user-x"></i> Deactivate</button>`
+                                : `<button class="btn btn-sm btn-success" data-act="reactivateUser" data-act-args='${actArgs(userId, user.full_name || "user")}' title="Reactivate User"><i data-lucide="user-check"></i> Reactivate</button>`}
                         `}
                     </td>
                 </tr>`;
@@ -1794,9 +1810,9 @@
             const el = document.getElementById('usersPagination');
             const pages = Math.max(1, Math.ceil(total / USER_PAGE_SIZE));
             el.innerHTML = `
-                <button class="btn btn-sm btn-outline" ${userPage <= 0 ? 'disabled' : ''} onclick="userPage--; loadUsers();">Prev</button>
+                <button class="btn btn-sm btn-outline" ${userPage <= 0 ? 'disabled' : ''} data-act="userPrevPage">Prev</button>
                 <span class="pagination-info">Page ${userPage + 1} / ${pages}</span>
-                <button class="btn btn-sm btn-outline" ${userPage >= pages - 1 ? 'disabled' : ''} onclick="userPage++; loadUsers();">Next</button>`;
+                <button class="btn btn-sm btn-outline" ${userPage >= pages - 1 ? 'disabled' : ''} data-act="userNextPage">Next</button>`;
         }
 
         function renderFilteredUsers() { renderUsersTable(); }
@@ -1810,7 +1826,7 @@
                 <div class="drawer" role="dialog" aria-label="User profile">
                     <div class="drawer-header">
                         <h3>User Profile</h3>
-                        <button class="modal-close" onclick="this.closest('.drawer-overlay').remove()"><i data-lucide="x"></i></button>
+                        <button class="modal-close" data-act="removeClosest" data-act-args='[".drawer-overlay"]'><i data-lucide="x"></i></button>
                     </div>
                     <div class="drawer-body">
                         <div class="ev-detail-grid">
@@ -1899,19 +1915,19 @@
                 <div class="modal-content">
                     <div class="modal-header">
                         <h3>Add New Administrator</h3>
-                        <button class="modal-close" onclick="this.closest('.modal').remove()"><i data-lucide="x"></i></button>
+                        <button class="modal-close" data-act="removeClosest" data-act-args='[".modal"]'><i data-lucide="x"></i></button>
                     </div>
                     <div class="modal-body">
                         <form id="addAdminForm">
                             <div class="form-group"><label>Email Address *</label><input type="email" id="adminEmail" class="form-control" placeholder="admin@example.com" required></div>
                             <div class="form-group"><label>Password *</label><input type="password" id="adminPassword" class="form-control" placeholder="Minimum 8 characters" required minlength="8"></div>
                             <div class="form-group"><label>Full Name *</label><input type="text" id="adminName" class="form-control" placeholder="Administrator Name" required></div>
-                            <div class="form-group"><label>Wallet Address (optional)</label><div style="display: flex; gap: 10px;"><input type="text" id="adminWallet" class="form-control" placeholder="0x..." style="flex: 1;"><button type="button" class="btn btn-outline btn-sm" onclick="generateWallet()">Generate</button></div></div>
+                            <div class="form-group"><label>Wallet Address (optional)</label><div style="display: flex; gap: 10px;"><input type="text" id="adminWallet" class="form-control" placeholder="0x..." style="flex: 1;"><button type="button" class="btn btn-outline btn-sm" data-act="generateWallet">Generate</button></div></div>
                         </form>
                     </div>
                     <div class="modal-actions">
-                        <button onclick="submitNewAdmin()" class="btn btn-primary"><i data-lucide="user-plus"></i> Add Administrator</button>
-                        <button onclick="this.closest('.modal').remove()" class="btn btn-outline">Cancel</button>
+                        <button data-act="submitNewAdmin" class="btn btn-primary"><i data-lucide="user-plus"></i> Add Administrator</button>
+                        <button data-act="removeClosest" data-act-args='[".modal"]' class="btn btn-outline">Cancel</button>
                     </div>
                 </div>`;
             document.body.appendChild(modal);
@@ -2022,14 +2038,17 @@
                 modal.className = 'modal active';
                 modal.innerHTML = `
                     <div class="modal-content">
-                        <div class="modal-header"><h3>${escapeHtml(title)}</h3><button class="modal-close" onclick="this.closest('.modal').remove();resolve(false)"><i data-lucide="x"></i></button></div>
+                        <div class="modal-header"><h3>${escapeHtml(title)}</h3><button class="modal-close" data-close="1"><i data-lucide="x"></i></button></div>
                         <div class="modal-body"><p>${message}</p><select id="promptSelectValue" class="form-control">${optionsHtml}</select></div>
-                        <div class="modal-actions"><button class="btn btn-primary" id="promptSelectOk">Confirm</button><button class="btn btn-outline" onclick="this.closest('.modal').remove();resolve(false)">Cancel</button></div>
+                        <div class="modal-actions"><button class="btn btn-primary" id="promptSelectOk">Confirm</button><button class="btn btn-outline" data-close="1">Cancel</button></div>
                     </div>`;
                 modal.querySelector('#promptSelectOk').addEventListener('click', function () {
                     const val = modal.querySelector('#promptSelectValue').value;
                     modal.remove();
                     resolve(val);
+                });
+                modal.querySelectorAll('[data-close]').forEach(function (btn) {
+                    btn.addEventListener('click', function () { modal.remove(); resolve(false); });
                 });
                 document.body.appendChild(modal);
                 if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -2183,7 +2202,7 @@
                                 <td>${t.confirmations || 0}</td>
                                 <td>${t.evidence_id ? '#' + t.evidence_id : '—'}</td>
                                 <td>${fmtTime(t.submitted_at)}</td>
-                                <td>${(t.status === 'failed' || t.status === 'replaced') ? '<button class="btn btn-sm btn-outline" onclick="retryTransaction(' + t.id + ')">Retry</button>' : ''}</td>
+                                <td>${(t.status === 'failed' || t.status === 'replaced') ? '<button class="btn btn-sm btn-outline" data-act="retryTransaction" data-act-args=\'[' + t.id + ']\'>Retry</button>' : ''}</td>
                             </tr>`).join('')}</tbody>
                     </table></div>`;
             } catch (e) {
@@ -2218,7 +2237,7 @@
                                 <td>${p.pin_size ? formatBytes(p.pin_size) : '—'}</td>
                                 <td>${p.evidence_id ? '#' + p.evidence_id : '—'}</td>
                                 <td>${fmtTime(p.pinned_at)}</td>
-                                <td>${(p.status === 'failed' || p.status === 'unpinned') ? '<button class="btn btn-sm btn-outline" onclick="retryPin(' + p.id + ')">Retry</button>' : ''}</td>
+                                <td>${(p.status === 'failed' || p.status === 'unpinned') ? '<button class="btn btn-sm btn-outline" data-act="retryPin" data-act-args=\'[' + p.id + ']\'>Retry</button>' : ''}</td>
                             </tr>`).join('')}</tbody>
                     </table></div>`;
             } catch (e) {
@@ -2282,9 +2301,9 @@
                         <td><span class="status-chip alert-status-${(a.status || 'open').toLowerCase()}">${a.status || 'open'}</span></td>
                         <td>${fmtTime(a.created_at)}</td>
                         <td class="action-buttons">
-                            ${a.status === 'open' ? '<button class="btn btn-sm btn-outline" onclick="alertAction(' + a.id + ',\'acknowledge\')">Acknowledge</button>' : ''}
-                            <button class="btn btn-sm btn-outline" onclick="alertAction(' + a.id + ',\'escalate\')">Escalate</button>
-                            <button class="btn btn-sm btn-danger" onclick="alertAction(' + a.id + ',\'resolve\')">Resolve</button>
+                            ${a.status === 'open' ? '<button class="btn btn-sm btn-outline" data-act="alertAction" data-act-args=\'[' + a.id + ',"acknowledge"]\'>Acknowledge</button>' : ''}
+                            <button class="btn btn-sm btn-outline" data-act="alertAction" data-act-args=\'[' + a.id + ',"escalate"]\'>Escalate</button>
+                            <button class="btn btn-sm btn-danger" data-act="alertAction" data-act-args=\'[' + a.id + ',"resolve"]\'>Resolve</button>
                         </td>
                     </tr>`).join('')}</tbody>
             </table></div>`;
@@ -2331,14 +2350,17 @@
                 modal.className = 'modal active';
                 modal.innerHTML = `
                     <div class="modal-content">
-                        <div class="modal-header"><h3>Reason Required</h3><button class="modal-close" onclick="this.closest('.modal').remove();resolve(null)"><i data-lucide="x"></i></button></div>
+                        <div class="modal-header"><h3>Reason Required</h3><button class="modal-close" data-close="1"><i data-lucide="x"></i></button></div>
                         <div class="modal-body"><p>${escapeHtml(message)}</p><textarea id="reasonTextarea" class="form-control" rows="3" placeholder="Mandatory reason (recorded in the audit trail)"></textarea></div>
-                        <div class="modal-actions"><button class="btn btn-primary" id="reasonOkBtn">Confirm</button><button class="btn btn-outline" onclick="this.closest('.modal').remove();resolve(null)">Cancel</button></div>
+                        <div class="modal-actions"><button class="btn btn-primary" id="reasonOkBtn">Confirm</button><button class="btn btn-outline" data-close="1">Cancel</button></div>
                     </div>`;
                 modal.querySelector('#reasonOkBtn').addEventListener('click', function () {
                     const val = modal.querySelector('#reasonTextarea').value;
                     modal.remove();
                     resolve(val);
+                });
+                modal.querySelectorAll('[data-close]').forEach(function (btn) {
+                    btn.addEventListener('click', function () { modal.remove(); resolve(null); });
                 });
                 document.body.appendChild(modal);
                 if (typeof lucide !== 'undefined') lucide.createIcons();

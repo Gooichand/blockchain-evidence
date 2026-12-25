@@ -212,7 +212,7 @@ class EmptyStatesSystem {
                 <p class="empty-state-message">${config.message}</p>
                 
                 ${config.action ? `
-                    <button class="empty-state-action" onclick="(${config.action.handler.toString()})()">
+                    <button class="empty-state-action">
                         <i data-lucide="${config.action.icon}"></i>
                         ${config.action.text}
                     </button>
@@ -220,6 +220,7 @@ class EmptyStatesSystem {
             </div>
         `;
 
+        bindAction(container, config);
         if (typeof lucide !== 'undefined') {
             lucide.createIcons();
         }
@@ -248,7 +249,7 @@ class EmptyStatesSystem {
                         <p class="empty-state-message">${config.message}</p>
                         
                         ${config.action ? `
-                            <button class="empty-state-action" onclick="(${config.action.handler.toString()})()">
+                            <button class="empty-state-action">
                                 <i data-lucide="${config.action.icon}"></i>
                                 ${config.action.text}
                             </button>
@@ -258,6 +259,7 @@ class EmptyStatesSystem {
             </tr>
         `;
 
+        bindAction(tbody, config);
         if (typeof lucide !== 'undefined') {
             lucide.createIcons();
         }
@@ -285,7 +287,7 @@ class EmptyStatesSystem {
                 <p class="empty-state-message">${finalConfig.message}</p>
                 
                 ${finalConfig.action ? `
-                    <button class="empty-state-action" onclick="(${finalConfig.action.handler.toString()})()">
+                    <button class="empty-state-action">
                         <i data-lucide="${finalConfig.action.icon}"></i>
                         ${finalConfig.action.text}
                     </button>
@@ -293,10 +295,19 @@ class EmptyStatesSystem {
             </div>
         `;
 
+        bindAction(container, finalConfig);
         if (typeof lucide !== 'undefined') {
             lucide.createIcons();
         }
     }
+}
+
+// The action button of a rendered empty state runs the configured handler as a
+// real listener; a serialized inline handler cannot run under the CSP.
+function bindAction(root, config) {
+    if (!root || !config || !config.action || typeof config.action.handler !== 'function') return;
+    const btn = root.querySelector('.empty-state-action');
+    if (btn) btn.addEventListener('click', config.action.handler);
 }
 
 window.emptyStatesSystem = new EmptyStatesSystem();

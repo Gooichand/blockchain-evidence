@@ -595,6 +595,9 @@ class FixedNavbarManager {
 let fixedNavbarManager;
 document.addEventListener('DOMContentLoaded', () => {
     fixedNavbarManager = new FixedNavbarManager();
+    // The delegated actions (data-act="fixedNavbarManager.*") look the manager
+    // up on window, so the instance has to be reachable from there.
+    window.fixedNavbarManager = fixedNavbarManager;
 });
 
 // Backward compatibility

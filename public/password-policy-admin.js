@@ -43,19 +43,19 @@ class PasswordPolicyAdmin {
                     ${this.generatePolicySettings()}
                 </div>
                 <div class="policy-actions">
-                    <button class="btn btn-primary" onclick="passwordPolicyAdmin.savePolicies()">
+                    <button class="btn btn-primary" data-act="passwordPolicyAdmin.savePolicies">
                         <i data-lucide="save"></i>
                         Save Policies
                     </button>
-                    <button class="btn btn-outline" onclick="passwordPolicyAdmin.resetToDefaults()">
+                    <button class="btn btn-outline" data-act="passwordPolicyAdmin.resetToDefaults">
                         <i data-lucide="refresh-cw"></i>
                         Reset to Defaults
                     </button>
-                    <button class="btn btn-warning" onclick="passwordPolicyAdmin.testPassword()">
+                    <button class="btn btn-warning" data-act="passwordPolicyAdmin.testPassword">
                         <i data-lucide="shield-check"></i>
                         Test Password
                     </button>
-                    <button class="btn btn-info" onclick="passwordPolicyAdmin.exportPolicies()">
+                    <button class="btn btn-info" data-act="passwordPolicyAdmin.exportPolicies">
                         <i data-lucide="download"></i>
                         Export
                     </button>
@@ -266,7 +266,7 @@ class PasswordPolicyAdmin {
             <div class="modal-content">
                 <div class="modal-header">
                     <h2>🧪 Test Password Against Policies</h2>
-                    <button class="modal-close" onclick="this.closest('.modal').remove()">&times;</button>
+                    <button class="modal-close" data-act="removeClosest" data-act-args='[".modal"]'>&times;</button>
                 </div>
                 <div class="modal-body">
                     <div class="form-group">
@@ -275,18 +275,18 @@ class PasswordPolicyAdmin {
                             <input type="password" id="test-password" class="form-control" 
                                    placeholder="Enter password to test">
                             <button type="button" class="btn btn-outline btn-sm" 
-                                    onclick="passwordPolicyAdmin.generateTestPassword()">
+                                    data-act="passwordPolicyAdmin.generateTestPassword">
                                 Generate
                             </button>
                             <button type="button" class="btn btn-outline btn-sm" 
-                                    onclick="passwordPolicyAdmin.toggleTestPasswordVisibility()">
+                                    data-act="passwordPolicyAdmin.toggleTestPasswordVisibility">
                                 <i data-lucide="eye"></i>
                             </button>
                         </div>
                     </div>
                     <div id="test-results" class="test-results"></div>
                     <div class="modal-actions">
-                        <button class="btn btn-primary" onclick="passwordPolicyAdmin.runPasswordTest()">
+                        <button class="btn btn-primary" data-act="passwordPolicyAdmin.runPasswordTest">
                             <i data-lucide="play"></i>
                             Test Password
                         </button>

@@ -54,6 +54,7 @@ class HelpCenter {
         
         if (query.length < 2) {
             this.clearSearchResults();
+            this.renderSection(this.currentSection);
             return;
         }
 
@@ -117,9 +118,6 @@ class HelpCenter {
         if (searchSection) {
             searchSection.remove();
         }
-
-        // Show the current section
-        this.showSection(this.currentSection);
     }
 
     highlightText(text, query) {
@@ -157,11 +155,17 @@ class HelpCenter {
     }
 
     showSection(sectionId) {
-        this.currentSection = sectionId;
-        
-        // Clear search
-        document.getElementById('helpSearch').value = '';
+        // Clear search, then render the section. clearSearchResults() must not
+        // call back into showSection: that pair used to recurse until the stack
+        // blew, so the section links never worked.
+        const searchInput = document.getElementById('helpSearch');
+        if (searchInput) searchInput.value = '';
         this.clearSearchResults();
+        this.renderSection(sectionId);
+    }
+
+    renderSection(sectionId) {
+        this.currentSection = sectionId;
 
         // Hide all sections
         document.querySelectorAll('.help-section').forEach(section => {

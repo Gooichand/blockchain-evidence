@@ -127,13 +127,13 @@ class RoleSelectionWizard {
                 </div>
 
                 <div class="wizard-actions">
-                    <button id="prevBtn" class="btn btn-outline" onclick="roleWizard.previousStep()" disabled>
+                    <button id="prevBtn" class="btn btn-outline" data-act="roleWizard.previousStep" disabled>
                         <i data-lucide="arrow-left"></i> Previous
                     </button>
-                    <button id="nextBtn" class="btn btn-primary" onclick="roleWizard.nextStep()" disabled>
+                    <button id="nextBtn" class="btn btn-primary" data-act="roleWizard.nextStep" disabled>
                         Next <i data-lucide="arrow-right"></i>
                     </button>
-                    <button id="completeBtn" class="btn btn-success hidden" onclick="roleWizard.complete()">
+                    <button id="completeBtn" class="btn btn-success hidden" data-act="roleWizard.complete">
                         <i data-lucide="check"></i> Complete Setup
                     </button>
                 </div>
@@ -147,7 +147,7 @@ class RoleSelectionWizard {
 
     renderRoles() {
         return this.roles.map(role => `
-            <div class="role-option" data-role="${role.id}" onclick="roleWizard.selectRole(${role.id})">
+            <div class="role-option" data-role="${role.id}" data-act="roleWizard.selectRole" data-act-args='${actArgs(role.id)}'>
                 <div class="role-icon">
                     <i data-lucide="${role.icon}"></i>
                 </div>

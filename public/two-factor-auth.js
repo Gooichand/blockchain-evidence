@@ -241,31 +241,31 @@ class TwoFactorAuth {
             <div class="modal-content">
                 <div class="modal-header">
                     <h2>Setup Two-Factor Authentication</h2>
-                    <button class="modal-close" onclick="twoFactorAuth.closeSetupModal()">&times;</button>
+                    <button class="modal-close" data-act="twoFactorAuth.closeSetupModal">&times;</button>
                 </div>
                 <div class="modal-body">
                     <div id="setup-step-1" class="setup-step">
                         <h3>Step 1: Install Authenticator App</h3>
                         <p>Install an authenticator app like Google Authenticator, Authy, or Microsoft Authenticator.</p>
-                        <button class="btn btn-primary" onclick="twoFactorAuth.nextStep(2)">Next</button>
+                        <button class="btn btn-primary" data-act="twoFactorAuth.nextStep" data-act-args='${actArgs(2)}'>Next</button>
                     </div>
                     <div id="setup-step-2" class="setup-step hidden">
                         <h3>Step 2: Scan QR Code</h3>
                         <div id="qr-code-container"></div>
                         <p>Or enter this code manually: <code id="manual-code"></code></p>
-                        <button class="btn btn-primary" onclick="twoFactorAuth.nextStep(3)">Next</button>
+                        <button class="btn btn-primary" data-act="twoFactorAuth.nextStep" data-act-args='${actArgs(3)}'>Next</button>
                     </div>
                     <div id="setup-step-3" class="setup-step hidden">
                         <h3>Step 3: Verify Setup</h3>
                         <p>Enter the 6-digit code from your authenticator app:</p>
                         <input type="text" id="verification-code" maxlength="6" placeholder="000000">
-                        <button class="btn btn-success" onclick="twoFactorAuth.completeSetup()">Enable 2FA</button>
+                        <button class="btn btn-success" data-act="twoFactorAuth.completeSetup">Enable 2FA</button>
                     </div>
                     <div id="setup-step-4" class="setup-step hidden">
                         <h3>Setup Complete!</h3>
                         <p>Save these backup codes in a secure location:</p>
                         <div id="backup-codes"></div>
-                        <button class="btn btn-primary" onclick="twoFactorAuth.closeSetupModal()">Done</button>
+                        <button class="btn btn-primary" data-act="twoFactorAuth.closeSetupModal">Done</button>
                     </div>
                 </div>
             </div>
@@ -287,13 +287,13 @@ class TwoFactorAuth {
                     <p>Enter your 6-digit authentication code:</p>
                     <input type="text" id="auth-code" maxlength="6" placeholder="000000">
                     <div class="form-actions">
-                        <button class="btn btn-primary" onclick="twoFactorAuth.verifyLogin()">Verify</button>
-                        <button class="btn btn-outline" onclick="twoFactorAuth.showBackupCodes()">Use Backup Code</button>
+                        <button class="btn btn-primary" data-act="twoFactorAuth.verifyLogin">Verify</button>
+                        <button class="btn btn-outline" data-act="twoFactorAuth.showBackupCodes">Use Backup Code</button>
                     </div>
                     <div id="backup-code-section" class="hidden">
                         <p>Enter a backup code:</p>
                         <input type="text" id="backup-code" placeholder="XXXXXXXX">
-                        <button class="btn btn-warning" onclick="twoFactorAuth.verifyBackup()">Verify Backup Code</button>
+                        <button class="btn btn-warning" data-act="twoFactorAuth.verifyBackup">Verify Backup Code</button>
                     </div>
                 </div>
             </div>
@@ -333,7 +333,7 @@ class TwoFactorAuth {
                     </div>
                     <div class="security-action">
                         <span id="2fa-status" class="status-badge">Disabled</span>
-                        <button id="2fa-toggle" class="btn btn-primary" onclick="twoFactorAuth.toggle2FA()">Enable</button>
+                        <button id="2fa-toggle" class="btn btn-primary" data-act="twoFactorAuth.toggle2FA">Enable</button>
                     </div>
                 </div>
             </div>

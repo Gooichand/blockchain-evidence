@@ -233,8 +233,8 @@ function displayVerificationResult(result, calculatedHash) {
         ` : ''}
         
         <div style="margin-top: 15px;">
-            <button onclick="downloadCertificate()" class="btn-download">Download Certificate</button>
-            <button onclick="emailResults()" class="btn-download">Email Results</button>
+            <button data-act="downloadCertificate" class="btn-download">Download Certificate</button>
+            <button data-act="emailResults" class="btn-download">Email Results</button>
         </div>
         
         ${result.evidence ? `

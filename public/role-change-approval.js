@@ -67,19 +67,23 @@ class RoleChangeApproval {
                 ${request.reason ? `<p><strong>Reason:</strong> ${request.reason}</p>` : ''}
                 <textarea id="rejectionReason" placeholder="Rejection reason (optional)" style="width: 100%; margin: 10px 0; padding: 8px;"></textarea>
                 <div>
-                    <button class="approval-btn" onclick="this.handleApprove('${request.id}')">
+                    <button class="approval-btn" data-approve="1">
                         Approve
                     </button>
-                    <button class="approval-btn reject-btn" onclick="this.handleReject('${request.id}')">
+                    <button class="approval-btn reject-btn" data-reject="1">
                         Reject
                     </button>
-                    <button class="approval-btn reject-btn" onclick="this.remove()">
+                    <button class="approval-btn reject-btn" data-cancel="1">
                         Cancel
                     </button>
                 </div>
             </div>
         `;
         
+        modal.querySelector('[data-approve]').addEventListener('click', () => modal.handleApprove(request.id));
+        modal.querySelector('[data-reject]').addEventListener('click', () => modal.handleReject(request.id));
+        modal.querySelector('[data-cancel]').addEventListener('click', () => modal.remove());
+
         modal.handleApprove = async (id) => {
             try {
                 await window.roleChangeApproval.approveRequest(id);
@@ -116,7 +120,7 @@ class RoleChangeApproval {
                             <div style="border: 1px solid #eee; border-radius: 6px; padding: 12px; margin: 10px 0; background: #f9f9f9;">
                                 <div><strong>${req.target_wallet.substring(0, 8)}...</strong> : ${req.old_role} → ${req.new_role}</div>
                                 <div style="font-size: 0.9em; color: #666; margin: 5px 0;">Requested by: ${req.requesting_admin.substring(0, 8)}...</div>
-                                <button class="approval-btn" onclick="window.roleChangeApproval.showApprovalDialog(${JSON.stringify(req).replace(/"/g, '&quot;')})">
+                                <button class="approval-btn" data-act="roleChangeApproval.showApprovalDialog" data-act-args='${actArgs(req)}'>
                                     Review
                                 </button>
                             </div>

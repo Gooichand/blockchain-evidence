@@ -46,8 +46,8 @@ function displayPolicies() {
             <p><strong>Jurisdiction:</strong> ${policy.jurisdiction || 'N/A'}</p>
             <p><strong>Law Reference:</strong> ${policy.law_reference || 'N/A'}</p>
             <div class="policy-actions">
-                <button onclick="editPolicy(${policy.id})" class="btn btn-secondary">Edit</button>
-                <button onclick="deletePolicy(${policy.id})" class="btn btn-danger">Delete</button>
+                <button data-act="editPolicy" data-act-args='${actArgs(policy.id)}' class="btn btn-secondary">Edit</button>
+                <button data-act="deletePolicy" data-act-args='${actArgs(policy.id)}' class="btn btn-danger">Delete</button>
             </div>
         </div>
     `).join('');
@@ -105,9 +105,9 @@ function displayEvidenceExpiry(evidence) {
                 <p><strong>Status:</strong> <span class="${statusClass}">${statusText}</span></p>
                 <p><strong>Expiry Date:</strong> ${item.expiry_date ? new Date(item.expiry_date).toLocaleDateString() : 'Not set'}</p>
                 <div class="evidence-actions">
-                    ${!item.legal_hold ? `<button onclick="setLegalHold(${item.id}, true)" class="btn btn-warning">Set Legal Hold</button>` : 
-                      `<button onclick="setLegalHold(${item.id}, false)" class="btn btn-secondary">Remove Legal Hold</button>`}
-                    <button onclick="updateRetentionPolicy(${item.id})" class="btn btn-primary">Update Policy</button>
+                    ${!item.legal_hold ? `<button data-act="setLegalHold" data-act-args='${actArgs(item.id, true)}' class="btn btn-warning">Set Legal Hold</button>` : 
+                      `<button data-act="setLegalHold" data-act-args='${actArgs(item.id, false)}' class="btn btn-secondary">Remove Legal Hold</button>`}
+                    <button data-act="updateRetentionPolicy" data-act-args='${actArgs(item.id)}' class="btn btn-primary">Update Policy</button>
 
                 </div>
             </div>

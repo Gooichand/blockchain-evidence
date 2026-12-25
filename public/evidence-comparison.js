@@ -120,7 +120,7 @@ class EvidenceComparisonTool {
         container.innerHTML = evidenceList.map(evidence => `
             <div class="evidence-item ${this.isSelected(evidence.id) ? 'selected' : ''}" 
                  data-id="${evidence.id}" 
-                 onclick="comparisonTool.toggleSelection(${evidence.id})">
+                 data-act="comparisonTool.toggleSelection" data-act-args='${actArgs(evidence.id)}'>
                 <div class="evidence-item-header">
                     <div class="evidence-item-title">${this.escapeHtml(evidence.title || 'Untitled')}</div>
                     <div class="evidence-item-type">${this.getFileTypeIcon(evidence.type)} ${evidence.type}</div>
@@ -178,7 +178,7 @@ class EvidenceComparisonTool {
             container.innerHTML = this.selectedEvidence.map(evidence => `
                 <div class="selected-item-chip">
                     <span>${this.escapeHtml(evidence.title || 'Untitled')}</span>
-                    <button onclick="comparisonTool.toggleSelection(${evidence.id})">×</button>
+                    <button data-act="comparisonTool.toggleSelection" data-act-args='${actArgs(evidence.id)}'>×</button>
                 </div>
             `).join('');
             compareBtn.disabled = this.selectedEvidence.length < 2;
@@ -296,7 +296,7 @@ class EvidenceComparisonTool {
                 <div class="evidence-item-meta" style="margin: 8px 0;">
                     ${g.map((e) => `<div>#${e.id} - ${this.escapeHtml(e.title || 'Untitled')} · Case ${e.case_id} · ${new Date(e.timestamp).toLocaleDateString()}</div>`).join('')}
                 </div>
-                <button class="btn btn-primary" onclick="comparisonTool.compareGroup('${g[0].hash}')">Compare this group</button>
+                <button class="btn btn-primary" data-act="comparisonTool.compareGroup" data-act-args='${actArgs(g[0].hash)}'>Compare this group</button>
             </div>`).join('');
     }
 
@@ -615,4 +615,5 @@ ${evidence.description || 'No text content available'}
 let comparisonTool;
 document.addEventListener('DOMContentLoaded', () => {
     comparisonTool = new EvidenceComparisonTool();
+    window.comparisonTool = comparisonTool;
 });
