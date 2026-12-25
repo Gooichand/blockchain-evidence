@@ -165,34 +165,6 @@ function initializeApp() {
       }
     }
 
-    // ── Auth Status Messages ──
-    // Handle server-side auth redirects with user-friendly messages
-    (function handleAuthStatus() {
-      const params = new URLSearchParams(window.location.search);
-      const authParam = params.get('auth');
-      const messages = {
-        required: { title: 'Authentication Required', text: 'Please log in to access the requested page.', variant: 'info' },
-        expired: { title: 'Session Expired', text: 'Your session has expired. Please log in again.', variant: 'warning' },
-        denied: { title: 'Access Denied', text: 'You do not have permission to view that page.', variant: 'error' },
-        disabled: { title: 'Account Disabled', text: 'Your account has been disabled. Contact an administrator.', variant: 'error' }
-      };
-      if (authParam && messages[authParam]) {
-        const msg = messages[authParam];
-        // Clear stale auth state that could cause redirect loops
-        localStorage.removeItem('authToken');
-        localStorage.removeItem('currentUser');
-        sessionStorage.removeItem('evidDgcReturn');
-        // Show message after a brief delay to allow page render
-        setTimeout(() => {
-          if (typeof showAlert === 'function') {
-            showAlert(msg.text, msg.variant);
-          }
-        }, 300);
-        // Clean URL without reload
-        try { window.history.replaceState({}, '', window.location.pathname); } catch (_) {}
-      }
-    })();
-
     // Initialize components
     initializeNavigation();
     initializeScrollUp();
@@ -2136,4 +2108,30 @@ document.addEventListener("DOMContentLoaded", function () {
       ticking = false;
     });
   });
+});
+
+// ── Auth Status Notice ──
+// A bounced load (?auth=required, expired, denied, disabled) lands here: tell
+// the person why in the site's own alert and clean the URL. This runs on its
+// own listener rather than inside initializeApp, because one error earlier in
+// that function used to swallow the notice and leave a bare login form.
+document.addEventListener('DOMContentLoaded', function () {
+  try {
+    const authParam = new URLSearchParams(window.location.search).get('auth');
+    const messages = {
+      required: { text: 'Please log in to access the requested page.', variant: 'info' },
+      expired: { text: 'Your session has expired. Please log in again.', variant: 'warning' },
+      denied: { text: 'You do not have permission to view that page.', variant: 'error' },
+      disabled: { text: 'Your account has been disabled. Contact an administrator.', variant: 'error' }
+    };
+    if (!authParam || !messages[authParam]) return;
+    const msg = messages[authParam];
+    localStorage.removeItem('authToken');
+    localStorage.removeItem('currentUser');
+    sessionStorage.removeItem('evidDgcReturn');
+    try { window.history.replaceState({}, '', window.location.pathname); } catch (_) {}
+    setTimeout(function () {
+      if (typeof showAlert === 'function') showAlert(msg.text, msg.variant);
+    }, 300);
+  } catch (_) { /* a notice must never break the page */ }
 });
