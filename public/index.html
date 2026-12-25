@@ -84,6 +84,42 @@
     <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
     <script src="contact-form.js" defer></script>
     <script src="latest-release.js" defer></script>
+    <!-- Why a bounced session landed here. Runs inline in the head, before any
+         other script, and reads both the URL flag and the sessionStorage carry,
+         so a redirect chain (desk -> server -> landing page) cannot drop it. -->
+    <script>
+        (function () {
+            var MESSAGES = {
+                required: ['Please log in to access the requested page.', 'info'],
+                expired: ['Your session has expired. Please log in again.', 'warning'],
+                denied: ['You do not have permission to view that page.', 'error'],
+                disabled: ['Your account has been disabled. Contact an administrator.', 'error']
+            };
+            function show() {
+                var fromUrl = new URLSearchParams(window.location.search).get('auth');
+                var carried = null;
+                try { carried = sessionStorage.getItem('evidAuthNotice'); } catch (e) {}
+                var key = (fromUrl && MESSAGES[fromUrl]) ? fromUrl : ((carried && MESSAGES[carried]) ? carried : null);
+                if (!key) return;
+                try { sessionStorage.removeItem('evidAuthNotice'); } catch (e) {}
+                window.__evidAuthNotice = key;
+                try { window.history.replaceState({}, '', window.location.pathname); } catch (e) {}
+                var tries = 0;
+                (function paint() {
+                    if (typeof window.showAlert === 'function') {
+                        window.showAlert(MESSAGES[key][0], MESSAGES[key][1]);
+                        return;
+                    }
+                    if (tries++ < 40) setTimeout(paint, 100);
+                })();
+            }
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', show);
+            } else {
+                show();
+            }
+        })();
+    </script>
 </head>
 
 <body>
