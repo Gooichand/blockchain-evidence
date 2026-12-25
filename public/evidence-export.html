@@ -252,7 +252,7 @@
                 card.innerHTML = `
                     <div style="display: flex; align-items: center; margin-bottom: 10px;">
                         <input type="checkbox" class="evidence-checkbox" 
-                               data-act-change="toggleSelection" data-act-args='[${evidence.id}]' 
+                               onchange="toggleSelection(${evidence.id})" 
                                id="checkbox-${evidence.id}">
                         <strong>${evidence.name}</strong>
                     </div>
@@ -262,7 +262,7 @@
                     <div><strong>Hash:</strong> ${evidence.hash}</div>
                     <div><strong>Submitted:</strong> ${evidence.timestamp ? new Date(evidence.timestamp).toLocaleString() : 'N/A'}</div>
                     <div style="margin-top: 10px;">
-                        <button class="btn btn-primary" data-act="downloadSingle" data-act-args='[${evidence.id}]' style="font-size: 12px; padding: 5px 10px;">
+                        <button class="btn btn-primary" onclick="downloadSingle(${evidence.id})" style="font-size: 12px; padding: 5px 10px;">
                             Download
                         </button>
                     </div>
